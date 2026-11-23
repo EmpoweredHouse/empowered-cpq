@@ -7,7 +7,7 @@ defmodule KestrowSalesWeb.StoryLiveTest do
   test "the story board tells the story across both applications, reading nothing", %{
     conn: conn
   } do
-    {:ok, view, _html} = conn |> signed_in("ruth", :engineer) |> live(~p"/story")
+    {:ok, view, _html} = conn |> signed_in("u-ruth", :engineer) |> live(~p"/story")
 
     assert has_element?(view, "#story", "One inquiry, two applications, one agreement")
     assert has_element?(view, "#story", "1 · estimate_installation_window")

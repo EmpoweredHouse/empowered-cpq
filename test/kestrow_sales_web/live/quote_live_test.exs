@@ -19,7 +19,7 @@ defmodule KestrowSalesWeb.QuoteLiveTest do
   describe "a quote priced without a person" do
     test "shows its line, the parts a rule added, and the price's parts", %{conn: conn} do
       {:ok, view, _html} =
-        conn |> signed_in("ruth", :estimator) |> live(~p"/quotes/#{@calder_vale}")
+        conn |> signed_in("u-ruth", :estimator) |> live(~p"/quotes/#{@calder_vale}")
 
       assert view |> element("#quote h1") |> render() =~ "Calder Vale Construction Ltd"
       assert has_element?(view, "#line-line-1 h2", "12 × FD60 double-leaf doorset")
@@ -36,7 +36,7 @@ defmodule KestrowSalesWeb.QuoteLiveTest do
       end)
 
       {:ok, view, _html} =
-        conn |> signed_in("ruth", :estimator) |> live(~p"/quotes/#{@ironbridge}")
+        conn |> signed_in("u-ruth", :estimator) |> live(~p"/quotes/#{@ironbridge}")
 
       confirm_site(view)
 
@@ -56,7 +56,7 @@ defmodule KestrowSalesWeb.QuoteLiveTest do
       end)
 
       {:ok, view, _html} =
-        conn |> signed_in("ruth", :estimator) |> live(~p"/quotes/#{@ironbridge}")
+        conn |> signed_in("u-ruth", :estimator) |> live(~p"/quotes/#{@ironbridge}")
 
       confirm_site(view)
       view |> element("#check-window") |> render_click()
@@ -70,7 +70,7 @@ defmodule KestrowSalesWeb.QuoteLiveTest do
 
     test "refuses dates that end before they start, under the button", %{conn: conn} do
       {:ok, view, _html} =
-        conn |> signed_in("ruth", :estimator) |> live(~p"/quotes/#{@ironbridge}")
+        conn |> signed_in("u-ruth", :estimator) |> live(~p"/quotes/#{@ironbridge}")
 
       view
       |> form("#site-form", site: %{site_address: "Stafford Park, Telford", postcode: "TF3 3BJ"})
@@ -80,7 +80,8 @@ defmodule KestrowSalesWeb.QuoteLiveTest do
     end
 
     test "an engineer reads it, and is offered none of the estimator's steps", %{conn: conn} do
-      {:ok, view, _html} = conn |> signed_in("tom", :engineer) |> live(~p"/quotes/#{@ironbridge}")
+      {:ok, view, _html} =
+        conn |> signed_in("u-tom", :engineer) |> live(~p"/quotes/#{@ironbridge}")
 
       refute has_element?(view, "#check-window")
       refute has_element?(view, "#confirm-site")
@@ -89,7 +90,7 @@ defmodule KestrowSalesWeb.QuoteLiveTest do
   end
 
   test "a quote with a line for an estimator opens as the estimator's task", %{conn: conn} do
-    {:ok, view, _html} = conn |> signed_in("ruth", :estimator) |> live(~p"/quotes/#{@brindley}")
+    {:ok, view, _html} = conn |> signed_in("u-ruth", :estimator) |> live(~p"/quotes/#{@brindley}")
 
     assert has_element?(view, "#estimator")
   end

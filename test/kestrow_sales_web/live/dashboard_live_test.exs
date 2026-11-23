@@ -14,7 +14,7 @@ defmodule KestrowSalesWeb.DashboardLiveTest do
   end
 
   test "twelve weeks, the eleven before the log labelled as demonstration data", %{conn: conn} do
-    {:ok, view, _html} = conn |> signed_in("ruth", :estimator) |> live(~p"/dashboard")
+    {:ok, view, _html} = conn |> signed_in("u-ruth", :estimator) |> live(~p"/dashboard")
 
     assert view |> element("#dashboard-caption") |> render() =~
              "12 weeks to Wed 25 Nov · history before 23 Nov: demo data"
@@ -30,7 +30,7 @@ defmodule KestrowSalesWeb.DashboardLiveTest do
 
   test "the week the log holds counts the quotes received in it", %{conn: conn} do
     seeded()
-    {:ok, view, _html} = conn |> signed_in("ruth", :estimator) |> live(~p"/dashboard")
+    {:ok, view, _html} = conn |> signed_in("u-ruth", :estimator) |> live(~p"/dashboard")
 
     # The design's figures, once the week the seed records is added to its history.
     assert has_element?(view, "#funnel h2", "Where the 313 inquiries went")
@@ -41,7 +41,7 @@ defmodule KestrowSalesWeb.DashboardLiveTest do
   end
 
   test "the table shows the same weeks, as the charts' accessible twin", %{conn: conn} do
-    {:ok, view, _html} = conn |> signed_in("tom", :engineer) |> live(~p"/dashboard")
+    {:ok, view, _html} = conn |> signed_in("u-tom", :engineer) |> live(~p"/dashboard")
 
     view |> element("#view-table") |> render_click()
 

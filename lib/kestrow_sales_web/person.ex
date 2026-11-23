@@ -1,9 +1,9 @@
 defmodule KestrowSalesWeb.Person do
   @moduledoc """
-  The person signed in, as the top bar shows them: their name, as the application keeps it by
-  their credential's id (`KestrowSales.People`, docs/people.md), else the id; and what they are
-  here, from the roles their credential's capabilities come from. An estimator receives
-  inquiries; an engineer approves lines.
+  The person signed in, as the top bar shows them: their name, as EHOS keeps it by their
+  credential's id (`KestrowSales.People`, docs/people.md), and what they are here, from the roles
+  their credential's capabilities come from. An estimator receives inquiries; an engineer
+  approves lines. A person EHOS names nobody for is shown by their role alone.
   """
 
   alias EhOsContract.Actor
@@ -28,13 +28,14 @@ defmodule KestrowSalesWeb.Person do
   def of(%Actor{subject: subject, capabilities: capabilities} = actor) do
     estimator? = MapSet.member?(capabilities, "kestrow-sales.receive_inquiry")
     engineer? = MapSet.member?(capabilities, "kestrow-sales.approve_line")
-    name = name(actor, subject)
+    role = role(estimator?, engineer?)
+    name = name(actor, subject) || role
 
     %__MODULE__{
       subject: subject,
       name: name,
       initials: Format.initials(name),
-      role: role(estimator?, engineer?),
+      role: if(name == role, do: "", else: role),
       estimator?: estimator?,
       engineer?: engineer?
     }
@@ -43,7 +44,7 @@ defmodule KestrowSalesWeb.Person do
   defp name(actor, subject) do
     case People.names(actor) do
       {:ok, %{^subject => name}} -> name
-      _unknown -> subject
+      _unknown -> nil
     end
   end
 

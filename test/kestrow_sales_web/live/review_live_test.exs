@@ -61,7 +61,7 @@ defmodule KestrowSalesWeb.ReviewLiveTest do
     end
 
     test "an engineer reads the task, and changes nothing", %{conn: conn} do
-      {:ok, view, _html} = conn |> signed_in("tom", :engineer) |> live(~p"/quotes/#{@brindley}")
+      {:ok, view, _html} = conn |> signed_in("u-tom", :engineer) |> live(~p"/quotes/#{@brindley}")
 
       refute has_element?(view, "#save")
       refute has_element?(view, "#record-asked")
@@ -125,6 +125,6 @@ defmodule KestrowSalesWeb.ReviewLiveTest do
     }
   end
 
-  defp estimator(conn, id), do: conn |> signed_in("ruth", :estimator) |> live(~p"/quotes/#{id}")
-  defp engineer(conn, id), do: conn |> signed_in("tom", :engineer) |> live(~p"/quotes/#{id}")
+  defp estimator(conn, id), do: conn |> signed_in("u-ruth", :estimator) |> live(~p"/quotes/#{id}")
+  defp engineer(conn, id), do: conn |> signed_in("u-tom", :engineer) |> live(~p"/quotes/#{id}")
 end

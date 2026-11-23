@@ -22,7 +22,7 @@ defmodule KestrowSalesWeb.PipelineLiveTest do
   test "an estimator sees every quote in its stage's column, with the four-hour clocks", %{
     conn: conn
   } do
-    {:ok, view, _html} = conn |> signed_in("ruth", :estimator) |> live(~p"/")
+    {:ok, view, _html} = conn |> signed_in("u-ruth", :estimator) |> live(~p"/")
 
     assert view |> element("#pipeline-summary") |> render() =~ "14 quotes"
     assert has_element?(view, "#column-in_review [id$=\"-in_review-#{id("KQ-0149")}\"]")
@@ -43,11 +43,12 @@ defmodule KestrowSalesWeb.PipelineLiveTest do
              "Width 1150, non-standard"
 
     assert has_element?(view, "#new-inquiry")
+    assert has_element?(view, "#person-menu", "Ruth Ellison")
   end
 
   test "the promise line counts the four-hour promises running and those awaiting an answer",
        %{conn: conn} do
-    {:ok, view, _html} = conn |> signed_in("ruth", :estimator) |> live(~p"/")
+    {:ok, view, _html} = conn |> signed_in("u-ruth", :estimator) |> live(~p"/")
 
     assert view |> element("#promise-four-hours") |> render() =~ "running"
     assert view |> element("#promise-fourteen-days") |> render() =~ "4 awaiting an answer"
@@ -55,7 +56,7 @@ defmodule KestrowSalesWeb.PipelineLiveTest do
   end
 
   test "the route filter keeps only the quotes of that route, by a patch", %{conn: conn} do
-    {:ok, view, _html} = conn |> signed_in("ruth", :estimator) |> live(~p"/")
+    {:ok, view, _html} = conn |> signed_in("u-ruth", :estimator) |> live(~p"/")
 
     view |> element("#route-engineer") |> render_click()
 
@@ -66,7 +67,7 @@ defmodule KestrowSalesWeb.PipelineLiveTest do
   end
 
   test "each card opens its quote at its stage", %{conn: conn} do
-    {:ok, view, _html} = conn |> signed_in("ruth", :estimator) |> live(~p"/")
+    {:ok, view, _html} = conn |> signed_in("u-ruth", :estimator) |> live(~p"/")
 
     assert view |> element("#column-sent a", "KQ-0136") |> render() =~
              ~s|href="/quotes/#{id("KQ-0136")}/send"|
@@ -76,10 +77,17 @@ defmodule KestrowSalesWeb.PipelineLiveTest do
   end
 
   test "an engineer reads the pipeline, and is offered no new inquiry", %{conn: conn} do
-    {:ok, view, _html} = conn |> signed_in("tom", :engineer) |> live(~p"/")
+    {:ok, view, _html} = conn |> signed_in("u-tom", :engineer) |> live(~p"/")
 
     assert has_element?(view, "#column-in_review a", "KQ-0149")
     refute has_element?(view, "#new-inquiry")
+    assert has_element?(view, "#person-menu", "Tom Hadley")
+  end
+
+  test "a person EHOS has no name for is shown by their role", %{conn: conn} do
+    {:ok, view, _html} = conn |> signed_in("u-nobody", :estimator) |> live(~p"/")
+
+    assert has_element?(view, "#person-menu b", "Estimator")
   end
 
   test "a person whose sign-in grants no reading is told the pipeline could not be read", %{
@@ -106,7 +114,7 @@ defmodule KestrowSalesWeb.PipelineLiveTest do
     EhOsContract.Testing.drain()
     now(DateTime.add(DateTime.utc_now(), 60))
 
-    {:ok, view, _html} = conn |> signed_in("ruth", :estimator) |> live(~p"/")
+    {:ok, view, _html} = conn |> signed_in("u-ruth", :estimator) |> live(~p"/")
 
     assert view |> element("#column-received a", "Trentside Schools Trust") |> render() =~
              "Reader down, fill by hand"

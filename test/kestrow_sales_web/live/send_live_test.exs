@@ -113,12 +113,13 @@ defmodule KestrowSalesWeb.SendLiveTest do
   end
 
   test "an engineer sees the steps, and records none of them", %{conn: conn} do
-    {:ok, view, _html} = conn |> signed_in("tom", :engineer) |> live(~p"/quotes/#{@kelham}/send")
+    {:ok, view, _html} =
+      conn |> signed_in("u-tom", :engineer) |> live(~p"/quotes/#{@kelham}/send")
 
     refute has_element?(view, "#accept")
     refute has_element?(view, "#open-decline")
   end
 
   defp send_page(conn, quote_id),
-    do: conn |> signed_in("ruth", :estimator) |> live(~p"/quotes/#{quote_id}/send")
+    do: conn |> signed_in("u-ruth", :estimator) |> live(~p"/quotes/#{quote_id}/send")
 end
