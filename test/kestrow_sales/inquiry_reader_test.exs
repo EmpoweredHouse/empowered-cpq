@@ -47,6 +47,46 @@ defmodule KestrowSales.InquiryReaderTest do
              {{"1", 80, "an"}, {"1150", 90, "1150 wide"}, "Sheffield"}
   end
 
+  test "a count is read before the doors it counts, and the number of FD 30 as its rating" do
+    read =
+      for text <- [
+            "4 FD 30 doors",
+            "4 FD-30 doors",
+            "4 FD30 doors",
+            "4no. FD30 doorsets",
+            "4 x FD60 doors",
+            "an FD 30 door"
+          ] do
+        {:ok, reading} = read(text, @received_on)
+        {elem(values(reading)["quantity"], 0), elem(values(reading)["fire_rating"], 0)}
+      end
+
+    assert read == [
+             {"4", "FD30"},
+             {"4", "FD30"},
+             {"4", "FD30"},
+             {"4", "FD30"},
+             {"4", "FD60"},
+             {"1", "FD30"}
+           ]
+  end
+
+  test "an inquiry that says there is no glass is read as none, however it says it" do
+    read =
+      for text <- [
+            "4 FD30 doors, non-glazed",
+            "4 FD30 doors, unglazed",
+            "4 FD30 doors, no vision panel",
+            "4 FD30 doors, solid",
+            "4 FD30 doors, solid core, with vision panels"
+          ] do
+        {:ok, reading} = read(text, @received_on)
+        elem(values(reading)["glazing"], 0)
+      end
+
+    assert read == ["none", "none", "none", "none", "vision_panel"]
+  end
+
   test "the window asked for, and who wrote the inquiry, are read where it says them" do
     {:ok, reading} =
       read(

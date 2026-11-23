@@ -53,7 +53,7 @@ end
 defmodule KestrowSales.InquiryReaderImpl do
   @moduledoc """
   Reads a doorset inquiry by the phrases customers use ("12 FD60 double-leaf doorsets",
-  "1800 wide", "some with glass"), deterministically, until the language model's adapter
+  "4no. FD 30 doors", "1800 wide", "some with glass", "non-glazed"), deterministically, until the language model's adapter
   replaces it. A phrase that hedges ("about", "some") is read with low confidence. Whatever the
   text, it answers one doorset line, with empty fields for what it did not recognise. The window
   asked for is read from "between 11 and 29 January" or "from 11 January to 29 January", and the
@@ -102,14 +102,17 @@ defmodule KestrowSales.InquiryReaderImpl do
      }}
   end
 
+  # A count stands before the doors it counts, with "x" or "no." between them or nothing ("4no.
+  # FD30", "4 x FD60", "4 FD 30 doors"); the 30 of "FD 30" is a rating, never a count.
   defp quantity(text) do
+    doors = "(?:fd[\\s-]?\\d{2}|fire|doorsets?|doors?|single|double|internal)"
+
     first(
       [
         {~r/\babout\s+(\d{1,4})\b/i, &field("quantity", &1, 50, &2)},
-        {~r/\b(\d{1,4})\s+(?=(?:x\s+)?(?:fd\d{2}|fire|doorsets?|doors?|single|double|internal))/i,
+        {~r/(?<!fd )(?<!fd-)\b(\d{1,4})\s*(?:x|×|no\.?|nr\.?)?\s*(?=#{doors})/i,
          &field("quantity", &1, 95, &2)},
-        {~r/\b(?:an?|one)\s+(?=(?:fd\d{2}|fire|single|double|doorset|door|internal))/i,
-         fixed("quantity", "1", 80)}
+        {~r/\b(?:an?|one)\s+(?=#{doors})/i, fixed("quantity", "1", 80)}
       ],
       text
     )
@@ -118,7 +121,7 @@ defmodule KestrowSales.InquiryReaderImpl do
   defp fire_rating(text) do
     first(
       [
-        {~r/\bFD\s?(30|60)\b/i, &field("fire_rating", "FD" <> &1, 95, &2)},
+        {~r/\bFD[\s-]?(30|60)\b/i, &field("fire_rating", "FD" <> &1, 95, &2)},
         {~r/\b(?:non[- ]fire|not fire[- ]rated)\b/i, fixed("fire_rating", "none", 85)},
         {~r/\bfire[- ](?:rated\s+)?doors?\b/i, fixed("fire_rating", nil, 0)}
       ],
@@ -158,15 +161,19 @@ defmodule KestrowSales.InquiryReaderImpl do
     )
   end
 
+  # What says there is no glass comes first, so "non-glazed" and "no vision panels" are never read
+  # as glazed; "solid" comes last, since a solid door may still have a panel ("solid core").
   defp glazing(text) do
     first(
       [
+        {~r/\bnon[- ]?glazed\b|\bunglazed\b|\bno (?:glass|glazing|vision panels?)\b|\bwithout (?:glass|glazing|vision panels?)\b/i,
+         fixed("glazing", "none", 90)},
         {~r/\bfire[- ]rated glass\b|\bfire glass\b/i,
          fixed("glazing", "vision_panel_fire_rated", 90)},
         {~r/\b(?:plain|standard|clear) glass\b/i, fixed("glazing", "vision_panel_standard", 85)},
         {~r/\bsome (?:with glass|glazed)\b/i, fixed("glazing", "vision_panel", 40)},
         {~r/\bvision panels?\b|\bglazed\b|\bwith glass\b/i, fixed("glazing", "vision_panel", 90)},
-        {~r/\bno glass\b|\bunglazed\b|\bsolid\b/i, fixed("glazing", "none", 90)}
+        {~r/\bsolid\b(?! core)/i, fixed("glazing", "none", 80)}
       ],
       text
     )
