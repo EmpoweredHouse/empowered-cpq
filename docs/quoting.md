@@ -121,9 +121,12 @@ accepted, its handover pending. Another order under an id it took is refused,
 - **In development the seed tells it** (`mix ecto.reset`): every event stamped at its time in the
   story, moved so that the story's 08:40 is when the seed runs. So the pipeline looks as the
   design's does right after a reset, and moves on from there: reset again before showing it.
-- **Seeds never run in production**, so there the story is entered through the commands, as the
-  people it names, in its order.
-- **Where the story departs from the design**, the design is to follow the application:
+- **In production the load tells it** (`mix kestrow_sales.load_demo`, below), through `/api`, as
+  the people the design names; seeds never run there. `/api` stamps the present, so every quote
+  of a load is received, priced and sent when the load sends it: the quotes, the references and
+  the figures are the seed's (`test/kestrow_sales/demo_load_test.exs` holds both to one pipeline),
+  the times are not (KQ-0144's promise is not broken, KQ-0136 is not due tomorrow).
+- **Where both depart from the design**, the design is to follow the application:
   - the prices are the catalogue's, so KQ-0136, FD60 double, is £23,063.04 and 72 crew hours
     with the setting-out labour, where the design copied £22,214.43 and 60;
   - reading and checking an inquiry is one step, so no quote waits "prefilled": KQ-0150 is
@@ -134,6 +137,36 @@ accepted, its handover pending. Another order under an id it took is refused,
     25 November and lapses on the 26th;
   - the seed's actor, not Ruth Ellison or Tom Hadley, approves KQ-0136's line and records KQ-0129's
     handover, since only tests build a person's actor; the design names nobody for either.
+
+## Loading the demonstration
+
+`mix kestrow_sales.load_demo` (`KestrowSales.DemoLoad`, in `dev/`) sends the story to an
+installation's `/api`, from a developer's computer. Run it once, on a fresh installation: it
+refuses one that holds quotes of its own, since the reference sequence would number the story's
+quotes otherwise. Sent again after a failure, it goes on from the step that failed.
+
+| Steps | As | Credential in |
+| --- | --- | --- |
+| Naming Ruth Ellison and Tom Hadley, by the subjects of the two credentials below | a person with `kestrow-sales.administrator` | `KESTROW_SALES_ADMINISTRATOR_TOKEN` |
+| Every inquiry, correction, question, site, estimate, sending, acceptance and handover | Ruth Ellison, `kestrow-sales.estimator` | `KESTROW_SALES_ESTIMATOR_TOKEN` |
+| KQ-0136's approval | Tom Hadley, `kestrow-sales.engineer` | `KESTROW_SALES_ENGINEER_TOKEN` |
+| KQ-0129's order to field service, and its number read back | Ruth Ellison, `kestrow-field-service.sales_coordinator` | `KESTROW_FIELD_TOKEN` |
+| Every reading | the reading assistant, `/api`'s own effect | none |
+
+`KESTROW_SALES_URL` and `KESTROW_FIELD_URL` are the two applications' addresses
+(`http://localhost:4000` and `http://localhost:4100` by default). A credential lives ten minutes,
+so take the four just before the load, which takes a minute or two:
+
+- **On an installation**, signed in as each person in turn, `ehosctl credential kestrow-sales`
+  (and `ehosctl credential kestrow-field-service` as Ruth Ellison) prints theirs.
+- **On this computer**, with `mix phx.server` running and its `EH_OS_CONTRACT_DEV_TOKEN`
+  exported, `mix eh_os_contract.dev.credential --subject <id> --actor kestrow-sales.<role>` for
+  each, with the ids of [docs/people.md](people.md); field service's own task, with
+  `--url http://localhost:4100`, for its credential.
+
+Field service numbers the order when it takes it, in one series with its own direct orders: the
+load prints the number KQ-0129 got, which is the design's KO-0091 only when field service took
+eleven orders before it (KO-0080 to KO-0090), as its own demonstration's data does.
 
 ## Decisions
 
