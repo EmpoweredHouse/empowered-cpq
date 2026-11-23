@@ -64,7 +64,8 @@ defmodule KestrowSales.Demo do
       calder_vale() ++ brindley() ++ ashcombe() ++ wolds() ++ trentside() ++ pennine()
   end
 
-  # Handed over as KO-0091 on 12 November: field service gave the number when it took the order.
+  # Accepted on Wednesday 11 November, the tenth day, and handed over as KO-0091 as field service
+  # took the order, at 13:30 by its own story.
   defp holme_moss do
     inquiry("kq-0129", @holme_moss, ~U[2026-10-30 09:12:00Z], "Holme Moss Developments", """
     Hello,
@@ -89,11 +90,11 @@ defmodule KestrowSales.Demo do
           installers: 5
         ),
         sent("kq-0129", @holme_moss, ~U[2026-11-02 10:05:00Z]),
-        step("kq-0129-accepted", ~U[2026-11-12 14:20:00Z], "record_customer_acceptance", %{
+        step("kq-0129-accepted", ~U[2026-11-11 13:20:00Z], "record_customer_acceptance", %{
           "quote_id" => @holme_moss,
           "order_id" => @holme_moss_order
         }),
-        step("kq-0129-handed-over", ~U[2026-11-12 14:21:00Z], "record_handover", %{
+        step("kq-0129-handed-over", ~U[2026-11-11 13:30:00Z], "record_handover", %{
           "quote_id" => @holme_moss,
           "order_id" => @holme_moss_order,
           "order_reference" => "KO-0091"
