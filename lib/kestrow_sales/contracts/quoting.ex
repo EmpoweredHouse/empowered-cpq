@@ -226,7 +226,7 @@ defmodule KestrowSales.Contracts.Quoting do
       rejects: [:asked_while_a_line_waits, :asks_something] do
       field :questions, {:list, :string}
 
-      constraint :asks_something, "The customer is asked at least one question"
+      constraint :asks_something, "The customer is asked at least one question that is not blank"
     end
 
     command :approve_line, "Approve a non-standard line",
@@ -747,6 +747,15 @@ defmodule KestrowSales.Contracts.Quoting do
     given :line_evaluated, %{line_id: "line-1", fields: @vague_fields, evaluation: @missing}
     given :line_referred_to_estimator, %{line_id: "line-1", reasons: @missing.reasons}
     command :request_information, %{questions: []}
+    rejected :asks_something
+  end
+
+  scenario "the customer is not asked a blank question" do
+    given :inquiry_received, @received
+    given :inquiry_read, @read
+    given :line_evaluated, %{line_id: "line-1", fields: @vague_fields, evaluation: @missing}
+    given :line_referred_to_estimator, %{line_id: "line-1", reasons: @missing.reasons}
+    command :request_information, %{questions: [" ", ""]}
     rejected :asks_something
   end
 
