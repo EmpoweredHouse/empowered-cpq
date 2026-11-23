@@ -4,8 +4,9 @@ defmodule KestrowSalesWeb.EngineerComponents do
   title, the rule's bands with the value asked, what else passes, the customer's words, and the
   decision, with the price if approved. Anyone but an engineer sees it read-only.
 
-  `KestrowSalesWeb.QuoteLive` holds the decision made on the page under `:decision` and hands
-  this module its events.
+  The decision is the line's own, as the quote keeps it (`decision`, `decided_by`, `decided_at`,
+  `decision_note`), the engineer named by `KestrowSales.People`. `KestrowSalesWeb.QuoteLive`
+  hands this module its events, and holds a refusal under `:decision`.
   """
   use KestrowSalesWeb, :html
 
@@ -29,14 +30,7 @@ defmodule KestrowSalesWeb.EngineerComponents do
 
     with {:ok, actor} <- SignedIn.actor(socket),
          {:ok, _receipt} <- call.(actor, socket.assigns.quote_id, params) do
-      decision = %{
-        outcome: if(outcome == "approve", do: :approved, else: :rejected),
-        note: note,
-        at: KestrowSales.Clock.current().now(),
-        by: socket.assigns.person.name
-      }
-
-      {:noreply, socket |> KestrowSalesWeb.QuoteLive.reread() |> assign(:decision, decision)}
+      {:noreply, socket |> KestrowSalesWeb.QuoteLive.reread() |> assign(:decision, nil)}
     else
       {:error, reason} ->
         {:noreply, assign(socket, :decision, %{error: Refusal.message(reason), note: note})}
@@ -59,7 +53,8 @@ defmodule KestrowSalesWeb.EngineerComponents do
   attr :quote, :map, required: true
   attr :now, DateTime, required: true
   attr :person, :map, required: true
-  attr :decision, :map, default: nil
+  attr :decision, :map, default: nil, doc: "a refusal of the decision sent, with its note"
+  attr :names, :map, default: %{}, doc: "people's names by id, to name the engineer"
 
   def engineer_screen(assigns) do
     quote = assigns.quote
@@ -67,7 +62,7 @@ defmodule KestrowSalesWeb.EngineerComponents do
     reason = reason(line)
     rule = Catalogue.rule(reason && reason.rule)
     value = number(QuoteView.setting(line, reason && reason.attribute))
-    decision = outcome(assigns.decision, line)
+    decision = outcome(line)
 
     assigns =
       assign(assigns,
@@ -84,7 +79,8 @@ defmodule KestrowSalesWeb.EngineerComponents do
         price: line.evaluation.line_price,
         doorsets: QuoteView.quantity(line),
         crew_hours: line.evaluation.crew_hours,
-        note: (assigns.decision && assigns.decision[:note]) || ""
+        note: (assigns.decision && assigns.decision[:note]) || "",
+        record: recorded(line, assigns.names)
       )
 
     ~H"""
@@ -284,15 +280,15 @@ defmodule KestrowSalesWeb.EngineerComponents do
                   </svg>
                 </span>
                 <h2 class="k-h2">Line approved</h2>
-                <p :if={@decision[:by]} class="eh-caption" style="font-size: 12px">
-                  {@decision.by}, <span class="k-mono">{Format.time(@decision.at)}</span>
+                <p :if={@record} class="eh-caption" style="font-size: 12px">
+                  {@record.by}, <span class="k-mono">{Format.when_(@record.at, @now)}</span>
                 </p>
                 <p
-                  :if={@decision[:by] && @decision.note != ""}
+                  :if={@record && @record.note != ""}
                   class="k-well"
                   style="padding: 10px 12px; font-size: 13px; color: var(--text-secondary)"
                 >
-                  {@decision.note}
+                  {@record.note}
                 </p>
                 <.link
                   :if={@quote.status != :in_review}
@@ -324,15 +320,15 @@ defmodule KestrowSalesWeb.EngineerComponents do
                   </svg>
                 </span>
                 <h2 class="k-h2">Back to the estimator</h2>
-                <p :if={@decision[:by]} class="eh-caption" style="font-size: 12px">
-                  {@decision.by}, <span class="k-mono">{Format.time(@decision.at)}</span>
+                <p :if={@record} class="eh-caption" style="font-size: 12px">
+                  {@record.by}, <span class="k-mono">{Format.when_(@record.at, @now)}</span>
                 </p>
                 <p
-                  :if={@decision[:by] && @decision.note != ""}
+                  :if={@record && @record.note != ""}
                   class="k-well"
                   style="padding: 10px 12px; font-size: 13px; color: var(--text-secondary)"
                 >
-                  {@decision.note}
+                  {@record.note}
                 </p>
               </div>
             <% _pending -> %>
@@ -421,15 +417,19 @@ defmodule KestrowSalesWeb.EngineerComponents do
     end
   end
 
-  # The decision made on this page, else what the line's progress says of it.
-  defp outcome(%{outcome: outcome}, _line), do: outcome
-  defp outcome(_decision, %{progress: :with_engineer}), do: :pending
+  # What the engineer decided of the line, unless it waits for an engineer again.
+  defp outcome(%{progress: :with_engineer}), do: :pending
+  defp outcome(%{decision: decision}) when decision in [:approved, :rejected], do: decision
+  defp outcome(%{progress: progress}) when progress in [:approved, :priced], do: :approved
+  defp outcome(%{progress: :with_estimator}), do: :rejected
+  defp outcome(_line), do: :pending
 
-  defp outcome(_decision, %{progress: progress}) when progress in [:approved, :priced],
-    do: :approved
+  # Who decided, when, and their note, as the quote keeps them.
+  defp recorded(%{decided_at: %DateTime{} = at} = line, names) do
+    %{by: Map.get(names, line.decided_by, "An engineer"), at: at, note: line.decision_note || ""}
+  end
 
-  defp outcome(_decision, %{progress: :with_estimator}), do: :rejected
-  defp outcome(_decision, _line), do: :pending
+  defp recorded(_line, _names), do: nil
 
   defp status(:approved), do: "Priced"
   defp status(:rejected), do: "With an estimator"

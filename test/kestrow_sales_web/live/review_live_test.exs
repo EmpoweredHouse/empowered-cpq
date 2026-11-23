@@ -91,6 +91,7 @@ defmodule KestrowSalesWeb.ReviewLiveTest do
       |> render_submit(%{"outcome" => "approve"})
 
       assert has_element?(view, "#approved", "Line approved")
+      assert has_element?(view, "#approved", "Tom Hadley")
       assert has_element?(view, "#approved", "Inside the tested range")
       assert has_element?(view, "#open-quote")
     end
@@ -113,6 +114,36 @@ defmodule KestrowSalesWeb.ReviewLiveTest do
       refute has_element?(view, "#approve")
       refute has_element?(view, "#reject")
     end
+  end
+
+  test "a line the reader did not read is filled by hand, and the rules check it", %{conn: conn} do
+    Hammox.stub(KestrowSales.InquiryReaderMock, :read, fn _text, _on -> {:error, :unavailable} end)
+
+    {:ok, actor} = EhOsContract.Auth.Session.actor(session("u-ruth", :estimator))
+    quote_id = Ecto.UUID.generate()
+
+    {:ok, ^quote_id} =
+      KestrowSales.Quoting.receive_inquiry(actor, quote_id, %{
+        "channel" => "email",
+        "customer_name" => "Trentside Schools Trust",
+        "raw_text" => "We need 16 new FD30 classroom doors, single leaf, 926 wide."
+      })
+
+    EhOsContract.Testing.drain()
+
+    {:ok, view, _html} = estimator(conn, quote_id)
+    assert has_element?(view, "#summary", "Nothing read yet")
+
+    view
+    |> form("#line-form",
+      fields: %{quantity: "16", fire_rating: "FD30", leaves: "single", width_mm: "926"}
+    )
+    |> render_change()
+
+    view |> form("#line-form") |> render_submit()
+
+    assert has_element?(view, "#summary", "Saved · priced at")
+    assert has_element?(view, "#open-quote")
   end
 
   defp settled do

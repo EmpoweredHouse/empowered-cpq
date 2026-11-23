@@ -106,13 +106,12 @@ defmodule KestrowSalesWeb.EstimatorComponents do
 
   def handle_event("save", _params, socket) do
     task = socket.assigns.task
-    params = Map.put(correction_form(task), "line_id", task.line_id)
 
     with {:ok, actor} <- SignedIn.actor(socket),
-         {:ok, _receipt} <- Quoting.correct_line(actor, socket.assigns.quote_id, params) do
-      saved = saved(task.evaluation)
+         {:ok, _receipt} <- save(actor, socket.assigns.quote_id, task) do
       socket = KestrowSalesWeb.QuoteLive.reread(socket)
       fresh = task(socket.assigns.quote)
+      saved = if task.line_id, do: saved(task.evaluation), else: saved(fresh.evaluation)
       {:noreply, assign(socket, :task, %{fresh | saved: saved, off: task.off})}
     else
       {:error, reason} ->
@@ -161,6 +160,40 @@ defmodule KestrowSalesWeb.EstimatorComponents do
       {:ok, evaluation} -> assign(socket, :task, %{task | evaluation: evaluation, error: nil})
       {:error, reason} -> assign(socket, :task, %{task | error: Refusal.message(reason)})
     end
+  end
+
+  # A line nothing read is recorded as the estimator's reading of the inquiry; a line read is
+  # corrected.
+  defp save(actor, quote_id, %{line_id: nil} = task),
+    do: Quoting.record_reading(actor, quote_id, reading_form(task))
+
+  defp save(actor, quote_id, task),
+    do:
+      Quoting.correct_line(
+        actor,
+        quote_id,
+        Map.put(correction_form(task), "line_id", task.line_id)
+      )
+
+  # The reading form, as `inquiry_read` reads it: one line, each field the estimator filled in,
+  # certain since the estimator gives it.
+  defp reading_form(task) do
+    fields =
+      for attribute <- attributes(), Map.get(task.values, attribute, "") != "" do
+        %{
+          "attribute" => attribute,
+          "value" => Map.fetch!(task.values, attribute),
+          "confidence" => "100",
+          "given_by" => "estimator"
+        }
+      end
+
+    rows = fn list -> list |> Enum.with_index() |> Map.new(fn {row, i} -> {"#{i}", row} end) end
+
+    %{
+      "lines" =>
+        rows.([%{"line_id" => "line-1", "family" => "doorset", "fields" => rows.(fields)}])
+    }
   end
 
   # The correction form, as `correct_line` reads it: its rows as `inputs_for` sends them.
@@ -303,7 +336,9 @@ defmodule KestrowSalesWeb.EstimatorComponents do
           >
             <div style="display: flex; justify-content: space-between; align-items: center">
               <h2 class="k-h3">Site and dates</h2>
-              <span :if={@confirmed?} class="badge k-drop">Confirmed</span>
+              <span :if={@confirmed?} class="badge k-drop" id="site-confirmed">
+                Confirmed{QuoteComponents.confirmed_at(@quote.site_confirmed_at, @now)}
+              </span>
               <span :if={!@confirmed?} class="badge badge-outline">Not confirmed</span>
             </div>
             <.site_form
@@ -406,11 +441,13 @@ defmodule KestrowSalesWeb.EstimatorComponents do
                   class={if @route == :auto, do: "k-accent", else: "k-ink"}
                   style="font-size: 14px; font-weight: 500"
                 >
-                  {summary(@route, @reasons, @evaluation)}
+                  {if @unread?, do: "Nothing read yet", else: summary(@route, @reasons, @evaluation)}
                 </p>
                 <span :if={@task.saved} class="eh-caption k-rise" style="font-size: 12px">{@task.saved}</span>
                 <span :if={!@task.saved} class="eh-caption" style="font-size: 12px">
-                  {sub_summary(@changed, @route, @evaluation)}
+                  {if @unread?,
+                    do: "saving records the line as you filled it; the rules then check it",
+                    else: sub_summary(@changed, @route, @evaluation)}
                 </span>
                 <span
                   :if={@task.error}
@@ -444,7 +481,7 @@ defmodule KestrowSalesWeb.EstimatorComponents do
                   class="btn btn-primary"
                   type="submit"
                   id="save"
-                  disabled={@corrections == 0 or @task.saved != nil or @unread?}
+                  disabled={@corrections == 0 or @task.saved != nil}
                 >
                   Save corrections
                 </button>

@@ -80,18 +80,26 @@ defmodule KestrowSalesWeb.SendLiveTest do
     |> render_submit()
 
     assert has_element?(view, "#status-badge", "Declined")
+    assert has_element?(view, "#answer-line", "Went with a cheaper quote")
     assert has_element?(view, "#handover-line", "Nothing to hand over")
   end
 
   test "a quote handed over earlier reads its order's progress when it opens", %{conn: conn} do
     expect(KestrowSales.FieldServiceMock, :order_status, fn _session, _order_id ->
-      {:ok, build(:order_status, order_reference: "KO-0091", stage: "scheduled")}
+      {:ok,
+       build(:order_status,
+         order_reference: "KO-0091",
+         stage: "scheduled",
+         crew_assigned: true,
+         crew: ["Dan Whitfield", "Joe Barraclough"]
+       )}
     end)
 
     {:ok, view, _html} = send_page(conn, @holme_moss)
     render_async(view, 3_000)
 
     assert has_element?(view, "#order-stage", "Scheduled")
+    assert has_element?(view, "#order-progress", "Dan Whitfield")
     assert view |> element("#order-progress") |> render() =~ "Mon 18 – Tue 26 Jan 2027"
   end
 

@@ -46,6 +46,7 @@ defmodule KestrowSalesWeb.QuoteLiveTest do
       render_async(view, 3_000)
 
       assert view |> element("#estimate-range") |> render() =~ "Mon 18 – Tue 26 Jan 2027"
+      assert has_element?(view, "#installation", "recorded")
       assert has_element?(view, "#to-send", "Send quote")
     end
 
@@ -109,6 +110,6 @@ defmodule KestrowSalesWeb.QuoteLiveTest do
     )
     |> render_submit(%{site: %{requested_from: "2027-01-11", requested_to: "2027-01-29"}})
 
-    assert has_element?(view, "#site .badge", "Confirmed")
+    assert view |> element("#site-confirmed") |> render() =~ ~r/Confirmed \S/
   end
 end

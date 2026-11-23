@@ -29,7 +29,8 @@ defmodule KestrowSalesWeb.QuoteLive do
         decline_form: nil,
         error: nil,
         task: %{},
-        decision: nil
+        decision: nil,
+        names: %{}
       )
 
     case Quoting.quote_detail(socket.assigns.actor, quote_id) do
@@ -55,6 +56,9 @@ defmodule KestrowSalesWeb.QuoteLive do
   def handle_params(_params, _uri, socket), do: {:noreply, socket}
 
   defp screen(:send, _quote), do: :send
+
+  # Nothing read: the inquiry's page offers to fill the line by hand, which is this task.
+  defp screen(:show, %{status: :received, lines: []}), do: :estimator
   defp screen(:show, %{status: status}) when status in [:received, :read], do: :inquiry
 
   defp screen(:show, %{status: :in_review, lines: lines}) do
@@ -76,7 +80,14 @@ defmodule KestrowSalesWeb.QuoteLive do
     do: assign(socket, :site_form, open_site_form(socket.assigns.quote))
 
   defp opened(socket, :estimator), do: EstimatorComponents.opened(socket)
-  defp opened(socket, _screen), do: socket
+
+  # The engineer who decided a line is named by EHOS's people; none when EHOS does not say.
+  defp opened(socket, :engineer) do
+    case KestrowSales.People.names(socket.assigns.actor) do
+      {:ok, names} -> assign(socket, :names, names)
+      {:error, _reason} -> assign(socket, :names, %{})
+    end
+  end
 
   # The site's form is open while the site is not confirmed and the quote can change.
   defp open_site_form(quote) do
@@ -283,6 +294,7 @@ defmodule KestrowSalesWeb.QuoteLive do
             now={@now}
             person={@person}
             decision={@decision}
+            names={@names}
           />
       <% end %>
     </Layouts.shell>
