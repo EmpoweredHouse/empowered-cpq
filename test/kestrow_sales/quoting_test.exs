@@ -12,6 +12,7 @@ defmodule KestrowSales.QuotingTest do
 
   @estimator [
     "kestrow-sales.receive_inquiry",
+    "kestrow-sales.inquiry_read",
     "kestrow-sales.correct_line",
     "kestrow-sales.request_information",
     "kestrow-sales.confirm_site_details",
@@ -198,6 +199,26 @@ defmodule KestrowSales.QuotingTest do
     end
   end
 
+  test "an estimator records a reading by hand, which the quote checks as any", %{actor: actor} do
+    quote_id = Ecto.UUID.generate()
+    {:ok, ^quote_id} = Quoting.receive_inquiry(actor, quote_id, build(:leeds_inquiry))
+
+    field = %{
+      "attribute" => "quantity",
+      "value" => "2",
+      "confidence" => "100",
+      "given_by" => "estimator"
+    }
+
+    line = %{"line_id" => "line-1", "family" => "doorset", "fields" => %{"0" => field}}
+
+    assert {:ok, _receipt} =
+             Quoting.record_reading(actor, quote_id, %{"lines" => %{"0" => line}})
+
+    {:ok, quote} = Quoting.quote_detail(actor, quote_id)
+    assert {quote.status, quote.read_by} == {:in_review, :estimator}
+  end
+
   test "the dashboard's weeks count this week's quotes", %{actor: actor} do
     received(actor, build(:leeds_inquiry))
     received(actor, build(:vague_inquiry))
@@ -213,9 +234,13 @@ defmodule KestrowSales.QuotingTest do
     stub(KestrowSales.ClockMock, :now, fn -> @received_at end)
     today = DateTime.to_date(@received_at)
 
-    assert {:ok, weeks} = Quoting.weeks(actor, Date.add(today, -7 * 104))
+    earliest = today |> Date.beginning_of_week(:monday) |> Date.add(-7 * 104)
+
+    assert {:ok, weeks} = Quoting.weeks(actor, earliest)
     assert length(weeks) == 105
-    assert Quoting.weeks(actor, ~D[0001-01-01]) == {:error, :too_far_back}
+
+    assert {Quoting.weeks(actor, Date.add(earliest, -1)), Quoting.weeks(actor, ~D[0001-01-01])} ==
+             {{:error, :too_far_back}, {:error, :too_far_back}}
   end
 
   describe "the installation estimate" do

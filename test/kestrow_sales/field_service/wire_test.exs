@@ -108,6 +108,22 @@ defmodule KestrowSales.FieldService.WireTest do
     assert Wire.order_status(body) == {:ok, build(:order_status)}
   end
 
+  test "an order's crew is the installers booked for its confirmed window, by name" do
+    body = %{
+      "row" => %{
+        "confirmed_from" => "2027-01-18",
+        "crew" => [
+          %{"name" => "Dan Whitfield", "window_from" => "2027-01-18"},
+          %{"name" => "Joe Barraclough", "window_from" => "2027-01-18"},
+          %{"name" => "Priya Nair", "window_from" => "2027-01-11"}
+        ]
+      }
+    }
+
+    assert {:ok, %{crew: crew}} = Wire.order_status(body)
+    assert crew == ["Dan Whitfield", "Joe Barraclough"]
+  end
+
   test "an order's number that is not one word is left out" do
     numbers =
       for reference <- ["KO 0093", "", 93] do

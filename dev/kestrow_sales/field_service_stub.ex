@@ -50,6 +50,7 @@ defmodule KestrowSales.FieldServiceStub do
        kit_status: nil,
        kit_ready_by: nil,
        crew_assigned: false,
+       crew: [],
        reached: %{"received_at" => DateTime.to_iso8601(Clock.current().now())}
      }}
   end

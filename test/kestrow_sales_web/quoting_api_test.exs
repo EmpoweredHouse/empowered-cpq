@@ -80,8 +80,15 @@ defmodule KestrowSalesWeb.QuotingApiTest do
       assert command(conn, token, name, Map.put(fields, :quote_id, id)).status == 200, name
     end
 
-    assert %{"row" => %{"status" => "handed_over"}} =
-             conn |> query(token, "quote_detail", %{quote_id: id}) |> json_response(200)
+    %{"row" => quote} =
+      conn |> query(token, "quote_detail", %{quote_id: id}) |> json_response(200)
+
+    assert {quote["status"], quote["read_by"],
+            Enum.map(
+              ~w(read_at site_confirmed_at estimated_at handed_over_at),
+              &is_binary(quote[&1])
+            )} ==
+             {"handed_over", "reading_assistant", [true, true, true, true]}
 
     assert %{"rows" => [%{"quote_id" => ^id}]} =
              conn |> query(token, "pipeline", %{status: "handed_over"}) |> json_response(200)
@@ -111,6 +118,9 @@ defmodule KestrowSalesWeb.QuotingApiTest do
         ] do
       assert command(conn, token, name, Map.put(fields, :quote_id, id)).status == 200, name
     end
+
+    assert %{"row" => %{"status" => "declined", "decline_note" => "Went elsewhere"}} =
+             conn |> query(token, "quote_detail", %{quote_id: id}) |> json_response(200)
   end
 
   test "an engineer approves one non-standard line and rejects another", %{
@@ -129,6 +139,20 @@ defmodule KestrowSalesWeb.QuotingApiTest do
              line_id: "line-1",
              note: "Not at 1150 in FD60"
            }).status == 200
+
+    decisions =
+      for id <- [approved, rejected] do
+        %{"row" => %{"lines" => [line]}} =
+          conn |> query(token, "quote_detail", %{quote_id: id}) |> json_response(200)
+
+        {line["decision"], line["decision_note"], line["decided_by"],
+         is_binary(line["decided_at"])}
+      end
+
+    assert decisions == [
+             {"approved", nil, "u-engineer", true},
+             {"rejected", "Not at 1150 in FD60", "u-engineer", true}
+           ]
   end
 
   test "an estimator fills an inquiry by hand when the reader could not read it", %{
@@ -145,7 +169,7 @@ defmodule KestrowSalesWeb.QuotingApiTest do
 
     assert record(conn, token, "inquiry_read", %{quote_id: id, lines: lines}).status == 200
 
-    assert %{"row" => %{"status" => "in_review"}} =
+    assert %{"row" => %{"status" => "in_review", "read_by" => "estimator"}} =
              conn |> query(token, "quote_detail", %{quote_id: id}) |> json_response(200)
   end
 

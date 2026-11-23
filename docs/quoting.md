@@ -75,10 +75,16 @@ The read model `quotes` keeps what the pipeline and the dashboard ask without re
   promise and the customer's answer are measured by.
 - on each line, `referred_with`: every reason it was referred to a person with, kept through
   corrections.
-- from the reader, `requested_from_hint`, `requested_to_hint` and `contact_name`, to prefill
-  `confirm_site_details`.
+- from the reader, `requested_from_hint`, `requested_to_hint`, `contact_name` and `contact_role`,
+  to prefill `confirm_site_details` and the quote's "Attention".
+- when each step was taken: `read_at`, with `read_by` (the reading assistant, or an estimator by
+  hand), `site_confirmed_at`, `estimated_at` and `handed_over_at`; and a decline's
+  `decline_note`.
+- on each line, an engineer's `decision`, with its `decision_note`, `decided_by` (the engineer's
+  id, which `KestrowSales.People.names/1` names) and `decided_at`, kept through corrections.
 
-`KestrowSales.Quoting.preview_line/3` evaluates a line with an estimator's corrections as
+`KestrowSales.Quoting.record_reading/3` records a reading by hand as the estimator, for an
+inquiry the reader did not read. `KestrowSales.Quoting.preview_line/3` evaluates a line with an estimator's corrections as
 `correct_line` would, reading the form as it does, and recording nothing.
 `KestrowSales.Quoting.weeks/2` folds the quotes into Monday weeks (`KestrowSales.Quoting.Weeks`):
 only what the log holds, so it answers nothing for the weeks before the application ran.

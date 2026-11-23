@@ -75,6 +75,7 @@ defmodule KestrowSales.FieldService do
           kit_status: String.t() | nil,
           kit_ready_by: Date.t() | nil,
           crew_assigned: boolean(),
+          crew: [String.t()],
           reached: %{String.t() => String.t()}
         }
 
@@ -307,10 +308,24 @@ defmodule KestrowSales.FieldService.Wire do
          kit_status: row["kit_status"],
          kit_ready_by: kit_ready_by,
          crew_assigned: row["crew_assigned"] == true,
+         crew: crew(row["crew"], confirmed_from),
          reached: reached(row)
        }}
     end
   end
+
+  # The installers booked for the confirmed window, by name: a crew member booked for a window
+  # rescheduled since stays in field service's row until it releases them.
+  defp crew(crew, confirmed_from) when is_list(crew) do
+    for %{"name" => name} = member <- crew,
+        member["window_from"] == date_text(confirmed_from),
+        do: name
+  end
+
+  defp crew(_none, _confirmed_from), do: []
+
+  defp date_text(nil), do: nil
+  defp date_text(date), do: Date.to_iso8601(date)
 
   # The order's number, kept only when it is one word a quote can record (`code`): sales records
   # the handover without one rather than have every retry refused after the order was taken.
