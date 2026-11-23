@@ -19,7 +19,7 @@ defmodule KestrowSales.Processes.InquiryToOrder do
 
   @received %{
     quote_id: "q-1",
-    reference: "KS-Q1A2B3",
+    reference: "KQ-0147",
     channel: :email,
     customer_name: "Harrowgate Construction Ltd",
     raw_text: "We need 12 FD60 double-leaf doorsets, 1800 wide."

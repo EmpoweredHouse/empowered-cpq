@@ -156,6 +156,7 @@ defmodule KestrowSales.Factories do
 
   def order_status_factory do
     %{
+      order_reference: "KO-0093",
       stage: "kitting",
       status: "window_confirmed",
       confirmed_from: ~D[2027-01-18],

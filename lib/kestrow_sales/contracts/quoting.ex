@@ -103,7 +103,7 @@ defmodule KestrowSales.Contracts.Quoting do
   }
 
   @received %{
-    reference: "KS-Q1A2B3",
+    reference: "KQ-0147",
     channel: :email,
     customer_name: "Harrowgate Construction Ltd",
     raw_text: @leeds
@@ -183,6 +183,10 @@ defmodule KestrowSales.Contracts.Quoting do
       field :channel, :channel
       field :customer_name, :string, label: "Who sent it"
       field :raw_text, :string, label: "The inquiry, as the customer wrote it"
+
+      field :reference, :code,
+        supplied_by: :host,
+        label: "The quote's reference, the next of its sequence"
     end
 
     command :evaluate_lines, "Check the lines read against the catalogue",
@@ -310,6 +314,10 @@ defmodule KestrowSales.Contracts.Quoting do
       from: :accepted,
       or_rejects: :handed_over_as_accepted do
       field :order_id, :id
+
+      field :order_reference, :code,
+        optional: true,
+        label: "Field service's number of the order, KO-NNNN, when it gave one"
     end
 
     event :inquiry_received, "Inquiry received" do
@@ -401,6 +409,7 @@ defmodule KestrowSales.Contracts.Quoting do
 
     event :order_handed_over, "Order handed over to field service", depends_on: :field_service do
       field :order_id, :id
+      field :order_reference, :code, optional: true
     end
   end
 
@@ -500,6 +509,7 @@ defmodule KestrowSales.Contracts.Quoting do
     field :sent_at, :timestamp, optional: true
     field :valid_until, :date, optional: true
     field :order_id, :id, optional: true
+    field :order_reference, :code, optional: true
     field :handover, :handover
   end
 
@@ -520,15 +530,23 @@ defmodule KestrowSales.Contracts.Quoting do
     command :receive_inquiry, %{
       channel: :email,
       customer_name: "Harrowgate Construction Ltd",
-      raw_text: @leeds
+      raw_text: @leeds,
+      reference: "KQ-0147"
     }
 
-    expect :inquiry_received, %{channel: :email}
+    expect :inquiry_received, %{channel: :email, reference: "KQ-0147"}
   end
 
   scenario "an inquiry is not received twice under one quote" do
     given :inquiry_received, @received
-    command :receive_inquiry, %{channel: :whatsapp, customer_name: "Someone else", raw_text: "Hi"}
+
+    command :receive_inquiry, %{
+      channel: :whatsapp,
+      customer_name: "Someone else",
+      raw_text: "Hi",
+      reference: "KQ-0148"
+    }
+
     rejected :received_once
   end
 
@@ -973,8 +991,13 @@ defmodule KestrowSales.Contracts.Quoting do
     given :all_lines_priced, %{total: 2_000_000}
     given :sent_to_customer, %{valid_until: "2026-12-07"}
     given :customer_accepted, %{order_id: "0b0e6c1e-4c9e-4b8e-9d55-6f1d2b7a0c11"}
-    command :record_handover, %{order_id: "0b0e6c1e-4c9e-4b8e-9d55-6f1d2b7a0c11"}
-    expect :order_handed_over
+
+    command :record_handover, %{
+      order_id: "0b0e6c1e-4c9e-4b8e-9d55-6f1d2b7a0c11",
+      order_reference: "KO-0093"
+    }
+
+    expect :order_handed_over, %{order_reference: "KO-0093"}
   end
 
   scenario "a quote is handed over only as the order its acceptance named" do
@@ -1067,7 +1090,7 @@ defmodule KestrowSales.Contracts.Quoting do
     given :inquiry_received, Map.put(@received, :quote_id, "quote-leeds")
 
     given :inquiry_received,
-          Map.merge(@received, %{quote_id: "quote-vague", reference: "KS-Q9Z8Y7"})
+          Map.merge(@received, %{quote_id: "quote-vague", reference: "KQ-0148"})
 
     given :line_evaluated, %{
       quote_id: "quote-vague",
@@ -1083,7 +1106,7 @@ defmodule KestrowSales.Contracts.Quoting do
     }
 
     query :pipeline, %{status: :in_review}
-    answers [%{quote_id: "quote-vague", reference: "KS-Q9Z8Y7", status: :in_review}]
+    answers [%{quote_id: "quote-vague", reference: "KQ-0148", status: :in_review}]
   end
 
   scenario "a quote's detail shows its priced line and its total" do

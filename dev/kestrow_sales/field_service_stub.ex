@@ -5,10 +5,11 @@ defmodule KestrowSales.FieldServiceStub do
   call. Compiled in development and tests alone (`elixirc_paths/1` in `mix.exs`), so no release
   holds it.
 
-  An installation starts when the parts are in, counted in calendar days from today, or on the
-  day asked for if that is later, limited by the `parts` (the dates, as field service says it);
-  a crew of two works eight hours a day; with fewer than three installers qualified for it, the
-  `crew` limits the start, a week later.
+  An order's number is made from its id, the same each time it is asked. An installation starts
+  when the parts are in, counted in calendar days from today, or on the day asked for if that is
+  later, limited by the `parts` (the dates, as field service says it); a crew of two works eight
+  hours a day; with fewer than three installers qualified for it, the `crew` limits the start, a
+  week later.
   """
 
   @behaviour KestrowSales.FieldService
@@ -35,9 +36,11 @@ defmodule KestrowSales.FieldServiceStub do
   def accept_order(_session, _order), do: :ok
 
   @impl true
-  def order_status(_session, _order_id) do
+  def order_status(_session, order_id) do
     {:ok,
      %{
+       order_reference:
+         "KO-" <> String.pad_leading(Integer.to_string(:erlang.phash2(order_id, 10_000)), 4, "0"),
        stage: "received",
        status: "received",
        confirmed_from: nil,

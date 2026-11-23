@@ -89,6 +89,7 @@ defmodule KestrowSales.FieldService.WireTest do
   test "an order's progress keeps a timestamp for each stage it reached" do
     body = %{
       "row" => %{
+        "order_reference" => "KO-0093",
         "stage" => "kitting",
         "status" => "window_confirmed",
         "confirmed_from" => "2027-01-18",

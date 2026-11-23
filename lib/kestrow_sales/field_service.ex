@@ -60,10 +60,12 @@ defmodule KestrowSales.FieldService do
         }
 
   @typedoc """
-  An order's progress: the furthest `stage` reached and the `status` it stands in, the window a
-  planner confirmed or proposed, the kit, and in `reached` when each stage was first reached.
+  An order's progress: field service's number of the order (`KO-NNNN`), the furthest `stage`
+  reached and the `status` it stands in, the window a planner confirmed or proposed, the kit, and
+  in `reached` when each stage was first reached.
   """
   @type order_status :: %{
+          order_reference: String.t() | nil,
           stage: String.t(),
           status: String.t() | nil,
           confirmed_from: Date.t() | nil,
@@ -295,6 +297,7 @@ defmodule KestrowSales.FieldService.Wire do
          {:ok, kit_ready_by} <- optional_date(row["kit_ready_by"]) do
       {:ok,
        %{
+         order_reference: row["order_reference"],
          stage: row["stage"],
          status: row["status"],
          confirmed_from: confirmed_from,

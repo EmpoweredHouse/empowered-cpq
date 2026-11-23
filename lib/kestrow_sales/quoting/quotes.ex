@@ -132,8 +132,13 @@ defmodule KestrowSales.Quoting.Quotes do
   def lapsed(%Lapsed{} = event), do: set(event.quote_id, status: :expired)
 
   @impl true
-  def order_handed_over(%OrderHandedOver{} = event),
-    do: set(event.quote_id, status: :handed_over, handover: :handed_over)
+  def order_handed_over(%OrderHandedOver{} = event) do
+    set(event.quote_id,
+      status: :handed_over,
+      handover: :handed_over,
+      order_reference: event.order_reference
+    )
+  end
 
   @impl true
   def reset do

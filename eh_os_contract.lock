@@ -276,6 +276,7 @@
   "kestrow-sales.quoting.order_handed_over" => %{
     1 => [
       order_id: [type: :id],
+      order_reference: [type: :string, optional: true],
       quote_id: [type: :id]
     ]
   },

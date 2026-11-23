@@ -4,12 +4,12 @@ defmodule KestrowSales.Quoting.Quote do
   whenever it is read or corrected, and the evaluation is recorded with the line, so a later
   decision reads what the rules said then, not what a newer catalogue would say.
 
-  Two things the contract does not state, decided here:
+  The reference, `KQ-NNNN`, comes with the command: the host gives it
+  (`KestrowSales.Quoting.References`), so the decision copies it and stays the same on every
+  replay.
 
-  - The reference is `KS-` and the last eight hex characters of the quote's id, upper case:
-    short enough to say on the phone, and the same on every replay. They are random in a UUID of
-    version 4 and of version 7, whose first ones are a time. Nothing checks it is unique: two
-    quotes in about a hundred thousand may share one.
+  One thing the contract does not state, decided here:
+
   - A quote is valid for 14 days, the day it is sent the first of them, so it says it is valid
     until the 13th day after it. The validity watch (`quote_validity`) lets it lapse 14 days to the
     hour after it was sent, never before the day it names has ended.
@@ -31,7 +31,7 @@ defmodule KestrowSales.Quoting.Quote do
   def receive_inquiry(%ReceiveInquiry{} = command, _state) do
     emit(%InquiryReceived{
       quote_id: command.quote_id,
-      reference: reference(command.quote_id),
+      reference: command.reference,
       channel: command.channel,
       customer_name: command.customer_name,
       raw_text: command.raw_text
@@ -145,8 +145,13 @@ defmodule KestrowSales.Quoting.Quote do
   def expire_quote(%ExpireQuote{quote_id: id}, _state), do: emit(%Lapsed{quote_id: id})
 
   @impl true
-  def record_handover(%RecordHandover{order_id: order} = command, %State{order_id: order}),
-    do: emit(%OrderHandedOver{quote_id: command.quote_id, order_id: order})
+  def record_handover(%RecordHandover{order_id: order} = command, %State{order_id: order}) do
+    emit(%OrderHandedOver{
+      quote_id: command.quote_id,
+      order_id: order,
+      order_reference: command.order_reference
+    })
+  end
 
   def record_handover(_command, _state), do: reject(:handed_over_as_accepted)
 
@@ -319,10 +324,5 @@ defmodule KestrowSales.Quoting.Quote do
       nil -> List.insert_at(lines, -1, line)
       index -> List.replace_at(lines, index, line)
     end
-  end
-
-  defp reference(quote_id) do
-    short = quote_id |> String.replace("-", "") |> String.slice(-8, 8) |> String.upcase()
-    "KS-" <> short
   end
 end

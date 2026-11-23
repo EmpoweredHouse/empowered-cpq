@@ -8,6 +8,7 @@ defmodule KestrowSales.QuotingTest do
   alias EhOsContract.Auth.Session
   alias EhOsContract.Testing
   alias KestrowSales.Quoting
+  alias KestrowSales.Quoting.References
 
   @estimator [
     "kestrow-sales.receive_inquiry",
@@ -178,20 +179,28 @@ defmodule KestrowSales.QuotingTest do
   end
 
   describe "an acceptance" do
-    test "hands the quote over to field service as its order", %{actor: actor, session: session} do
+    test "hands the quote over to field service as its order, under field service's number", %{
+      actor: actor,
+      session: session
+    } do
       quote_id = sent(actor, session)
+      status = build(:order_status)
 
       expect(KestrowSales.FieldServiceMock, :accept_order, fn ^session, order ->
         send(self(), {:order, order})
         :ok
       end)
 
+      expect(KestrowSales.FieldServiceMock, :order_status, fn ^session, _order_id ->
+        {:ok, status}
+      end)
+
       assert {:ok, order_id} = Quoting.record_acceptance(actor, session, quote_id)
       assert_received {:order, order}
+      {:ok, quote} = Quoting.quote_detail(actor, quote_id)
 
       assert {order.order_id, order.quote_reference, order.postcode} ==
-               {order_id, "KS-" <> String.upcase(String.slice(quote_id, -8, 8)),
-                build(:site_details)["postcode"]}
+               {order_id, quote.reference, build(:site_details)["postcode"]}
 
       [line] = order.lines
 
@@ -201,7 +210,21 @@ defmodule KestrowSales.QuotingTest do
       assert %{sku: "DS-SEAL-INT", label: "Intumescent seal and smoke brush set, per leaf"} =
                Enum.find(line.components, &(&1.sku == "DS-SEAL-INT"))
 
-      assert {:ok, %{status: :handed_over, handover: :handed_over, order_id: ^order_id}} =
+      assert {quote.status, quote.handover, quote.order_id, quote.order_reference} ==
+               {:handed_over, :handed_over, order_id, status.order_reference}
+    end
+
+    test "is recorded without field service's number when it does not say one now", %{
+      actor: actor,
+      session: session
+    } do
+      quote_id = sent(actor, session)
+      expect(KestrowSales.FieldServiceMock, :accept_order, fn _, _ -> :ok end)
+      expect(KestrowSales.FieldServiceMock, :order_status, fn _, _ -> {:error, :unavailable} end)
+
+      assert {:ok, _order_id} = Quoting.record_acceptance(actor, session, quote_id)
+
+      assert {:ok, %{status: :handed_over, order_reference: nil}} =
                Quoting.quote_detail(actor, quote_id)
     end
 
@@ -219,6 +242,10 @@ defmodule KestrowSales.QuotingTest do
                Quoting.quote_detail(actor, quote_id)
 
       expect(KestrowSales.FieldServiceMock, :accept_order, fn _, %{order_id: ^order_id} -> :ok end)
+
+      expect(KestrowSales.FieldServiceMock, :order_status, fn _, _ ->
+        {:ok, build(:order_status)}
+      end)
 
       assert Quoting.hand_over(actor, session, quote_id) == {:ok, order_id}
     end
@@ -312,28 +339,44 @@ defmodule KestrowSales.QuotingTest do
     session: session
   } do
     quote_id = sent(actor, session)
-    expect(KestrowSales.FieldServiceMock, :accept_order, fn _, _ -> :ok end)
-    {:ok, order_id} = Quoting.record_acceptance(actor, session, quote_id)
     status = build(:order_status)
+    expect(KestrowSales.FieldServiceMock, :accept_order, fn _, _ -> :ok end)
 
-    expect(KestrowSales.FieldServiceMock, :order_status, fn ^session, ^order_id ->
+    expect(KestrowSales.FieldServiceMock, :order_status, 2, fn ^session, _order_id ->
       {:ok, status}
     end)
+
+    {:ok, _order_id} = Quoting.record_acceptance(actor, session, quote_id)
 
     assert Quoting.order_status(actor, session, quote_id) == {:ok, status}
   end
 
-  test "quotes received within a minute under time-ordered ids get references of their own", %{
+  test "inquiries get the next references of the sequence, from its first number", %{
     actor: actor
   } do
+    first = Application.fetch_env!(:kestrow_sales, KestrowSales.Quoting.References)[:first]
+
     references =
-      for id <- ["019ab2c4-7e10-7a3b-9c4d-5e6f7a8b9c01", "019ab2c4-7e10-7f2e-8d1c-0b9a8f7e6d02"] do
-        {:ok, ^id} = Quoting.receive_inquiry(actor, id, build(:leeds_inquiry))
-        {:ok, quote} = Quoting.quote_detail(actor, id)
+      for _inquiry <- 1..2 do
+        {:ok, quote} = Quoting.quote_detail(actor, received(actor, build(:leeds_inquiry)))
         quote.reference
       end
 
-    assert Enum.uniq(references) == references
+    assert references == [References.reference(first), References.reference(first + 1)]
+  end
+
+  test "a form sent twice takes one reference", %{actor: actor} do
+    first = Application.fetch_env!(:kestrow_sales, KestrowSales.Quoting.References)[:first]
+    quote_id = Ecto.UUID.generate()
+
+    for _send <- 1..2,
+        do: {:ok, ^quote_id} = Quoting.receive_inquiry(actor, quote_id, build(:leeds_inquiry))
+
+    {:ok, other} = Quoting.quote_detail(actor, received(actor, build(:leeds_inquiry)))
+    {:ok, quote} = Quoting.quote_detail(actor, quote_id)
+
+    assert {quote.reference, other.reference} ==
+             {References.reference(first), References.reference(first + 1)}
   end
 
   test "the pipeline lists the quotes of a status", %{actor: actor} do

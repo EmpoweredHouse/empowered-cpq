@@ -150,6 +150,7 @@ defmodule KestrowSales.Seed do
     [
       {"leeds-received", Quoting,
        %ReceiveInquiry{
+         reference: nil,
          quote_id: @leeds,
          channel: :email,
          customer_name: "Harrowgate Construction Ltd",
@@ -168,6 +169,7 @@ defmodule KestrowSales.Seed do
        }},
       {"schools-received", Quoting,
        %ReceiveInquiry{
+         reference: nil,
          quote_id: @schools,
          channel: :whatsapp,
          customer_name: "Calder Valley Schools Trust",
@@ -176,6 +178,7 @@ defmodule KestrowSales.Seed do
       {"schools-read", :read, "schools-received"},
       {"plant-room-received", Quoting,
        %ReceiveInquiry{
+         reference: nil,
          quote_id: @plant_room,
          channel: :email,
          customer_name: "Don Valley Engineering Ltd",
@@ -186,6 +189,7 @@ defmodule KestrowSales.Seed do
       {"plant-room-read", :read, "plant-room-received"},
       {"changing-rooms-received", Quoting,
        %ReceiveInquiry{
+         reference: nil,
          quote_id: @changing_rooms,
          channel: :email,
          customer_name: "Pennine Leisure Ltd",
@@ -215,6 +219,7 @@ defmodule KestrowSales.Seed do
        %RecordCustomerAcceptance{quote_id: @changing_rooms, order_id: @changing_rooms_order}},
       {"offices-received", Quoting,
        %ReceiveInquiry{
+         reference: nil,
          quote_id: @offices,
          channel: :email,
          customer_name: "Aire Street Properties Ltd",
@@ -275,7 +280,8 @@ defmodule KestrowSales.Seed do
       contract
       |> EhOsContract.dispatch(command,
         actor: Actor.system(:sample_data),
-        idempotency_key: "sample:#{key}"
+        idempotency_key: "sample:#{key}",
+        supply: true
       )
       |> outcome(key)
 

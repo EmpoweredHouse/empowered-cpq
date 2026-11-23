@@ -13,8 +13,10 @@ defmodule KestrowSales.Quoting do
     its lines need, and recorded on the quote as estimated, unconfirmed.
   - **An acceptance hands the quote over**: the acceptance is recorded first, with the order id
     the order will have for good; then field service is asked to accept the order; only then is
-    the handover recorded. When field service does not take it, the quote stays accepted with
-    its handover pending, and `hand_over/3` tries again with the same order id.
+    the handover recorded, with the number field service gave the order (`KO-NNNN`), read back
+    from its `order_status`, when it answers one. When field service does not take the order,
+    the quote stays accepted with its handover pending, and `hand_over/3` tries again with the
+    same order id.
   """
 
   alias EhOsContract.{Actor, Dependency}
@@ -103,7 +105,8 @@ defmodule KestrowSales.Quoting do
 
   @doc """
   Hands an accepted quote to field service as its order, under the order id its acceptance
-  named, and records the handover. Safe to repeat: field service takes the same order once.
+  named, and records the handover, with field service's number of the order when it gives one.
+  Safe to repeat: field service takes the same order once.
   Refused `{:error, :missing_capability}`, before field service is asked, to a person who may
   not record the handover.
   """
@@ -114,10 +117,7 @@ defmodule KestrowSales.Quoting do
          {:ok, quote} <- pending_handover(actor, quote_id),
          :ok <- accepted_by_field_service(session, quote),
          {:ok, _receipt} <-
-           command(actor, "record_handover", %{
-             "quote_id" => quote_id,
-             "order_id" => quote.order_id
-           }),
+           command(actor, "record_handover", handover_fields(session, quote)),
          do: {:ok, quote.order_id}
   end
 
@@ -214,6 +214,20 @@ defmodule KestrowSales.Quoting do
       {:ok, %{status: :accepted} = quote} -> {:ok, quote}
       {:ok, _not_accepted} -> {:error, :not_accepted}
       refused -> refused
+    end
+  end
+
+  # The order's number is field service's; a handover is recorded without it when field service
+  # does not say it now, since the order is taken all the same.
+  defp handover_fields(session, quote) do
+    fields = %{"quote_id" => quote.quote_id, "order_id" => quote.order_id}
+
+    case observed(fn -> FieldService.current().order_status(session, quote.order_id) end) do
+      {:ok, %{order_reference: reference}} when is_binary(reference) ->
+        Map.put(fields, "order_reference", reference)
+
+      _no_number ->
+        fields
     end
   end
 
