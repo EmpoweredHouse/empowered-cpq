@@ -94,37 +94,19 @@ defmodule KestrowSalesWeb.Format do
   end
 
   @doc "`11/01/2027`: a date as a form shows it."
-  @spec dmy(Date.t() | nil) :: String.t()
+  @spec dmy(Date.t() | String.t() | nil) :: String.t()
   def dmy(nil), do: ""
+
+  def dmy(text) when is_binary(text) do
+    case Date.from_iso8601(text) do
+      {:ok, date} -> dmy(date)
+      _not_iso -> text
+    end
+  end
 
   def dmy(%Date{} = date) do
     Enum.map_join([date.day, date.month], "/", &String.pad_leading(Integer.to_string(&1), 2, "0")) <>
       "/#{date.year}"
-  end
-
-  @doc "A date a form sent as `dd/mm/yyyy` or ISO 8601, or `nil` for anything else."
-  @spec parse_date(String.t() | nil) :: Date.t() | nil
-  def parse_date(nil), do: nil
-
-  def parse_date(text) when is_binary(text) do
-    text = String.trim(text)
-
-    with [d, m, y] <- String.split(text, "/"),
-         {day, ""} <- Integer.parse(d),
-         {month, ""} <- Integer.parse(m),
-         {year, ""} <- Integer.parse(y),
-         {:ok, date} <- Date.new(year, month, day) do
-      date
-    else
-      _not_dmy -> iso(text)
-    end
-  end
-
-  defp iso(text) do
-    case Date.from_iso8601(text) do
-      {:ok, date} -> date
-      _not_a_date -> nil
-    end
   end
 
   @doc "Minutes as `2 h 10 m`, `0 h 05 m`."

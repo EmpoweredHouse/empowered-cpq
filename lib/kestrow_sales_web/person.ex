@@ -1,12 +1,13 @@
 defmodule KestrowSalesWeb.Person do
   @moduledoc """
-  The person signed in, as the top bar shows them: their name, from EHOS's people when EHOS
-  knows them, else their subject; and what they are here, from the roles their credential's
-  capabilities come from. An estimator receives inquiries; an engineer approves lines.
+  The person signed in, as the top bar shows them: their name, as the application keeps it by
+  their credential's id (`KestrowSales.People`, docs/people.md), else the id; and what they are
+  here, from the roles their credential's capabilities come from. An estimator receives
+  inquiries; an engineer approves lines.
   """
 
   alias EhOsContract.Actor
-  alias EhOsContract.Auth.People
+  alias KestrowSales.People
   alias KestrowSalesWeb.Format
 
   @enforce_keys [:subject, :name, :initials, :role, :estimator?, :engineer?]
@@ -24,10 +25,10 @@ defmodule KestrowSalesWeb.Person do
 
   @doc "The person `actor` is."
   @spec of(Actor.t()) :: t()
-  def of(%Actor{subject: subject, capabilities: capabilities}) do
+  def of(%Actor{subject: subject, capabilities: capabilities} = actor) do
     estimator? = MapSet.member?(capabilities, "kestrow-sales.receive_inquiry")
     engineer? = MapSet.member?(capabilities, "kestrow-sales.approve_line")
-    name = name(subject)
+    name = name(actor, subject)
 
     %__MODULE__{
       subject: subject,
@@ -39,9 +40,9 @@ defmodule KestrowSalesWeb.Person do
     }
   end
 
-  defp name(subject) do
-    case People.get(subject) do
-      {:ok, %{name: name}} when is_binary(name) and name != "" -> name
+  defp name(actor, subject) do
+    case People.names(actor) do
+      {:ok, %{^subject => name}} -> name
       _unknown -> subject
     end
   end
