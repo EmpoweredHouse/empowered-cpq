@@ -176,8 +176,9 @@ accepted, its handover pending. Another order under an id it took is refused,
   a quote never sent, and a second reading is not checked.
 - **Two estimators at once** can record an installation estimate for the lines one of them read
   before the other corrected them: the estimate is not tied to the lines it was asked for.
-- **The pipeline answers every quote of a status**, with its text and lines: enough for the
-  demonstration, not for years of quotes.
+- **The pipeline answers every quote of a status**, with its text and lines, and the dashboard's
+  weeks fold every quote (two years of weeks at most): enough for the demonstration, not for
+  years of quotes.
 - The inquiry reader's mock is stubbed with the phrase reader in every test (`setup_mocks/1`): a
   test that needs another reading expects it.
 - A test that dispatches drains once before it starts (`EhOsContract.Testing.drain/0`): what the

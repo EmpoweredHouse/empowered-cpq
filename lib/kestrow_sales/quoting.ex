@@ -29,6 +29,9 @@ defmodule KestrowSales.Quoting do
   alias KestrowSales.FieldService
   alias KestrowSales.Quoting.{Quote, Weeks}
 
+  # Two years of Monday weeks, the most the dashboard builds.
+  @most_weeks 104
+
   @typedoc "A quote, as the read model `quotes` holds it."
   @type quote_row :: struct()
 
@@ -70,12 +73,17 @@ defmodule KestrowSales.Quoting do
   @doc """
   The weeks of the dashboard, from the week of `from` to this one, each Monday's week counted from
   the quotes: `KestrowSales.Quoting.Weeks` says what each figure counts. Only what the log holds:
-  the weeks before the application ran are the dashboard's to show apart.
+  the weeks before the application ran are the dashboard's to show apart. At most
+  #{@most_weeks} weeks back: `{:error, :too_far_back}` for a `from` before them, since every week
+  asked for is built.
   """
   @spec weeks(Actor.t(), Date.t()) :: {:ok, [Weeks.week()]} | {:error, term()}
   def weeks(%Actor{} = actor, from) do
-    with {:ok, quotes} <- pipeline(actor),
-         do: {:ok, Weeks.weeks(quotes, from, Clock.current().now())}
+    now = Clock.current().now()
+
+    with :ok <- within_reach(from, now),
+         {:ok, quotes} <- pipeline(actor),
+         do: {:ok, Weeks.weeks(quotes, from, now)}
   end
 
   @doc """
@@ -238,6 +246,11 @@ defmodule KestrowSales.Quoting do
       nil -> {:error, :not_found}
       line -> {:ok, line}
     end
+  end
+
+  defp within_reach(from, now) do
+    earliest = now |> DateTime.to_date() |> Date.add(-7 * @most_weeks)
+    if Date.compare(from, earliest) == :lt, do: {:error, :too_far_back}, else: :ok
   end
 
   defp correctable(family, corrections) do

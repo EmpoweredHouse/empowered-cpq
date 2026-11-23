@@ -178,6 +178,15 @@ defmodule KestrowSales.QuotingTest do
              {Date.beginning_of_week(DateTime.to_date(@received_at)), 2, 1, 1}
   end
 
+  test "the dashboard's weeks go back two years at most", %{actor: actor} do
+    stub(KestrowSales.ClockMock, :now, fn -> @received_at end)
+    today = DateTime.to_date(@received_at)
+
+    assert {:ok, weeks} = Quoting.weeks(actor, Date.add(today, -7 * 104))
+    assert length(weeks) == 105
+    assert Quoting.weeks(actor, ~D[0001-01-01]) == {:error, :too_far_back}
+  end
+
   describe "the installation estimate" do
     test "asks field service for what the lines need, and records its answer", %{
       actor: actor,
