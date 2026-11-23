@@ -71,6 +71,15 @@ defmodule KestrowSales.Quoting.WeeksTest do
              [{1, 1}, {0, 0}]
   end
 
+  test "count a line once for each kind of reason, however many of its attributes had it" do
+    quote =
+      row(lines: [line_referred_with([:uncertain, :missing, :missing, :missing, :uncertain])])
+
+    assert [week, _next] = Weeks.weeks([quote], @monday, @now)
+
+    assert week.referred_for == %{missing: 1, uncertain: 1, incompatible: 0, non_standard: 0}
+  end
+
   defp row(changes), do: build(:accepted_quote, [received_at: @received] ++ changes)
 
   defp line_referred_with(kinds),

@@ -53,11 +53,12 @@ end
 defmodule KestrowSales.InquiryReaderImpl do
   @moduledoc """
   Reads a doorset inquiry by the phrases customers use ("12 FD60 double-leaf doorsets",
-  "1800 wide", "some with glass"), deterministically, until the language model's adapter
+  "4no. FD 30 doors", "1800 wide", "some with glass", "non-glazed"), deterministically, until the language model's adapter
   replaces it. A phrase that hedges ("about", "some") is read with low confidence. Whatever the
   text, it answers one doorset line, with empty fields for what it did not recognise. The window
-  asked for is read from "between 11 and 29 January" or "from 11 January to 29 January", and the
-  contact from the name after a sign-off ("Thanks, Joanne Pryce").
+  asked for is read from "between 11 and 29 January", "from 11 January to 29 January" or
+  "1–12 February", the site from the place before a postcode district, and the
+  contact from the name after a sign-off ("Thanks, Joanne Pryce", or the name on the next line).
   """
 
   @behaviour KestrowSales.InquiryReader
@@ -102,14 +103,18 @@ defmodule KestrowSales.InquiryReaderImpl do
      }}
   end
 
+  # A count stands before the doors it counts, with "x" or "no." between them or nothing ("4no.
+  # FD30", "4 x FD60", "4 FD 30 doors", "16 new FD30 doors"); the 30 of "FD 30" is a rating, never
+  # a count.
   defp quantity(text) do
+    doors = "(?:fd[\\s-]?\\d{2}|fire|doorsets?|doors?|single|double|internal)"
+
     first(
       [
         {~r/\babout\s+(\d{1,4})\b/i, &field("quantity", &1, 50, &2)},
-        {~r/\b(\d{1,4})\s+(?=(?:x\s+)?(?:fd\d{2}|fire|doorsets?|doors?|single|double|internal))/i,
+        {~r/(?<!fd )(?<!fd-)\b(\d{1,4})\s*(?:x|×|no\.?|nr\.?)?\s*(?:(?:new|replacement)\s+)?(?=#{doors})/i,
          &field("quantity", &1, 95, &2)},
-        {~r/\b(?:an?|one)\s+(?=(?:fd\d{2}|fire|single|double|doorset|door|internal))/i,
-         fixed("quantity", "1", 80)}
+        {~r/\b(?:an?|one)\s+(?=#{doors})/i, fixed("quantity", "1", 80)}
       ],
       text
     )
@@ -118,7 +123,7 @@ defmodule KestrowSales.InquiryReaderImpl do
   defp fire_rating(text) do
     first(
       [
-        {~r/\bFD\s?(30|60)\b/i, &field("fire_rating", "FD" <> &1, 95, &2)},
+        {~r/\bFD[\s-]?(30|60)\b/i, &field("fire_rating", "FD" <> &1, 95, &2)},
         {~r/\b(?:non[- ]fire|not fire[- ]rated)\b/i, fixed("fire_rating", "none", 85)},
         {~r/\bfire[- ](?:rated\s+)?doors?\b/i, fixed("fire_rating", nil, 0)}
       ],
@@ -129,9 +134,9 @@ defmodule KestrowSales.InquiryReaderImpl do
   defp leaves(text) do
     first(
       [
-        {~r/\bdouble[- ]leaf\b|\bdouble doors?\b|\bpairs? of doors\b/i,
+        {~r/\bdouble[- ]leaf\b|\bdouble door(?:set)?s?\b|\bpairs? of doors\b/i,
          fixed("leaves", "double", 95)},
-        {~r/\bsingle[- ]leaf\b|\bsingle doors?\b/i, fixed("leaves", "single", 95)}
+        {~r/\bsingle[- ]leaf\b|\bsingle door(?:set)?s?\b/i, fixed("leaves", "single", 95)}
       ],
       text
     )
@@ -158,15 +163,19 @@ defmodule KestrowSales.InquiryReaderImpl do
     )
   end
 
+  # What says there is no glass comes first, so "non-glazed" and "no vision panels" are never read
+  # as glazed; "solid" comes last, since a solid door may still have a panel ("solid core").
   defp glazing(text) do
     first(
       [
-        {~r/\bfire[- ]rated glass\b|\bfire glass\b/i,
+        {~r/\bnon[- ]?glazed\b|\bunglazed\b|\bno (?:glass|glazing|vision panels?)\b|\bwithout (?:glass|glazing|vision panels?)\b/i,
+         fixed("glazing", "none", 90)},
+        {~r/\bfire[- ]rated (?:glass|vision panels?)\b|\bfire glass\b/i,
          fixed("glazing", "vision_panel_fire_rated", 90)},
         {~r/\b(?:plain|standard|clear) glass\b/i, fixed("glazing", "vision_panel_standard", 85)},
         {~r/\bsome (?:with glass|glazed)\b/i, fixed("glazing", "vision_panel", 40)},
         {~r/\bvision panels?\b|\bglazed\b|\bwith glass\b/i, fixed("glazing", "vision_panel", 90)},
-        {~r/\bno glass\b|\bunglazed\b|\bsolid\b/i, fixed("glazing", "none", 90)}
+        {~r/\bsolid\b(?! core)/i, fixed("glazing", "none", 80)}
       ],
       text
     )
@@ -184,10 +193,17 @@ defmodule KestrowSales.InquiryReaderImpl do
     )
   end
 
+  # The site is the place a postcode district closes ("Kirkgate Student Residence, Leeds LS2"), or
+  # the town after "site in" or before "site".
   defp site(text) do
-    Enum.find_value([~r/\bsite in ([A-Z][A-Za-z-]+)/, ~r/\bat our ([A-Z][A-Za-z-]+) site\b/], fn
-      pattern -> with [_match, town] <- Regex.run(pattern, text), do: town
-    end)
+    Enum.find_value(
+      [
+        ~r/\b((?:[A-Z][\w'’-]*\s+)*[A-Z][\w'’-]*,\s+[A-Z][a-z]+\s+[A-Z]{1,2}\d{1,2}[A-Z]?)\b/,
+        ~r/\bsite in ([A-Z][A-Za-z-]+)/,
+        ~r/\bat our ([A-Z][A-Za-z-]+) site\b/
+      ],
+      fn pattern -> with [_match, site] <- Regex.run(pattern, text), do: site end
+    )
   end
 
   defp needed_by(text, received_on) do
@@ -198,8 +214,10 @@ defmodule KestrowSales.InquiryReaderImpl do
   end
 
   defp window(text, received_on) do
+    months = Enum.join(@months, "|")
+
     pattern =
-      ~r/\b(?:between|from)\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s+(january|february|march|april|may|june|july|august|september|october|november|december))?\s+(?:and|to|until|-|–)\s+(\d{1,2})(?:st|nd|rd|th)?\s+(january|february|march|april|may|june|july|august|september|october|november|december)(?:\s+(\d{4}))?/i
+      ~r/\b(?:(?:between|from)\s+)?(\d{1,2})(?:st|nd|rd|th)?(?:\s+(#{months}))?(?:\s+\d{4})?(?:\s+(?:and|to|until)\s+|\s*(?:-|–)\s*)(\d{1,2})(?:st|nd|rd|th)?\s+(#{months})(?:\s+(\d{4}))?/i
 
     case Regex.run(pattern, text) do
       [_match, from_day, from_month, to_day, to_month | year] ->
@@ -210,24 +228,31 @@ defmodule KestrowSales.InquiryReaderImpl do
     end
   end
 
-  # The window's end is the first such day on or after `received_on`, or in the year written;
-  # its start is the day named before it, in the end's month when it names none.
+  # The window's end is the first such day on or after `received_on`, or in the year written; its
+  # start is the day named before it, in the month named, or else the latest month that puts it
+  # before the end: "between 28 and 3 March" starts on 28 February.
   defp dated_window(from_day, from_month, to_day, to_month, year, received_on) do
     with {:ok, to} <- day_of(to_day, to_month, year, received_on),
-         {:ok, from} <-
-           Date.new(
-             to.year,
-             month_number(from_month(from_month, to_month)),
-             String.to_integer(from_day)
-           ) do
-      {earlier(from, to), to}
+         {:ok, from} <- start(String.to_integer(from_day), from_month, to) do
+      {from, to}
     else
       _no_such_day -> {nil, nil}
     end
   end
 
-  defp from_month("", to_month), do: to_month
-  defp from_month(from_month, _to_month), do: from_month
+  defp start(day, "", to) do
+    month = if day > to.day, do: Date.shift(Date.beginning_of_month(to), month: -1), else: to
+    Date.new(month.year, month.month, day)
+  end
+
+  # A start after its end was written for the year before: "from 28 December to 8 January".
+  defp start(day, month, to) do
+    with {:ok, from} <- Date.new(to.year, month_number(month), day) do
+      if Date.compare(from, to) == :gt,
+        do: Date.new(to.year - 1, from.month, day),
+        else: {:ok, from}
+    end
+  end
 
   defp day_of(day, month, [year], _received_on),
     do: Date.new(String.to_integer(year), month_number(month), String.to_integer(day))
@@ -241,16 +266,14 @@ defmodule KestrowSales.InquiryReaderImpl do
     end
   end
 
-  # A start after its end was written for the year before: "from 28 December to 8 January".
-  defp earlier(from, to) do
-    if Date.compare(from, to) == :gt, do: Date.shift(from, year: -1), else: from
-  end
-
   defp month_number(month), do: Enum.find_index(@months, &(&1 == String.downcase(month))) + 1
 
+  # A sign-off is followed by a comma, or ends its line: "Thank you. We need…" names nobody.
   defp contact(text) do
+    name = "[A-Z][A-Za-z'’]*[a-z]"
+
     pattern =
-      ~r/\b(?i:many thanks|thank you|thanks|kind regards|best regards|regards|best wishes|cheers)\b[,.!]?\s+([A-Z][a-z]+(?:[ -][A-Z][a-z'-]+)?)/
+      ~r/\b(?i:many thanks|thank you|thanks|kind regards|best regards|regards|best wishes|cheers)\b(?:,\s*|[!.]?[ \t]*\r?\n\s*)(#{name}(?:[ -]#{name})?)/
 
     case Regex.scan(pattern, text) do
       [] -> nil

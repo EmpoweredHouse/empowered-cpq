@@ -8,5 +8,5 @@ defmodule KestrowSales do
   """
   use Boundary,
     deps: [],
-    exports: [Access, Catalog, Clock, LogRedaction, Quoting]
+    exports: [Access, Catalog, Clock, LogRedaction, People, Quoting]
 end

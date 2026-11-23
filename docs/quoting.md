@@ -56,9 +56,10 @@ version, so a quote keeps what the rules said when they said it.
   field `reference` is `supplied_by: :host`: `KestrowSales.Quoting.References` takes the next
   number of a row of `kestrow_sales_counters` inside the transaction that appends the inquiry, so
   two inquiries never share one and the decision only copies it. A caller cannot send it.
-- **The first number is configuration** (`first:` in `config/config.exs`, 129), where Kestrow's
-  numbering continues. Raising it moves the sequence up; it never moves down. A refused inquiry
-  leaves a gap.
+- **The numbering is configuration** (`config/config.exs`): `first:`, 129, where Kestrow's
+  numbering continues, and `skip:`, numbers after it Kestrow gave quotes this application does not
+  hold, which the Sales design's pipeline skips. Raising the first number moves the sequence up;
+  it never moves down. A refused inquiry keeps the number it took, so it leaves a gap too.
 - **An order's number, `KO-NNNN`, is field service's**: it numbers an order when it takes it.
   `hand_over/3` reads it back from `order_status` (`order_reference`) and records it with the
   handover; the handover is recorded without it when field service does not say it.
@@ -76,9 +77,9 @@ The read model `quotes` keeps what the pipeline and the dashboard ask without re
   `confirm_site_details`.
 
 `KestrowSales.Quoting.preview_line/3` evaluates a line with an estimator's corrections as
-`correct_line` would, recording nothing. `KestrowSales.Quoting.weeks/2` folds the quotes into
-Monday weeks (`KestrowSales.Quoting.Weeks`): only what the log holds. The weeks before the
-application ran are a fixture of the dashboard, labelled as demonstration history.
+`correct_line` would, reading the form as it does, and recording nothing.
+`KestrowSales.Quoting.weeks/2` folds the quotes into Monday weeks (`KestrowSales.Quoting.Weeks`):
+only what the log holds, so it answers nothing for the weeks before the application ran.
 
 ## Field service
 
@@ -112,18 +113,27 @@ accepted, its handover pending. Another order under an id it took is refused,
   estimator needs the role that holds its `sales_coordinator` capabilities there.
 - **In development field service is a stand-in** (`KestrowSales.FieldServiceStub`, in `dev/`),
   since nobody signs in through EHOS there; it answers plausible estimates and takes every order.
-- **Seeds never run in production**, so the demonstration's data is entered there through the
-  commands, as an estimator, in the order of `KestrowSales.Seed`'s `small` profile: the Sales
-  design's pipeline of 25 November, KQ-0129 to KQ-0152 without the security quotes, which are
-  field service's own orders. Received in that order from the first number 129, each quote gets
-  its design's number; the numbers the design skips are quotes the customer declined. A live
-  inquiry then gets KQ-0153. Every event is stamped with the time it is entered: the design's
-  dates (sent 12 November) are not.
-- **Where the seed departs from the design**: KQ-0129 stays accepted with its handover pending,
-  since the seed records no handover; KQ-0136 is 2,000 wide, standard, where the design has 2,200,
-  which an engineer must approve and the seed never does (same price); KQ-0151 is read by the
-  reader, since no command makes the reader unavailable. The prices are the catalogue's, so
-  KQ-0136 is £23,063.04 with the FD60 double labour, where the design copied £22,214.43.
+- **The demonstration is one story, `KestrowSales.Demo`**: the Sales design's pipeline at 08:40
+  on 25 November, KQ-0129 to KQ-0152 without the security quotes, which are field service's own
+  orders, and the people it names. Received in reference order, from the first number 129 and
+  without the numbers the sequence skips, each quote gets its design's number, and a live
+  inquiry then gets KQ-0153.
+- **In development the seed tells it** (`mix ecto.reset`): every event stamped at its time in the
+  story, moved so that the story's 08:40 is when the seed runs. So the pipeline looks as the
+  design's does right after a reset, and moves on from there: reset again before showing it.
+- **Seeds never run in production**, so there the story is entered through the commands, as the
+  people it names, in its order.
+- **Where the story departs from the design**, the design is to follow the application:
+  - the prices are the catalogue's, so KQ-0136, FD60 double, is £23,063.04 and 72 crew hours
+    with the setting-out labour, where the design copied £22,214.43 and 60;
+  - reading and checking an inquiry is one step, so no quote waits "prefilled": KQ-0150 is
+    priced, and KQ-0152 is with an estimator, leaves and width missing, at 08:40;
+  - the reader is always there, so KQ-0151 is read and priced without a person, not left to fill
+    by hand;
+  - a quote is valid through the day before it lapses: KQ-0136, sent 12 November, is valid until
+    25 November and lapses on the 26th;
+  - the seed's actor, not Ruth Ellison or Tom Hadley, approves KQ-0136's line and records KQ-0129's
+    handover, since only tests build a person's actor; the design names nobody for either.
 
 ## Decisions
 
@@ -131,10 +141,15 @@ accepted, its handover pending. Another order under an id it took is refused,
   decision computes, which would read outside state; a Postgres sequence, whose first number
   cannot change without DDL; the `KS-` and the end of the quote's id, which a non-UUID id at
   `/api` broke and which could repeat.
+- **The design's gaps in the numbering are numbers the sequence skips** (`skip:`). Rejected:
+  quotes the customer declined in their place, which the dashboard counts and the design does
+  not show; inquiries refused on purpose to use up numbers, which the load would send to
+  production.
 - **KQ-0147 is 96 crew hours**, by a `labour` rule for FD60 double doorsets, as Michał chose on
   23 November. Rejected: the design's figures at the catalogue's 79 hours.
-- **The dashboard's history is a fixture**, never imported: production loads through `/api`,
-  which stamps the present. Rejected: a backdated seed, which production cannot run.
+- **The weeks before the application ran are not imported**: production loads through `/api`,
+  which stamps the present, so a page that shows them shows a fixture of its own. Rejected: a
+  backdated seed, which production cannot run.
 - **The dashboard's weeks are a context function over the pipeline**, folded in Elixir. Rejected:
   a contract query, which answers read-model rows, not computed weeks.
 
@@ -166,8 +181,8 @@ accepted, its handover pending. Another order under an id it took is refused,
 - **A handover can be recorded without field service.** Every command is served at `/api` too,
   and `record_handover` is an estimator's, so a call there records it with no order sent. Only
   `KestrowSales.Quoting.hand_over/3` sends the order first. Michał kept `by: :estimator` for the
-  demonstration (23 November); narrowing it to the application's own actor needs the process
-  owner's agreement.
+  demonstration (23 November), and the seed's actor records KQ-0129's handover too; narrowing it
+  to the application's own actor needs the process owner's agreement.
 - **The weeks know no outage.** `Weeks` counts a quote answered after four hours as late even
   while the reader was out, which suspends the promise; the engine's report says which. Weeks
   are by the UTC day.
@@ -176,8 +191,9 @@ accepted, its handover pending. Another order under an id it took is refused,
   a quote never sent, and a second reading is not checked.
 - **Two estimators at once** can record an installation estimate for the lines one of them read
   before the other corrected them: the estimate is not tied to the lines it was asked for.
-- **The pipeline answers every quote of a status**, with its text and lines: enough for the
-  demonstration, not for years of quotes.
+- **The pipeline answers every quote of a status**, with its text and lines, and the dashboard's
+  weeks fold every quote (two years of weeks at most): enough for the demonstration, not for
+  years of quotes.
 - The inquiry reader's mock is stubbed with the phrase reader in every test (`setup_mocks/1`): a
   test that needs another reading expects it.
 - A test that dispatches drains once before it starts (`EhOsContract.Testing.drain/0`): what the

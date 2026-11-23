@@ -105,7 +105,7 @@ defmodule KestrowSales.Factories do
       fields: [],
       progress: :priced,
       evaluation: %Evaluation{
-        catalogue_version: "2026-11-demo-1",
+        catalogue_version: "2026-11-demo-2",
         family: "doorset",
         quantity: 12,
         configuration: [],

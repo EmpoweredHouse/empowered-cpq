@@ -93,4 +93,4 @@ rewrites it. Write this application's own rules below it.
   `KestrowSales.Quoting`, which reaches field service as the person signed in.
 - `/api` serves every command and query of `KestrowSales.Contracts.Quoting`, a handover's
   recording included, which skips field service ([docs/quoting.md](../../docs/quoting.md),
-  "Gotchas").
+  "Gotchas"), and of `KestrowSales.Contracts.People` ([docs/people.md](../../docs/people.md)).

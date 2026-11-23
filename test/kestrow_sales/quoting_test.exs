@@ -143,7 +143,7 @@ defmodule KestrowSales.QuotingTest do
       quote_id = received(actor, build(:vague_inquiry))
       {:ok, quote} = Quoting.quote_detail(actor, quote_id)
 
-      assert {:ok, evaluation} = Quoting.preview_line(quote, "line-1", @vague_answers)
+      assert {:ok, evaluation} = Quoting.preview_line(quote, "line-1", form(@vague_answers))
       assert {evaluation.reasons, evaluation.line_price != nil} == {[], true}
       assert Quoting.quote_detail(actor, quote_id) == {:ok, quote}
     end
@@ -151,19 +151,50 @@ defmodule KestrowSales.QuotingTest do
     test "with a blank value clears the field, as a correction would", %{actor: actor} do
       {:ok, quote} = Quoting.quote_detail(actor, received(actor, build(:leeds_inquiry)))
 
-      assert {:ok, evaluation} =
-               Quoting.preview_line(quote, "line-1", [%{"attribute" => "width_mm", "value" => ""}])
+      previews =
+        for blank <- ["", "  "] do
+          {:ok, evaluation} =
+            Quoting.preview_line(
+              quote,
+              "line-1",
+              form([%{"attribute" => "width_mm", "value" => blank}])
+            )
 
-      assert Enum.map(evaluation.reasons, &{&1.kind, &1.attribute}) == [{:missing, "width_mm"}]
+          Enum.map(evaluation.reasons, &{&1.kind, &1.attribute})
+        end
+
+      assert previews == [[{:missing, "width_mm"}], [{:missing, "width_mm"}]]
+    end
+
+    test "of a value correct_line would not take answers the form with its error", %{actor: actor} do
+      {:ok, quote} = Quoting.quote_detail(actor, received(actor, build(:leeds_inquiry)))
+
+      assert {:error, %Ecto.Changeset{valid?: false}} =
+               Quoting.preview_line(
+                 quote,
+                 "line-1",
+                 form([%{"attribute" => "fire_rating", "value" => "FD 30"}])
+               )
     end
 
     test "of a line the quote does not have, or of a field the product does not have, is refused",
          %{actor: actor} do
       {:ok, quote} = Quoting.quote_detail(actor, received(actor, build(:leeds_inquiry)))
 
-      assert {Quoting.preview_line(quote, "line-9", @vague_answers),
-              Quoting.preview_line(quote, "line-1", [%{"attribute" => "colour", "value" => "red"}])} ==
+      assert {Quoting.preview_line(quote, "line-9", form(@vague_answers)),
+              Quoting.preview_line(
+                quote,
+                "line-1",
+                form([%{"attribute" => "colour", "value" => "red"}])
+              )} ==
                {{:error, :not_found}, {:error, :corrects_known_fields}}
+    end
+
+    test "of a quote already sent is refused, as correct_line refuses it", %{actor: actor} do
+      {:ok, quote} = Quoting.quote_detail(actor, received(actor, build(:leeds_inquiry)))
+
+      assert Quoting.preview_line(%{quote | status: :sent}, "line-1", form(@vague_answers)) ==
+               {:error, :open_until_sent}
     end
   end
 
@@ -176,6 +207,15 @@ defmodule KestrowSales.QuotingTest do
 
     assert {week.week, week.received, week.without_a_person, week.through_estimator} ==
              {Date.beginning_of_week(DateTime.to_date(@received_at)), 2, 1, 1}
+  end
+
+  test "the dashboard's weeks go back two years at most", %{actor: actor} do
+    stub(KestrowSales.ClockMock, :now, fn -> @received_at end)
+    today = DateTime.to_date(@received_at)
+
+    assert {:ok, weeks} = Quoting.weeks(actor, Date.add(today, -7 * 104))
+    assert length(weeks) == 105
+    assert Quoting.weeks(actor, ~D[0001-01-01]) == {:error, :too_far_back}
   end
 
   describe "the installation estimate" do
@@ -406,19 +446,16 @@ defmodule KestrowSales.QuotingTest do
   test "inquiries get the next references of the sequence, from its first number", %{
     actor: actor
   } do
-    first = Application.fetch_env!(:kestrow_sales, KestrowSales.Quoting.References)[:first]
-
     references =
       for _inquiry <- 1..2 do
         {:ok, quote} = Quoting.quote_detail(actor, received(actor, build(:leeds_inquiry)))
         quote.reference
       end
 
-    assert references == [References.reference(first), References.reference(first + 1)]
+    assert references == sequence(2)
   end
 
   test "a form sent twice takes one reference", %{actor: actor} do
-    first = Application.fetch_env!(:kestrow_sales, KestrowSales.Quoting.References)[:first]
     quote_id = Ecto.UUID.generate()
 
     for _send <- 1..2,
@@ -427,8 +464,23 @@ defmodule KestrowSales.QuotingTest do
     {:ok, other} = Quoting.quote_detail(actor, received(actor, build(:leeds_inquiry)))
     {:ok, quote} = Quoting.quote_detail(actor, quote_id)
 
-    assert {quote.reference, other.reference} ==
-             {References.reference(first), References.reference(first + 1)}
+    assert [quote.reference, other.reference] == sequence(2)
+  end
+
+  test "a refused inquiry keeps the number it took", %{actor: actor} do
+    quote_id = received(actor, build(:leeds_inquiry))
+
+    assert {:error, %EhOsContract.Rejection{invariant: :received_once}} =
+             EhOsContract.call(
+               {:command, "kestrow-sales.receive_inquiry"},
+               Map.put(build(:leeds_inquiry), "quote_id", quote_id),
+               actor: actor
+             )
+
+    {:ok, quote} = Quoting.quote_detail(actor, quote_id)
+    {:ok, next} = Quoting.quote_detail(actor, received(actor, build(:leeds_inquiry)))
+
+    assert [quote.reference, next.reference] == sequence(3) |> List.delete_at(1)
   end
 
   test "the pipeline lists the quotes of a status", %{actor: actor} do
@@ -488,4 +540,18 @@ defmodule KestrowSales.QuotingTest do
 
   defp sku_quantity(line, sku),
     do: Enum.find_value(line.evaluation.components, &(&1.sku == sku && &1.quantity))
+
+  # The rows of a correction form, as `inputs_for` sends them: a map from each row's index.
+  defp form(rows),
+    do: %{"corrections" => rows |> Enum.with_index() |> Map.new(fn {row, i} -> {"#{i}", row} end)}
+
+  # The first `count` references the sequence gives under the application's configuration.
+  defp sequence(count) do
+    config = Application.fetch_env!(:kestrow_sales, References)
+
+    0
+    |> Stream.iterate(&References.following(&1, config))
+    |> Enum.slice(1, count)
+    |> Enum.map(&References.reference/1)
+  end
 end

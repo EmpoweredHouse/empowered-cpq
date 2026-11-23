@@ -1,6 +1,6 @@
 {
   "notice": "FICTIONAL. Every number in this file (prices, lead times, minutes, limits, rates, the margin) is made up for a demonstration of Kestrow & Sons Ltd, a company that does not exist. None is anyone's real price, lead time or engineering limit.",
-  "version": "2026-11-demo-1",
+  "version": "2026-11-demo-2",
   "currency": "GBP",
   "labour_pence_per_hour": 5200,
   "margin_percent": 28,

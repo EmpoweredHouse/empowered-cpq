@@ -12,9 +12,14 @@ config :kestrow_sales, KestrowSales.Seed, production_environments: ["production"
 config :kestrow_sales, KestrowSales.Access, impl: KestrowSales.AccessImpl
 config :kestrow_sales, KestrowSales.InquiryReader, impl: KestrowSales.InquiryReaderImpl
 config :kestrow_sales, KestrowSales.FieldService, impl: KestrowSales.FieldServiceImpl
-# The first quote reference, KQ-0129: where Kestrow's numbering continues, so the demonstration's
-# quotes have the numbers its design shows.
-config :kestrow_sales, KestrowSales.Quoting.References, first: 129
+
+# The first quote reference, KQ-0129, where Kestrow's numbering continues, and the numbers after it
+# that Kestrow gave quotes this application does not hold: the demonstration's quotes then have
+# the numbers the Sales design shows.
+config :kestrow_sales, KestrowSales.Quoting.References,
+  first: 129,
+  skip: [130, 131, 132, 133, 134, 135, 137, 139, 141, 143]
+
 config :logger, translator_inspect_opts: [limit: 0, printable_limit: 0]
 config :opentelemetry, traces_exporter: :none
 config :kestrow_sales, KestrowSalesWeb.Health, port: 4001

@@ -19,7 +19,7 @@ defmodule KestrowSales.Quoting.Weeks do
 
   @four_hours 4 * 60 * 60
   @validity_days 14
-  @reason_kinds [:missing, :uncertain, :incompatible, :non_standard]
+  @reason_kinds KestrowSales.Domain.members(:reason_kind) |> Keyword.keys()
 
   @typedoc "One week's figures; the values are pence."
   @type week :: %{
@@ -86,9 +86,13 @@ defmodule KestrowSales.Quoting.Weeks do
   defp answered_by(:gt), do: &add(&1, :answered_late, 1)
   defp answered_by(_in_time), do: &add(&1, :answered_in_time, 1)
 
+  # A line counts once for each kind of reason it was referred with, however many attributes had it.
   defp referred(week, lines) do
-    kinds = for line <- lines, reason <- line.referred_with || [], do: reason.kind
-    referred_for = Enum.reduce(kinds, week.referred_for, &Map.update!(&2, &1, fn n -> n + 1 end))
+    kinds = Enum.flat_map(lines, fn line -> Enum.uniq_by(line.referred_with || [], & &1.kind) end)
+
+    referred_for =
+      Enum.reduce(kinds, week.referred_for, &Map.update(&2, &1.kind, 1, fn n -> n + 1 end))
+
     %{week | referred_for: referred_for}
   end
 

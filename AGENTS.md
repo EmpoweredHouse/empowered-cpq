@@ -156,6 +156,7 @@ This part of the file is the application's own. The installer wrote it once and 
 | Writing Elixir and its tests | [docs/elixir.md](docs/elixir.md) |
 | What this application asked of the platform, and what changes here once it is fixed | [docs/platform-issues.md](docs/platform-issues.md) |
 | Quoting: the reading, the catalogue's rules, routing, field service | [docs/quoting.md](docs/quoting.md) |
+| People: the names of the ids a credential carries | [docs/people.md](docs/people.md) |
 | Writing a domain or a contract | [lib/kestrow_sales/contracts/AGENTS.md](lib/kestrow_sales/contracts/AGENTS.md) |
 | The web layer | [lib/kestrow_sales_web/AGENTS.md](lib/kestrow_sales_web/AGENTS.md), and Phoenix's rules in [docs/phoenix.md](docs/phoenix.md) |
 

@@ -47,6 +47,83 @@ defmodule KestrowSales.InquiryReaderTest do
              {{"1", 80, "an"}, {"1150", 90, "1150 wide"}, "Sheffield"}
   end
 
+  test "a count is read before the doors it counts, and the number of FD 30 as its rating" do
+    read =
+      for text <- [
+            "4 FD 30 doors",
+            "4 FD-30 doors",
+            "4 FD30 doors",
+            "4no. FD30 doorsets",
+            "4 x FD60 doors",
+            "an FD 30 door"
+          ] do
+        {:ok, reading} = read(text, @received_on)
+        {elem(values(reading)["quantity"], 0), elem(values(reading)["fire_rating"], 0)}
+      end
+
+    assert read == [
+             {"4", "FD30"},
+             {"4", "FD30"},
+             {"4", "FD30"},
+             {"4", "FD30"},
+             {"4", "FD60"},
+             {"1", "FD30"}
+           ]
+  end
+
+  test "an inquiry that says there is no glass is read as none, however it says it" do
+    read =
+      for text <- [
+            "4 FD30 doors, non-glazed",
+            "4 FD30 doors, unglazed",
+            "4 FD30 doors, no vision panel",
+            "4 FD30 doors, solid",
+            "4 FD30 doors, solid core, with vision panels"
+          ] do
+        {:ok, reading} = read(text, @received_on)
+        elem(values(reading)["glazing"], 0)
+      end
+
+    assert read == ["none", "none", "none", "none", "vision_panel"]
+  end
+
+  test "an email that says everything is read whole: its line, its site, its window, who wrote it" do
+    text = """
+    Hello,
+
+    We need 16 new FD30 classroom doors at Derby Road Academy, Derby DE1: single leaf, 926 wide, \
+    standard height, each with a fire-rated vision panel and lever handles.
+
+    Could they go in over February half term, 15–19 February?
+
+    Thanks,
+    Nadia Brooks
+    Estates Manager, Trentside Schools Trust
+    """
+
+    {:ok, reading} = read(text, @received_on)
+
+    assert {Map.new(values(reading), fn {attribute, {value, _, _}} -> {attribute, value} end),
+            reading.site_hint, reading.requested_from, reading.requested_to, reading.contact_name} ==
+             {%{
+                "quantity" => "16",
+                "fire_rating" => "FD30",
+                "leaves" => "single",
+                "width_mm" => "926",
+                "height_mm" => nil,
+                "glazing" => "vision_panel_fire_rated",
+                "hardware" => "lever"
+              }, "Derby Road Academy, Derby DE1", ~D[2027-02-15], ~D[2027-02-19], "Nadia Brooks"}
+  end
+
+  test "single doorsets are single leaves, and 1–12 February is a window" do
+    {:ok, reading} =
+      read("Please quote 6 x FD60 single doorsets, fitted 1–12 February 2027.", @received_on)
+
+    assert {elem(values(reading)["leaves"], 0), reading.requested_from, reading.requested_to} ==
+             {"single", ~D[2027-02-01], ~D[2027-02-12]}
+  end
+
   test "the window asked for, and who wrote the inquiry, are read where it says them" do
     {:ok, reading} =
       read(
@@ -64,6 +141,34 @@ defmodule KestrowSales.InquiryReaderTest do
 
     assert {reading.requested_from, reading.requested_to, reading.contact_name} ==
              {~D[2026-12-28], ~D[2027-01-08], "Dan"}
+  end
+
+  test "a window's start without its month is in the month that puts it before the end" do
+    windows =
+      for text <- [
+            "Fitting between 28 and 3 March, please.",
+            "From 11 January 2027 to 29 January 2027."
+          ] do
+        {:ok, reading} = read(text, @received_on)
+        {reading.requested_from, reading.requested_to}
+      end
+
+    assert windows == [{~D[2027-02-28], ~D[2027-03-03]}, {~D[2027-01-11], ~D[2027-01-29]}]
+  end
+
+  test "the contact is the name after a sign-off, not the sentence after a thank-you" do
+    contacts =
+      for text <- [
+            "Thank you. We need 12 FD30 doorsets, 926 wide. Thanks!",
+            "Thanks! Looking for 12 FD60 doors asap",
+            "12 FD30 doors. Kind regards, Sean O'Brien",
+            "12 FD30 doors.\nRegards,\nRonan McDonald\nSite manager"
+          ] do
+        {:ok, reading} = read(text, @received_on)
+        reading.contact_name
+      end
+
+    assert contacts == [nil, nil, "Sean O'Brien", "Ronan McDonald"]
   end
 
   test "a day that does not exist is no window" do
