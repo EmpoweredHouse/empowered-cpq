@@ -65,7 +65,12 @@ defmodule KestrowSalesWeb.EstimatorComponents do
   defp attributes, do: ["quantity" | Enum.map(Catalogue.attributes(), & &1.id)]
 
   # What each field shows: the value given or read, else the catalogue's default.
-  defp shown(nil), do: Map.new(attributes(), &{&1, ""})
+  # A line nothing read starts from the catalogue's defaults, as a line read without them would.
+  defp shown(nil) do
+    Map.new(attributes(), fn attribute ->
+      {attribute, (Catalogue.attribute(attribute) || %{})[:default] || ""}
+    end)
+  end
 
   defp shown(line) do
     Map.new(attributes(), fn attribute ->
