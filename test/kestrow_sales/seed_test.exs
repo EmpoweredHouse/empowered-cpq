@@ -19,45 +19,66 @@ defmodule KestrowSales.SeedTest do
       assert {Enum.uniq(Enum.map(added, &elem(&1, 2))), Enum.uniq(keys)} == {[:added], keys}
     end
 
-    # The Sales design's pipeline at 08:40 on 25 November: references, customers, stages and
-    # amounts, from the catalogue. KQ-0129 is handed over there, by a person's call to field
-    # service, which the seed leaves out; the numbers between are ones the sequence skips.
+    # The Sales design's pipeline at 08:40 on 25 November: references, customers, stages, routes
+    # and amounts, from the catalogue; the numbers between are ones the sequence skips.
     test "reproduces the design's pipeline, without the security quotes" do
       Seed.add("small")
       {:ok, quotes} = EhOsContract.query(Quoting, %Quoting.Queries.Pipeline{}, actor: reader())
 
       shown =
         for quote <- Enum.sort_by(quotes, & &1.reference) do
-          {quote.reference, quote.customer_name, quote.status, quote.total}
+          {quote.reference, quote.customer_name, quote.status, quote.route, quote.total}
         end
 
       assert shown == [
-               {"KQ-0129", "Holme Moss Developments", :accepted, 1_819_656},
-               {"KQ-0136", "Kelham Island Lofts", :sent, 2_306_304},
-               {"KQ-0138", "Sefton Care Homes", :sent, 503_255},
-               {"KQ-0140", "Wharfedale Schools Partnership", :sent, 1_137_285},
-               {"KQ-0142", "Brightside Regeneration Ltd", :sent, 606_552},
-               {"KQ-0144", "Castlegate Retail Park", :in_review, nil},
-               {"KQ-0145", "Ironbridge Logistics", :priced, 908_460},
-               {"KQ-0146", "Marlowe Street Medical Centre", :in_review, nil},
-               {"KQ-0147", "Calder Vale Construction Ltd", :priced, 3_075_072},
-               {"KQ-0148", "Brindley & Hart Builders", :in_review, nil},
-               {"KQ-0149", "Ashcombe Homes", :in_review, nil},
-               {"KQ-0150", "Wolds Living Ltd", :priced, 1_061_466},
-               {"KQ-0151", "Trentside Schools Trust", :priced, 1_610_416},
-               {"KQ-0152", "Pennine Hotels Group", :in_review, nil}
+               {"KQ-0129", "Holme Moss Developments", :handed_over, :auto, 1_819_656},
+               {"KQ-0136", "Kelham Island Lofts", :sent, :engineer, 2_306_304},
+               {"KQ-0138", "Sefton Care Homes", :sent, :estimator, 503_255},
+               {"KQ-0140", "Wharfedale Schools Partnership", :sent, :auto, 1_137_285},
+               {"KQ-0142", "Brightside Regeneration Ltd", :sent, :estimator, 606_552},
+               {"KQ-0144", "Castlegate Retail Park", :in_review, :estimator, nil},
+               {"KQ-0145", "Ironbridge Logistics", :priced, :auto, 908_460},
+               {"KQ-0146", "Marlowe Street Medical Centre", :in_review, :estimator, nil},
+               {"KQ-0147", "Calder Vale Construction Ltd", :priced, :auto, 3_075_072},
+               {"KQ-0148", "Brindley & Hart Builders", :in_review, :estimator, nil},
+               {"KQ-0149", "Ashcombe Homes", :in_review, :engineer, nil},
+               {"KQ-0150", "Wolds Living Ltd", :priced, :auto, 1_061_466},
+               {"KQ-0151", "Trentside Schools Trust", :priced, :auto, 1_610_416},
+               {"KQ-0152", "Pennine Hotels Group", :in_review, :estimator, nil}
              ]
     end
 
-    test "leaves KQ-0147 where the demonstration starts: priced, its site confirmed, with its contact" do
+    test "stamps each step at its time in the story, moved so the story's 08:40 is now" do
+      now = ~U[2026-12-02 08:40:00Z]
+      Seed.add("small", Keyword.put(config(), :now, now))
+      {:ok, quotes} = EhOsContract.query(Quoting, %Quoting.Queries.Pipeline{}, actor: reader())
+      quotes = Map.new(quotes, &{&1.reference, &1})
+
+      # A week later than the story: KQ-0144 came in 21 hours before now and is still unanswered;
+      # KQ-0136, sent 13 days before now, is valid through tomorrow and lapses the day after.
+      assert {quotes["KQ-0144"].received_at, quotes["KQ-0144"].priced_at,
+              quotes["KQ-0136"].sent_at, quotes["KQ-0136"].valid_until} ==
+               {~U[2026-12-01 11:40:00.000000Z], nil, ~U[2026-11-19 15:00:00.000000Z],
+                ~D[2026-12-02]}
+    end
+
+    test "leaves KQ-0147 where the demonstration starts, and KQ-0129 handed over as KO-0091" do
       Seed.add("small")
       {:ok, quotes} = EhOsContract.query(Quoting, %Quoting.Queries.Pipeline{}, actor: reader())
-      quote = Enum.find(quotes, &(&1.reference == "KQ-0147"))
-      [line] = quote.lines
+      quotes = Map.new(quotes, &{&1.reference, &1})
+      [line] = quotes["KQ-0147"].lines
 
-      assert {quote.postcode, quote.contact_name, quote.requested_from_hint, quote.route,
-              line.evaluation.crew_hours} ==
-               {"LS2", "Joanne Pryce", ~D[2027-01-11], :auto, 96}
+      assert {quotes["KQ-0147"].postcode, quotes["KQ-0147"].contact_name,
+              quotes["KQ-0147"].requested_from_hint, line.evaluation.crew_hours,
+              quotes["KQ-0129"].order_reference} ==
+               {"LS2", "Joanne Pryce", ~D[2027-01-11], 96, "KO-0091"}
+    end
+
+    test "names the design's people" do
+      Seed.add("small")
+      reader = Actor.credential("u-estimator", ["kestrow-sales.people"])
+
+      assert KestrowSales.People.names(reader) == {:ok, KestrowSales.Demo.people()}
     end
 
     test "adds nothing the second time, in every profile" do
@@ -111,4 +132,6 @@ defmodule KestrowSales.SeedTest do
   end
 
   defp reader, do: Actor.credential("u-estimator", ["kestrow-sales.pipeline"])
+
+  defp config, do: Application.fetch_env!(:kestrow_sales, Seed)
 end

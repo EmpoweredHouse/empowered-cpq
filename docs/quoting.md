@@ -113,18 +113,27 @@ accepted, its handover pending. Another order under an id it took is refused,
   estimator needs the role that holds its `sales_coordinator` capabilities there.
 - **In development field service is a stand-in** (`KestrowSales.FieldServiceStub`, in `dev/`),
   since nobody signs in through EHOS there; it answers plausible estimates and takes every order.
-- **Seeds never run in production**, so the demonstration's data is entered there through the
-  commands, as an estimator, in the order of `KestrowSales.Seed`'s `small` profile: the Sales
-  design's pipeline of 25 November, KQ-0129 to KQ-0152 without the security quotes, which are
-  field service's own orders. Received in that order, from the first number 129 and without the
-  numbers the sequence skips, each quote gets its design's number. A live inquiry then gets
-  KQ-0153. Every event is stamped with the time it is entered: the design's
-  dates (sent 12 November) are not.
-- **Where the seed departs from the design**: KQ-0129 stays accepted with its handover pending,
-  since the seed records no handover; KQ-0136 is 2,000 wide, standard, where the design has 2,200,
-  which an engineer must approve and the seed never does (same price); KQ-0151 is read by the
-  reader, since no command makes the reader unavailable. The prices are the catalogue's, so
-  KQ-0136 is £23,063.04 with the FD60 double labour, where the design copied £22,214.43.
+- **The demonstration is one story, `KestrowSales.Demo`**: the Sales design's pipeline at 08:40
+  on 25 November, KQ-0129 to KQ-0152 without the security quotes, which are field service's own
+  orders, and the people it names. Received in reference order, from the first number 129 and
+  without the numbers the sequence skips, each quote gets its design's number, and a live
+  inquiry then gets KQ-0153.
+- **In development the seed tells it** (`mix ecto.reset`): every event stamped at its time in the
+  story, moved so that the story's 08:40 is when the seed runs. So the pipeline looks as the
+  design's does right after a reset, and moves on from there: reset again before showing it.
+- **Seeds never run in production**, so there the story is entered through the commands, as the
+  people it names, in its order.
+- **Where the story departs from the design**, the design is to follow the application:
+  - the prices are the catalogue's, so KQ-0136, FD60 double, is £23,063.04 and 72 crew hours
+    with the setting-out labour, where the design copied £22,214.43 and 60;
+  - reading and checking an inquiry is one step, so no quote waits "prefilled": KQ-0150 is
+    priced, and KQ-0152 is with an estimator, leaves and width missing, at 08:40;
+  - the reader is always there, so KQ-0151 is read and priced without a person, not left to fill
+    by hand;
+  - a quote is valid through the day before it lapses: KQ-0136, sent 12 November, is valid until
+    25 November and lapses on the 26th;
+  - the seed's actor, not Ruth Ellison or Tom Hadley, approves KQ-0136's line and records KQ-0129's
+    handover, since only tests build a person's actor; the design names nobody for either.
 
 ## Decisions
 
@@ -172,8 +181,8 @@ accepted, its handover pending. Another order under an id it took is refused,
 - **A handover can be recorded without field service.** Every command is served at `/api` too,
   and `record_handover` is an estimator's, so a call there records it with no order sent. Only
   `KestrowSales.Quoting.hand_over/3` sends the order first. Michał kept `by: :estimator` for the
-  demonstration (23 November); narrowing it to the application's own actor needs the process
-  owner's agreement.
+  demonstration (23 November), and the seed's actor records KQ-0129's handover too; narrowing it
+  to the application's own actor needs the process owner's agreement.
 - **The weeks know no outage.** `Weeks` counts a quote answered after four hours as late even
   while the reader was out, which suspends the promise; the engine's report says which. Weeks
   are by the UTC day.

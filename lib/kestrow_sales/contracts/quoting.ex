@@ -234,7 +234,7 @@ defmodule KestrowSales.Contracts.Quoting do
     end
 
     command :approve_line, "Approve a non-standard line",
-      by: :engineer,
+      by: [:engineer, :sample_data],
       emits: :line_approved_by_engineer,
       rejects: [:line_on_the_quote, :reviewed_when_referred] do
       field :line_id, :id
@@ -308,7 +308,7 @@ defmodule KestrowSales.Contracts.Quoting do
       or_rejects: :answered_once_sent
 
     command :record_handover, "Record the handover to field service",
-      by: :estimator,
+      by: [:estimator, :sample_data],
       emits: :order_handed_over,
       rejects: :handed_over_as_accepted,
       from: :accepted,
