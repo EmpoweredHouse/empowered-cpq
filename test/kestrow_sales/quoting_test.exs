@@ -223,6 +223,27 @@ defmodule KestrowSales.QuotingTest do
     end
   end
 
+  test "an acceptance is not recorded by someone who could not hand the quote over", %{
+    actor: actor,
+    session: session
+  } do
+    quote_id = sent(actor, session)
+
+    acceptor_session =
+      signed_in("u-acceptor", [
+        "kestrow-sales.record_customer_acceptance",
+        "kestrow-sales.quote_detail"
+      ])
+
+    {:ok, acceptor} = Session.actor(acceptor_session)
+    expect(KestrowSales.FieldServiceMock, :accept_order, 0, fn _, _ -> :ok end)
+
+    assert Quoting.record_acceptance(acceptor, acceptor_session, quote_id) ==
+             {:error, :missing_capability}
+
+    assert {:ok, %{status: :sent}} = Quoting.quote_detail(actor, quote_id)
+  end
+
   test "a quote is handed over only by someone who may record the handover", %{
     actor: actor,
     session: session

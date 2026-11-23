@@ -87,14 +87,16 @@ defmodule KestrowSales.Quoting do
   @doc """
   Records the customer's acceptance, with a new order id, and hands the quote over. Answers the
   order id once field service took the order, `{:error, {:handover_pending, reason}}` when it
-  did not, the acceptance recorded all the same.
+  did not, the acceptance recorded all the same. Refused `{:error, :missing_capability}`,
+  before anything is recorded, to a person who may not record the handover too.
   """
   @spec record_acceptance(Actor.t(), FieldService.session(), String.t()) ::
           {:ok, String.t()} | {:error, term()}
   def record_acceptance(%Actor{} = actor, session, quote_id) do
     fields = %{"quote_id" => quote_id, "order_id" => Ecto.UUID.generate()}
 
-    with {:ok, _receipt} <-
+    with :ok <- may(actor, "record_handover"),
+         {:ok, _receipt} <-
            command(actor, "record_customer_acceptance", fields, "accepted:#{quote_id}"),
          do: hand_over(actor, session, quote_id)
   end
