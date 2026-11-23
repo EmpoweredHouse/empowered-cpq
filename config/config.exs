@@ -10,6 +10,8 @@ import Config
 config :kestrow_sales, KestrowSales.Clock, impl: KestrowSales.ClockImpl
 config :kestrow_sales, KestrowSales.Seed, production_environments: ["production"]
 config :kestrow_sales, KestrowSales.Access, impl: KestrowSales.AccessImpl
+config :kestrow_sales, KestrowSales.InquiryReader, impl: KestrowSales.InquiryReaderImpl
+config :kestrow_sales, KestrowSales.FieldService, impl: KestrowSales.FieldServiceImpl
 config :logger, translator_inspect_opts: [limit: 0, printable_limit: 0]
 config :opentelemetry, traces_exporter: :none
 config :kestrow_sales, KestrowSalesWeb.Health, port: 4001

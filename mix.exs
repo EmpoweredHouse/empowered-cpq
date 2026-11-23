@@ -33,7 +33,10 @@ defmodule KestrowSales.MixProject do
   end
 
   # Specifies which paths to compile per environment.
-  defp elixirc_paths(:test), do: ["lib", "test/support"]
+  # `dev/` holds what stands in for another system where it cannot be reached, as field service
+  # in development: compiled there and in tests, never in a release.
+  defp elixirc_paths(:test), do: ["lib", "dev", "test/support"]
+  defp elixirc_paths(:dev), do: ["lib", "dev"]
   defp elixirc_paths(_), do: ["lib"]
 
   # Specifies your project dependencies.

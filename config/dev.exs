@@ -9,6 +9,9 @@ config :eh_os_contract_auth,
   mail_sender: EhOsContract.Auth.Mail.Local
 
 # Configure your database
+# Nobody signs in through EHOS here, so no credential for field service exists: its stand-in.
+config :kestrow_sales, KestrowSales.FieldService, impl: KestrowSales.FieldServiceStub
+
 config :kestrow_sales, KestrowSales.Repo,
   username: "postgres",
   password: "postgres",

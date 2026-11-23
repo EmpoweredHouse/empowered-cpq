@@ -29,16 +29,10 @@ defmodule KestrowSalesWeb.Router do
     get "/", AccessController, :show
   end
 
-  scope "/entries", KestrowSalesWeb do
-    pipe_through [:browser, :signed_in]
-
-    live "/new", EntryLive
-  end
-
   scope "/api" do
     pipe_through :commands
 
-    forward "/", EhOsContract.Plug, contracts: [KestrowSales.Contracts.Entries]
+    forward "/", EhOsContract.Plug, contracts: [KestrowSales.Contracts.Quoting]
   end
 
   scope "/auth" do

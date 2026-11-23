@@ -1,0 +1,66 @@
+defmodule KestrowSales.InquiryReaderTest do
+  use ExUnit.Case, async: true
+
+  use Hammox.Protect,
+    module: KestrowSales.InquiryReaderImpl,
+    behaviour: KestrowSales.InquiryReader
+
+  import KestrowSales.Factories
+
+  @received_on ~D[2026-11-24]
+
+  test "a full inquiry is read field by field, with the words each came from" do
+    {:ok, reading} = read(build(:leeds_inquiry)["raw_text"], @received_on)
+
+    assert reading.site_hint == "Leeds"
+    assert reading.needed_by == ~D[2027-01-31]
+
+    assert values(reading) == %{
+             "quantity" => {"12", 95, "12"},
+             "fire_rating" => {"FD60", 95, "FD60"},
+             "leaves" => {"double", 95, "double-leaf"},
+             "width_mm" => {"1800", 90, "1800 wide"},
+             "height_mm" => {nil, 0, nil},
+             "glazing" => {"vision_panel", 90, "vision panels"},
+             "hardware" => {"panic_bar", 90, "panic bars"}
+           }
+  end
+
+  test "a vague inquiry is read with little confidence, and what it does not say is left empty" do
+    {:ok, reading} = read(build(:vague_inquiry)["raw_text"], @received_on)
+
+    assert values(reading) == %{
+             "quantity" => {"10", 50, "about 10"},
+             "fire_rating" => {nil, 0, "fire doors"},
+             "leaves" => {nil, 0, nil},
+             "width_mm" => {nil, 0, "standard size"},
+             "height_mm" => {nil, 0, nil},
+             "glazing" => {"vision_panel", 40, "some with glass"},
+             "hardware" => {nil, 0, nil}
+           }
+  end
+
+  test "one doorset asked for in the singular is read as one" do
+    {:ok, reading} = read(build(:plant_room_inquiry)["raw_text"], @received_on)
+
+    assert {values(reading)["quantity"], values(reading)["width_mm"], reading.site_hint} ==
+             {{"1", 80, "an"}, {"1150", 90, "1150 wide"}, "Sheffield"}
+  end
+
+  test "a month already past is next year's" do
+    {:ok, reading} = read("Needed by the end of March, please.", ~D[2026-11-24])
+
+    assert reading.needed_by == ~D[2027-03-31]
+  end
+
+  test "an inquiry with nothing it recognises is still one doorset line, every field empty" do
+    {:ok, %{lines: [line], site_hint: nil, needed_by: nil}} =
+      read("Please call me back.", @received_on)
+
+    assert line.family == "doorset"
+    assert Enum.all?(line.fields, &(&1.value == nil))
+  end
+
+  defp values(%{lines: [line]}),
+    do: Map.new(line.fields, &{&1.attribute, {&1.value, &1.confidence, &1.source}})
+end

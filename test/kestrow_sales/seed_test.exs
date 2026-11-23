@@ -2,8 +2,21 @@ defmodule KestrowSales.SeedTest do
   # Every append to the engine's log takes one lock, held for the sandbox's whole transaction.
   use KestrowSales.DataCase, async: false
 
-  alias EhOsContract.{Model, Registry}
-  alias KestrowSales.Contracts.Entries.Commands.{FlagEntry, RecordEntry}
+  alias EhOsContract.{Actor, Model, Registry}
+  alias KestrowSales.Contracts.Quoting
+  alias KestrowSales.Contracts.Quoting.Events.InquiryRead
+
+  alias KestrowSales.Contracts.Quoting.Commands.{
+    ConfirmSiteDetails,
+    CorrectLine,
+    ReceiveInquiry,
+    RecordCustomerAcceptance,
+    RecordCustomerDecline,
+    RecordInstallationEstimate,
+    RequestInformation,
+    SendQuote
+  }
+
   alias KestrowSales.Seed
 
   @production [environment: "production", production_environments: ["production"]]
@@ -13,9 +26,40 @@ defmodule KestrowSales.SeedTest do
   describe "add/2" do
     test "adds the small profile's facts to a database with none" do
       assert Seed.add("small") == [
-               {"entry-rent", RecordEntry, :added},
-               {"entry-fuel", RecordEntry, :added},
-               {"flag-fuel", FlagEntry, :added}
+               {"leeds-received", ReceiveInquiry, :added},
+               {"leeds-read", InquiryRead, :added},
+               {"leeds-site", ConfirmSiteDetails, :added},
+               {"schools-received", ReceiveInquiry, :added},
+               {"schools-read", InquiryRead, :added},
+               {"plant-room-received", ReceiveInquiry, :added},
+               {"plant-room-read", InquiryRead, :added},
+               {"changing-rooms-received", ReceiveInquiry, :added},
+               {"changing-rooms-read", InquiryRead, :added},
+               {"changing-rooms-site", ConfirmSiteDetails, :added},
+               {"changing-rooms-estimate", RecordInstallationEstimate, :added},
+               {"changing-rooms-sent", SendQuote, :added},
+               {"changing-rooms-accepted", RecordCustomerAcceptance, :added},
+               {"offices-received", ReceiveInquiry, :added},
+               {"offices-read", InquiryRead, :added},
+               {"offices-asked", RequestInformation, :added},
+               {"offices-answered", CorrectLine, :added},
+               {"offices-site", ConfirmSiteDetails, :added},
+               {"offices-estimate", RecordInstallationEstimate, :added},
+               {"offices-sent", SendQuote, :added},
+               {"offices-declined", RecordCustomerDecline, :added}
+             ]
+    end
+
+    test "leaves each demonstration inquiry where its rules send it" do
+      Seed.add("small")
+      {:ok, quotes} = EhOsContract.query(Quoting, %Quoting.Queries.Pipeline{}, actor: reader())
+
+      assert quotes |> Enum.map(&{&1.customer_name, &1.status}) |> Enum.sort() == [
+               {"Aire Street Properties Ltd", :declined},
+               {"Calder Valley Schools Trust", :in_review},
+               {"Don Valley Engineering Ltd", :in_review},
+               {"Harrowgate Construction Ltd", :priced},
+               {"Pennine Leisure Ltd", :accepted}
              ]
     end
 
@@ -68,4 +112,6 @@ defmodule KestrowSales.SeedTest do
       assert_raise RuntimeError, @in_production, fn -> Seed.run(@production) end
     end
   end
+
+  defp reader, do: Actor.credential("u-estimator", ["kestrow-sales.pipeline"])
 end

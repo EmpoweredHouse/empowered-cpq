@@ -1,0 +1,94 @@
+defmodule KestrowSales.FieldService.WireTest do
+  use ExUnit.Case, async: true
+
+  import KestrowSales.Factories
+
+  alias KestrowSales.FieldService.Wire
+
+  test "an estimate is asked with the qualifications comma-separated and the date in ISO 8601" do
+    request = %{
+      required_qualifications: ["fire_door_installer", "electrician"],
+      install_hours: 79,
+      parts_lead_days: 21,
+      requested_from: ~D[2027-01-11],
+      postcode: "LS4 2QB"
+    }
+
+    assert Wire.estimate_params(request) == [
+             required_qualifications: "fire_door_installer,electrician",
+             install_hours: 79,
+             parts_lead_days: 21,
+             requested_from: "2027-01-11",
+             postcode: "LS4 2QB"
+           ]
+  end
+
+  test "the estimate is read from the query's one row" do
+    body = %{
+      "row" => %{
+        "earliest_start" => "2027-01-18",
+        "estimated_end" => "2027-01-26",
+        "limited_by" => "parts",
+        "qualified_installers" => 3
+      }
+    }
+
+    assert Wire.estimate(body) == {:ok, build(:installation_estimate)}
+  end
+
+  test "an order goes with its dates in ISO 8601" do
+    order = %{requested_from: ~D[2027-01-11], requested_to: ~D[2027-01-29], order_id: "o-1"}
+
+    assert Wire.order(order) == %{
+             requested_from: "2027-01-11",
+             requested_to: "2027-01-29",
+             order_id: "o-1"
+           }
+  end
+
+  test "an order's progress keeps a timestamp for each stage it reached" do
+    body = %{
+      "rows" => [
+        %{
+          "stage" => "kitting",
+          "confirmed_from" => nil,
+          "confirmed_to" => nil,
+          "kit_status" => "partly_picked",
+          "crew_assigned" => false,
+          "received_at" => "2026-11-24T10:00:00Z",
+          "kitted_at" => nil
+        }
+      ]
+    }
+
+    assert Wire.order_status(body) == {:ok, build(:order_status)}
+  end
+
+  test "an order field service does not have is not found" do
+    assert Wire.order_status(%{"row" => nil}) == {:error, :not_found}
+  end
+
+  describe "an answer" do
+    test "taken is its body" do
+      assert Wire.answer({200, %{"command_id" => "c-1"}}) == {:ok, %{"command_id" => "c-1"}}
+    end
+
+    test "refused on a rule names the rule" do
+      assert Wire.answer({422, %{"rejected" => "accepted_once"}}) ==
+               {:error, {:rejected, "accepted_once"}}
+    end
+
+    test "refused for its fields names them" do
+      assert Wire.answer({422, %{"invalid" => %{"postcode" => "required"}}}) ==
+               {:error, {:invalid, %{"postcode" => "required"}}}
+    end
+
+    test "refused the person is refused" do
+      assert Wire.answer({403, %{"error" => "missing_capability"}}) == {:error, :refused}
+    end
+
+    test "of anything else means field service is not there" do
+      assert Wire.answer({404, %{"error" => "not_found"}}) == {:error, :unavailable}
+    end
+  end
+end

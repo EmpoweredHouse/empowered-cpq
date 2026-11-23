@@ -3,7 +3,100 @@ defmodule KestrowSales.Factories do
   The tests' data, with ExMachina: `build(:name)` or `insert(:name)`, with any field given in its
   place. A struct more than one test builds gets a factory here, rather than a helper in a test
   file (TESTING.md, "Doubles"). The test cases import it.
+
+  The three inquiries are the demonstration's, as a page's form sends them: one priced without a
+  person, one for an estimator, one for an engineer.
   """
 
   use ExMachina.Ecto, repo: KestrowSales.Repo
+
+  alias KestrowSales.Domain.Values.LineField
+
+  def leeds_inquiry_factory do
+    %{
+      "channel" => "email",
+      "customer_name" => "Harrowgate Construction Ltd",
+      "raw_text" =>
+        "Hello, we need 12 FD60 double-leaf doorsets, 1800 wide, with vision panels and " <>
+          "panic bars, site in Leeds, needed by the end of January. Thanks, Dan"
+    }
+  end
+
+  def vague_inquiry_factory do
+    %{
+      "channel" => "whatsapp",
+      "customer_name" => "Calder Valley Schools Trust",
+      "raw_text" => "Hi, can you price about 10 fire doors, standard size, some with glass? Ta"
+    }
+  end
+
+  def plant_room_inquiry_factory do
+    %{
+      "channel" => "email",
+      "customer_name" => "Don Valley Engineering Ltd",
+      "raw_text" =>
+        "Could you quote for an FD60 single leaf doorset, 1150 wide, for the plant room at " <>
+          "our Sheffield site? Regards, Priya"
+    }
+  end
+
+  def line_field_factory do
+    %LineField{
+      attribute: "quantity",
+      value: "12",
+      confidence: 95,
+      source: "12",
+      given_by: :read
+    }
+  end
+
+  def installation_estimate_factory do
+    %{
+      earliest_start: ~D[2027-01-18],
+      estimated_end: ~D[2027-01-26],
+      limited_by: :parts,
+      qualified_installers: 3
+    }
+  end
+
+  def order_factory do
+    %{
+      order_id: "9a7d2c40-5e1b-4f3a-8c6d-2b1e0f9a8c04",
+      quote_reference: "KS-3F6C1A",
+      customer_name: "Harrowgate Construction Ltd",
+      site_address: "Kirkstall Works, Unit 4, Leeds",
+      postcode: "LS4 2QB",
+      requested_from: ~D[2027-01-11],
+      requested_to: ~D[2027-01-29],
+      lines: [
+        %{
+          line_id: "line-1",
+          product_label: "Doorset",
+          configuration: %{"fire_rating" => "FD60", "leaves" => "double"},
+          quantity: 12,
+          components: [
+            %{
+              sku: "DS-SEAL-INT",
+              label: "Intumescent seal and smoke brush set, per leaf",
+              quantity: 2,
+              lead_days: 7
+            }
+          ],
+          required_qualifications: ["fire_door_installer"],
+          install_minutes_per_unit: 395
+        }
+      ]
+    }
+  end
+
+  def order_status_factory do
+    %{
+      stage: "kitting",
+      confirmed_from: nil,
+      confirmed_to: nil,
+      kit_status: "partly_picked",
+      crew_assigned: false,
+      reached: %{"received_at" => "2026-11-24T10:00:00Z"}
+    }
+  end
 end

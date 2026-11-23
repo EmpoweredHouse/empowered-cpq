@@ -31,8 +31,11 @@ serves:
     public: true
 # People sign in to the pages `web` serves through EHOS, which returns them there. `{}` asks for
 # this application's credential alone; `applications:` names the others the pages call as the
-# person, each of which agrees on its own side in EHOS first.
-sign_in: {}
+# person, each of which agrees on its own side in EHOS first. Field service is asked for
+# installation estimates, takes accepted quotes as orders, and reports their progress
+# (`KestrowSales.FieldService`).
+sign_in:
+  applications: [kestrow-field-service]
 health:
   port: 4001
   ready: /health/ready

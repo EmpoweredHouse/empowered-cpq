@@ -24,8 +24,20 @@ defmodule KestrowSales.Seed do
   """
 
   alias EhOsContract.{Actor, Receipt, Rejection}
-  alias KestrowSales.Contracts.Entries
-  alias KestrowSales.Contracts.Entries.Commands.{FlagEntry, RecordEntry}
+  alias KestrowSales.Contracts.Quoting
+  alias KestrowSales.Contracts.Quoting.Events.InquiryRead
+  alias KestrowSales.Quoting.ReadInquiry
+
+  alias KestrowSales.Contracts.Quoting.Commands.{
+    ConfirmSiteDetails,
+    CorrectLine,
+    RecordCustomerAcceptance,
+    RecordCustomerDecline,
+    RecordInstallationEstimate,
+    ReceiveInquiry,
+    RequestInformation,
+    SendQuote
+  }
 
   @app :kestrow_sales
   @profiles ["empty", "small"]
@@ -33,13 +45,27 @@ defmodule KestrowSales.Seed do
   # The commands a person may issue that no profile issues, with why: for example
   # `AddCustomer => "its event holds a personal field, which the seed cannot seal yet"`
   # (ehos-tools#646).
-  @not_seeded %{}
+  @not_seeded %{
+    Quoting.Commands.ApproveLine =>
+      "an engineer's approval is a person's authority, which the application's own code never holds",
+    Quoting.Commands.RejectLine =>
+      "an engineer's rejection is a person's authority, which the application's own code never holds",
+    Quoting.Commands.RecordHandover =>
+      "a handover is recorded only once field service took the order, which only a person's call to it does"
+  }
+
+  # Five made-up customers and their inquiries, none of them anyone's. The first three are the
+  # inquiries the demonstration reads: priced without a person, sent to an estimator, sent to an
+  # engineer. The last two are further along, so every screen has something to show.
+  @leeds "3f6c1a2e-0a4b-4c8e-9a51-1d2e3f4a5b01"
+  @schools "3f6c1a2e-0a4b-4c8e-9a51-1d2e3f4a5b02"
+  @plant_room "3f6c1a2e-0a4b-4c8e-9a51-1d2e3f4a5b03"
+  @changing_rooms "3f6c1a2e-0a4b-4c8e-9a51-1d2e3f4a5b04"
+  @offices "3f6c1a2e-0a4b-4c8e-9a51-1d2e3f4a5b05"
+  @changing_rooms_order "9a7d2c40-5e1b-4f3a-8c6d-2b1e0f9a8c04"
 
   # Refusals that mean a step's fact is already there, under a key of its own: the seed done.
   @already []
-
-  @rent "6f1c2a52-5d1e-4c3b-9a7e-0e6b1f9c2d01"
-  @fuel "6f1c2a52-5d1e-4c3b-9a7e-0e6b1f9c2d02"
 
   @doc "Runs the seed as EHOS does, with the application's configuration (`run/1`)."
   @spec run() :: :ok
@@ -116,15 +142,130 @@ defmodule KestrowSales.Seed do
 
   # A step is `{key, contract, command}`. Its command is a struct, or a function of the receipts
   # of the steps before it, keyed by step, for an identity the engine generated:
-  # `fn %{"company" => r} -> ... end`.
+  # `fn %{"company" => r} -> ... end`. A step `{key, :read, received}` reads the inquiry the step
+  # `received` appended, as the quote's effect `read_inquiry` does once a queue runs.
   defp steps("empty"), do: []
 
   defp steps("small") do
     [
-      {"entry-rent", Entries, %RecordEntry{entry_id: @rent, amount: 1200}},
-      {"entry-fuel", Entries, %RecordEntry{entry_id: @fuel, amount: 340}},
-      {"flag-fuel", Entries, %FlagEntry{entry_id: @fuel}}
+      {"leeds-received", Quoting,
+       %ReceiveInquiry{
+         quote_id: @leeds,
+         channel: :email,
+         customer_name: "Harrowgate Construction Ltd",
+         raw_text:
+           "Hello, we need 12 FD60 double-leaf doorsets, 1800 wide, with vision panels and " <>
+             "panic bars, site in Leeds, needed by the end of January. Thanks, Dan"
+       }},
+      {"leeds-read", :read, "leeds-received"},
+      {"leeds-site", Quoting,
+       %ConfirmSiteDetails{
+         quote_id: @leeds,
+         site_address: "Kirkstall Works, Unit 4, Leeds",
+         postcode: "LS4 2QB",
+         requested_from: ~D[2027-01-11],
+         requested_to: ~D[2027-01-29]
+       }},
+      {"schools-received", Quoting,
+       %ReceiveInquiry{
+         quote_id: @schools,
+         channel: :whatsapp,
+         customer_name: "Calder Valley Schools Trust",
+         raw_text: "Hi, can you price about 10 fire doors, standard size, some with glass? Ta"
+       }},
+      {"schools-read", :read, "schools-received"},
+      {"plant-room-received", Quoting,
+       %ReceiveInquiry{
+         quote_id: @plant_room,
+         channel: :email,
+         customer_name: "Don Valley Engineering Ltd",
+         raw_text:
+           "Could you quote for an FD60 single leaf doorset, 1150 wide, for the plant room " <>
+             "at our Sheffield site? Regards, Priya"
+       }},
+      {"plant-room-read", :read, "plant-room-received"},
+      {"changing-rooms-received", Quoting,
+       %ReceiveInquiry{
+         quote_id: @changing_rooms,
+         channel: :email,
+         customer_name: "Pennine Leisure Ltd",
+         raw_text:
+           "Please quote 8 FD30 single leaf doorsets, 926 x 2040, with vision panels and " <>
+             "lever handles, for the changing rooms at our Halifax site."
+       }},
+      {"changing-rooms-read", :read, "changing-rooms-received"},
+      {"changing-rooms-site", Quoting,
+       %ConfirmSiteDetails{
+         quote_id: @changing_rooms,
+         site_address: "Pennine Leisure Centre, Hall Lane, Halifax",
+         postcode: "HX1 2QF",
+         requested_from: ~D[2027-02-01],
+         requested_to: ~D[2027-02-19]
+       }},
+      {"changing-rooms-estimate", Quoting,
+       %RecordInstallationEstimate{
+         quote_id: @changing_rooms,
+         earliest_start: ~D[2027-02-01],
+         estimated_end: ~D[2027-02-03],
+         limited_by: :crew,
+         qualified_installers: 4
+       }},
+      {"changing-rooms-sent", Quoting, %SendQuote{quote_id: @changing_rooms}},
+      {"changing-rooms-accepted", Quoting,
+       %RecordCustomerAcceptance{quote_id: @changing_rooms, order_id: @changing_rooms_order}},
+      {"offices-received", Quoting,
+       %ReceiveInquiry{
+         quote_id: @offices,
+         channel: :email,
+         customer_name: "Aire Street Properties Ltd",
+         raw_text: "Hi, could you price 6 internal doorsets for our new offices, maybe double?"
+       }},
+      {"offices-read", :read, "offices-received"},
+      {"offices-asked", Quoting,
+       %RequestInformation{
+         quote_id: @offices,
+         questions: [
+           "What fire rating do the doors need: none, FD30 or FD60?",
+           "Are the doors single-leaf or double-leaf?",
+           "How wide is each doorset, in millimetres?"
+         ]
+       }},
+      {"offices-answered", Quoting,
+       %CorrectLine{
+         quote_id: @offices,
+         line_id: "line-1",
+         corrections: [
+           %KestrowSales.Domain.Values.Correction{attribute: "fire_rating", value: "none"},
+           %KestrowSales.Domain.Values.Correction{attribute: "leaves", value: "double"},
+           %KestrowSales.Domain.Values.Correction{attribute: "width_mm", value: "1600"}
+         ]
+       }},
+      {"offices-site", Quoting,
+       %ConfirmSiteDetails{
+         quote_id: @offices,
+         site_address: "14 Aire Street, Leeds",
+         postcode: "LS1 4PR",
+         requested_from: ~D[2027-03-01],
+         requested_to: ~D[2027-03-12]
+       }},
+      {"offices-estimate", Quoting,
+       %RecordInstallationEstimate{
+         quote_id: @offices,
+         earliest_start: ~D[2027-03-01],
+         estimated_end: ~D[2027-03-02],
+         limited_by: :crew,
+         qualified_installers: 4
+       }},
+      {"offices-sent", Quoting, %SendQuote{quote_id: @offices}},
+      {"offices-declined", Quoting,
+       %RecordCustomerDecline{quote_id: @offices, note: "Went with the landlord's own joiner"}}
     ]
+  end
+
+  defp step({key, :read, received}, receipts) do
+    [event | _] = Map.fetch!(receipts, received).events
+    {outcome, receipt} = event |> ReadInquiry.read() |> outcome(key)
+    {{key, InquiryRead, outcome}, Map.put(receipts, key, receipt)}
   end
 
   defp step({key, contract, build}, receipts) do

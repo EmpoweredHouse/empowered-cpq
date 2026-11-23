@@ -1,0 +1,319 @@
+defmodule KestrowSales.Quoting.Quote do
+  @moduledoc """
+  What a quote decides. The catalogue's rules (`KestrowSales.Catalog.Rules`) evaluate a line
+  whenever it is read or corrected, and the evaluation is recorded with the line, so a later
+  decision reads what the rules said then, not what a newer catalogue would say.
+
+  Two things the contract does not state, decided here:
+
+  - The reference is `KS-` and the first six characters of the quote's id, upper case: short
+    enough to say on the phone, and the same on every replay.
+  - A quote is valid for 14 days from the day it is sent, the window of the quote's validity
+    watch (`quote_validity`).
+  """
+
+  use KestrowSales.Contracts.Quoting, aggregate: :quote
+
+  alias KestrowSales.Catalog
+  alias KestrowSales.Catalog.Rules
+  alias KestrowSales.Domain.Values.{LineField, QuoteLine}
+
+  @validity_days 14
+
+  @impl true
+  def receive_inquiry(_command, %State{status: status}) when status != nil,
+    do: reject(:received_once)
+
+  def receive_inquiry(%ReceiveInquiry{} = command, _state) do
+    emit(%InquiryReceived{
+      quote_id: command.quote_id,
+      reference: reference(command.quote_id),
+      channel: command.channel,
+      customer_name: command.customer_name,
+      raw_text: command.raw_text
+    })
+  end
+
+  @impl true
+  def evaluate_lines(_command, %State{lines: [_checked | _]}), do: reject(:checked_once)
+
+  def evaluate_lines(%EvaluateLines{quote_id: id}, %State{read_lines: read}) do
+    emit(
+      for line <- read do
+        %LineEvaluated{
+          quote_id: id,
+          line_id: line.line_id,
+          fields: line.fields,
+          evaluation: Rules.evaluate(line.family, line.fields)
+        }
+      end
+    )
+  end
+
+  @impl true
+  def price_line(%PriceLine{} = command, state),
+    do: price(command, line(state, command.line_id), state)
+
+  @impl true
+  def refer_to_estimator(%ReferToEstimator{} = command, state),
+    do: to_estimator(command, line(state, command.line_id))
+
+  @impl true
+  def refer_to_engineer(%ReferToEngineer{} = command, state),
+    do: to_engineer(command, line(state, command.line_id))
+
+  @impl true
+  def correct_line(%CorrectLine{} = command, state),
+    do: correct(command, line(state, command.line_id))
+
+  @impl true
+  def request_information(%RequestInformation{} = command, state) do
+    if Enum.any?(state.lines, &(&1.progress == :with_estimator)) do
+      emit(%InformationRequested{quote_id: command.quote_id, questions: command.questions})
+    else
+      reject(:asked_while_a_line_waits)
+    end
+  end
+
+  @impl true
+  def approve_line(%ApproveLine{} = command, state),
+    do: approve(command, line(state, command.line_id))
+
+  @impl true
+  def reject_line(%RejectLine{} = command, state),
+    do: refuse(command, line(state, command.line_id))
+
+  @impl true
+  def confirm_site_details(%ConfirmSiteDetails{} = command, _state) do
+    if Date.compare(command.requested_to, command.requested_from) == :lt do
+      reject(:requested_in_order)
+    else
+      emit(%SiteDetailsConfirmed{
+        quote_id: command.quote_id,
+        site_address: command.site_address,
+        postcode: command.postcode,
+        requested_from: command.requested_from,
+        requested_to: command.requested_to
+      })
+    end
+  end
+
+  @impl true
+  def record_installation_estimate(_command, %State{site_confirmed: false}),
+    do: reject(:estimated_when_priced_for_a_site)
+
+  def record_installation_estimate(%RecordInstallationEstimate{} = command, _state) do
+    emit(%InstallationEstimated{
+      quote_id: command.quote_id,
+      earliest_start: command.earliest_start,
+      estimated_end: command.estimated_end,
+      limited_by: command.limited_by,
+      qualified_installers: command.qualified_installers
+    })
+  end
+
+  @impl true
+  def send_quote(%SendQuote{} = command, %State{site_confirmed: true, estimated: true}) do
+    sent_on = DateTime.to_date(command.__meta__.occurred_at)
+
+    emit(%SentToCustomer{
+      quote_id: command.quote_id,
+      valid_until: Date.add(sent_on, @validity_days)
+    })
+  end
+
+  def send_quote(_command, _state), do: reject(:sent_when_ready)
+
+  @impl true
+  def record_customer_acceptance(%RecordCustomerAcceptance{} = command, _state),
+    do: emit(%CustomerAccepted{quote_id: command.quote_id, order_id: command.order_id})
+
+  @impl true
+  def record_customer_decline(%RecordCustomerDecline{} = command, _state),
+    do: emit(%CustomerDeclined{quote_id: command.quote_id, note: command.note})
+
+  @impl true
+  def expire_quote(%ExpireQuote{quote_id: id}, _state), do: emit(%Lapsed{quote_id: id})
+
+  @impl true
+  def record_handover(%RecordHandover{order_id: order} = command, %State{order_id: order}),
+    do: emit(%OrderHandedOver{quote_id: command.quote_id, order_id: order})
+
+  def record_handover(_command, _state), do: reject(:handed_over_as_accepted)
+
+  @impl true
+  def evolve(%State{read_lines: []} = state, %InquiryRead{lines: lines}),
+    do: %{state | read_lines: lines}
+
+  def evolve(state, %LineEvaluated{} = event), do: checked(state, event)
+  def evolve(state, %LineCorrected{} = event), do: %{checked(state, event) | estimated: false}
+
+  def evolve(state, %LineReferredToEstimator{line_id: id}),
+    do: progressed(state, id, :with_estimator)
+
+  def evolve(state, %LineReferredToEngineer{line_id: id}),
+    do: progressed(state, id, :with_engineer)
+
+  def evolve(state, %LineApprovedByEngineer{line_id: id}), do: progressed(state, id, :approved)
+  def evolve(state, %LineRejectedByEngineer{line_id: id}), do: progressed(state, id, :checked)
+  def evolve(state, %LinePriced{line_id: id}), do: progressed(state, id, :priced)
+
+  def evolve(state, %SiteDetailsConfirmed{}),
+    do: %{state | site_confirmed: true, estimated: false}
+
+  def evolve(state, %InstallationEstimated{}), do: %{state | estimated: true}
+  def evolve(state, %CustomerAccepted{order_id: order}), do: %{state | order_id: order}
+  def evolve(state, _), do: state
+
+  defp price(_command, nil, _state), do: reject(:line_on_the_quote)
+
+  defp price(command, line, state) do
+    others = Enum.reject(state.lines, &(&1.line_id == line.line_id))
+
+    cond do
+      not priceable?(line) ->
+        reject(:priced_when_nothing_stops_it)
+
+      Enum.all?(others, &(&1.progress == :priced)) ->
+        emit([
+          %LinePriced{
+            quote_id: command.quote_id,
+            line_id: line.line_id,
+            line_price: line.evaluation.line_price
+          },
+          %AllLinesPriced{quote_id: command.quote_id, total: total(state.lines)}
+        ])
+
+      true ->
+        emit(%LinePriced{
+          quote_id: command.quote_id,
+          line_id: line.line_id,
+          line_price: line.evaluation.line_price
+        })
+    end
+  end
+
+  # Nothing stops a line that has a price, is not priced yet, and has no reason left but those
+  # an engineer approved.
+  defp priceable?(%QuoteLine{progress: :priced}), do: false
+  defp priceable?(%QuoteLine{evaluation: %{line_price: nil}}), do: false
+  defp priceable?(%QuoteLine{evaluation: %{reasons: []}}), do: true
+  defp priceable?(%QuoteLine{progress: :approved}), do: true
+  defp priceable?(_line), do: false
+
+  defp total(lines), do: lines |> Enum.map(& &1.evaluation.line_price) |> Enum.sum()
+
+  defp to_estimator(_command, nil), do: reject(:line_on_the_quote)
+
+  defp to_estimator(command, line) do
+    emit(%LineReferredToEstimator{
+      quote_id: command.quote_id,
+      line_id: line.line_id,
+      reasons: line.evaluation.reasons
+    })
+  end
+
+  defp to_engineer(_command, nil), do: reject(:line_on_the_quote)
+
+  defp to_engineer(command, line) do
+    emit(%LineReferredToEngineer{
+      quote_id: command.quote_id,
+      line_id: line.line_id,
+      reasons: line.evaluation.reasons
+    })
+  end
+
+  defp correct(_command, nil), do: reject(:line_on_the_quote)
+
+  defp correct(command, line) do
+    family = line.evaluation.family
+    known = Catalog.fields(family)
+
+    if Enum.all?(command.corrections, &(&1.attribute in known)) do
+      fields = Enum.reduce(command.corrections, line.fields, &corrected/2)
+
+      emit(%LineCorrected{
+        quote_id: command.quote_id,
+        line_id: line.line_id,
+        fields: fields,
+        evaluation: Rules.evaluate(family, fields)
+      })
+    else
+      reject(:corrects_known_fields)
+    end
+  end
+
+  # An estimator's value replaces what was read, and is certain.
+  defp corrected(correction, fields) do
+    field = %LineField{
+      attribute: correction.attribute,
+      value: correction.value,
+      confidence: 100,
+      given_by: :estimator
+    }
+
+    case Enum.find_index(fields, &(&1.attribute == correction.attribute)) do
+      nil -> List.insert_at(fields, -1, field)
+      index -> List.replace_at(fields, index, field)
+    end
+  end
+
+  defp approve(_command, nil), do: reject(:line_on_the_quote)
+
+  defp approve(command, %QuoteLine{progress: :with_engineer} = line),
+    do:
+      emit(%LineApprovedByEngineer{
+        quote_id: command.quote_id,
+        line_id: line.line_id,
+        note: command.note
+      })
+
+  defp approve(_command, _line), do: reject(:reviewed_when_referred)
+
+  defp refuse(_command, nil), do: reject(:line_on_the_quote)
+
+  defp refuse(command, %QuoteLine{progress: :with_engineer} = line),
+    do:
+      emit(%LineRejectedByEngineer{
+        quote_id: command.quote_id,
+        line_id: line.line_id,
+        note: command.note
+      })
+
+  defp refuse(_command, _line), do: reject(:reviewed_when_referred)
+
+  defp line(state, line_id), do: Enum.find(state.lines, &(&1.line_id == line_id))
+
+  defp checked(state, event) do
+    line = %QuoteLine{
+      line_id: event.line_id,
+      fields: event.fields,
+      evaluation: event.evaluation,
+      progress: :checked
+    }
+
+    %{state | lines: put_line(state.lines, line)}
+  end
+
+  defp progressed(state, line_id, progress) do
+    lines =
+      Enum.map(state.lines, fn
+        %QuoteLine{line_id: ^line_id} = line -> %{line | progress: progress}
+        line -> line
+      end)
+
+    %{state | lines: lines}
+  end
+
+  defp put_line(lines, line) do
+    case Enum.find_index(lines, &(&1.line_id == line.line_id)) do
+      nil -> List.insert_at(lines, -1, line)
+      index -> List.replace_at(lines, index, line)
+    end
+  end
+
+  defp reference(quote_id) do
+    short = quote_id |> String.replace("-", "") |> String.slice(0, 6) |> String.upcase()
+    "KS-" <> short
+  end
+end

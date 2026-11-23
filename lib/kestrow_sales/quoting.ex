@@ -1,0 +1,221 @@
+defmodule KestrowSales.Quoting do
+  @moduledoc """
+  Quoting for the pages: the door onto `KestrowSales.Contracts.Quoting` for a person signed in,
+  and the steps that also reach field service as that person.
+
+  Every command goes through `EhOsContract.call/3` with the person's actor, so the engine asks
+  whether they may before anything else. A page hands over the params as its form sent them.
+  Field service is reached with the person's session (`KestrowSales.FieldService`), and an
+  answer of `{:error, :unavailable}` is recorded as an outage of `field_service`
+  (`EhOsContract.Dependency.observe/3`).
+
+  - **The installation estimate** is asked for a priced quote whose site is confirmed, from what
+    its lines need, and recorded on the quote as estimated, unconfirmed.
+  - **An acceptance hands the quote over**: the acceptance is recorded first, with the order id
+    the order will have for good; then field service is asked to accept the order; only then is
+    the handover recorded. When field service does not take it, the quote stays accepted with
+    its handover pending, and `hand_over/3` tries again with the same order id.
+  """
+
+  alias EhOsContract.{Actor, Dependency}
+  alias KestrowSales.Catalog
+  alias KestrowSales.Contracts.Catalogue.DomainServices.Pricing
+  alias KestrowSales.Contracts.Quoting
+  alias KestrowSales.FieldService
+
+  @typedoc "A quote, as the read model `quotes` holds it."
+  @type quote_row :: struct()
+
+  @doc """
+  Receives an inquiry under `quote_id`, the id the page gave it, a UUID, which is also the
+  command's idempotency key: sending the same form twice receives it once. `params` hold the
+  channel, who sent it, and the text.
+  """
+  @spec receive_inquiry(Actor.t(), String.t(), map()) :: {:ok, String.t()} | {:error, term()}
+  def receive_inquiry(%Actor{} = actor, quote_id, params) do
+    with {:ok, _receipt} <-
+           EhOsContract.call({:command, "kestrow-sales.receive_inquiry"}, params,
+             actor: actor,
+             form: true,
+             data: %{quote_id: quote_id},
+             idempotency_key: "inquiry:#{quote_id}"
+           ),
+         do: {:ok, quote_id}
+  end
+
+  @doc "The quotes of `status`, or all of them, the newest first."
+  @spec pipeline(Actor.t(), atom() | nil) :: {:ok, [quote_row()]} | {:error, term()}
+  def pipeline(%Actor{} = actor, status \\ nil) do
+    params = if status, do: %{"status" => Atom.to_string(status)}, else: %{}
+    EhOsContract.call({:query, "kestrow-sales.pipeline"}, params, actor: actor)
+  end
+
+  @doc "The quote `quote_id`, or `{:error, :not_found}`."
+  @spec quote_detail(Actor.t(), String.t()) :: {:ok, quote_row()} | {:error, term()}
+  def quote_detail(%Actor{} = actor, quote_id) do
+    case EhOsContract.call({:query, "kestrow-sales.quote_detail"}, %{"quote_id" => quote_id},
+           actor: actor
+         ) do
+      {:ok, nil} -> {:error, :not_found}
+      answer -> answer
+    end
+  end
+
+  @doc """
+  Asks field service when the quote could be installed, and records its estimate on the quote.
+  Refused `{:error, :site_not_confirmed}` before the site is, and with field service's reason
+  when it does not answer.
+  """
+  @spec estimate_installation(Actor.t(), FieldService.session(), String.t()) ::
+          {:ok, FieldService.estimate()} | {:error, term()}
+  def estimate_installation(%Actor{} = actor, session, quote_id) do
+    with {:ok, quote} <- quote_detail(actor, quote_id),
+         {:ok, request} <- estimate_request(quote),
+         {:ok, estimate} <-
+           observed(fn ->
+             FieldService.current().estimate_installation_window(session, request)
+           end),
+         {:ok, _receipt} <-
+           command(actor, "record_installation_estimate", estimate_fields(quote_id, estimate)),
+         do: {:ok, estimate}
+  end
+
+  @doc """
+  Records the customer's acceptance, with a new order id, and hands the quote over. Answers the
+  order id once field service took the order, `{:error, {:handover_pending, reason}}` when it
+  did not, the acceptance recorded all the same.
+  """
+  @spec record_acceptance(Actor.t(), FieldService.session(), String.t()) ::
+          {:ok, String.t()} | {:error, term()}
+  def record_acceptance(%Actor{} = actor, session, quote_id) do
+    fields = %{"quote_id" => quote_id, "order_id" => Ecto.UUID.generate()}
+
+    with {:ok, _receipt} <-
+           command(actor, "record_customer_acceptance", fields, "accepted:#{quote_id}"),
+         do: hand_over(actor, session, quote_id)
+  end
+
+  @doc """
+  Hands an accepted quote to field service as its order, under the order id its acceptance
+  named, and records the handover. Safe to repeat: field service takes the same order once.
+  """
+  @spec hand_over(Actor.t(), FieldService.session(), String.t()) ::
+          {:ok, String.t()} | {:error, term()}
+  def hand_over(%Actor{} = actor, session, quote_id) do
+    with {:ok, quote} <- pending_handover(actor, quote_id),
+         :ok <- accepted_by_field_service(session, quote),
+         {:ok, _receipt} <-
+           command(actor, "record_handover", %{
+             "quote_id" => quote_id,
+             "order_id" => quote.order_id
+           }),
+         do: {:ok, quote.order_id}
+  end
+
+  @doc "The progress of a handed-over quote's order, as field service reports it now."
+  @spec order_status(Actor.t(), FieldService.session(), String.t()) ::
+          {:ok, FieldService.order_status()} | {:error, term()}
+  def order_status(%Actor{} = actor, session, quote_id) do
+    with {:ok, quote} <- quote_detail(actor, quote_id),
+         {:ok, order_id} <- handed_over(quote),
+         do: observed(fn -> FieldService.current().order_status(session, order_id) end)
+  end
+
+  @doc "What field service is asked to estimate for `quote`: what all its lines need together."
+  @spec estimate_request(quote_row()) ::
+          {:ok, FieldService.estimate_request()} | {:error, :site_not_confirmed}
+  def estimate_request(%{postcode: nil}), do: {:error, :site_not_confirmed}
+
+  def estimate_request(quote) do
+    evaluations = Enum.map(quote.lines, & &1.evaluation)
+
+    minutes =
+      Enum.sum(Enum.map(evaluations, &((&1.install_minutes_per_unit || 0) * (&1.quantity || 0))))
+
+    {:ok,
+     %{
+       required_qualifications:
+         evaluations |> Enum.flat_map(& &1.required_qualifications) |> Enum.uniq(),
+       install_hours: Pricing.crew_hours(minutes),
+       parts_lead_days:
+         evaluations |> Enum.map(&(&1.parts_lead_days || 0)) |> Enum.max(fn -> 0 end),
+       requested_from: quote.requested_from,
+       postcode: quote.postcode
+     }}
+  end
+
+  @doc "The order an accepted quote becomes in field service, with the catalogue's labels."
+  @spec order(quote_row()) :: FieldService.order()
+  def order(quote) do
+    %{
+      order_id: quote.order_id,
+      quote_reference: quote.reference,
+      customer_name: quote.customer_name,
+      site_address: quote.site_address,
+      postcode: quote.postcode,
+      requested_from: quote.requested_from,
+      requested_to: quote.requested_to,
+      lines: Enum.map(quote.lines, &order_line/1)
+    }
+  end
+
+  defp order_line(line) do
+    evaluation = line.evaluation
+
+    %{
+      line_id: line.line_id,
+      product_label: Catalog.family(evaluation.family).label,
+      configuration: Map.new(evaluation.configuration, &{&1.attribute, &1.value}),
+      quantity: evaluation.quantity,
+      components: Enum.map(evaluation.components, &component/1),
+      required_qualifications: evaluation.required_qualifications,
+      install_minutes_per_unit: evaluation.install_minutes_per_unit
+    }
+  end
+
+  defp component(need) do
+    %{
+      sku: need.sku,
+      label: Catalog.component(need.sku).label,
+      quantity: need.quantity,
+      lead_days: need.lead_days
+    }
+  end
+
+  defp estimate_fields(quote_id, estimate) do
+    %{
+      "quote_id" => quote_id,
+      "earliest_start" => Date.to_iso8601(estimate.earliest_start),
+      "estimated_end" => Date.to_iso8601(estimate.estimated_end),
+      "limited_by" => Atom.to_string(estimate.limited_by),
+      "qualified_installers" => estimate.qualified_installers
+    }
+  end
+
+  defp pending_handover(actor, quote_id) do
+    case quote_detail(actor, quote_id) do
+      {:ok, %{status: :accepted} = quote} -> {:ok, quote}
+      {:ok, _not_accepted} -> {:error, :not_accepted}
+      refused -> refused
+    end
+  end
+
+  defp accepted_by_field_service(session, quote) do
+    case observed(fn -> FieldService.current().accept_order(session, order(quote)) end) do
+      :ok -> :ok
+      {:error, reason} -> {:error, {:handover_pending, reason}}
+    end
+  end
+
+  defp handed_over(%{status: :handed_over, order_id: order_id}), do: {:ok, order_id}
+  defp handed_over(_quote), do: {:error, :not_handed_over}
+
+  defp observed(call), do: Dependency.observe(Quoting, :field_service, call)
+
+  defp command(actor, name, fields, idempotency_key \\ nil) do
+    EhOsContract.call({:command, "kestrow-sales.#{name}"}, fields,
+      actor: actor,
+      idempotency_key: idempotency_key
+    )
+  end
+end
