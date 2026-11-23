@@ -21,9 +21,13 @@ defmodule KestrowSales.Quoting do
 
   alias EhOsContract.{Actor, Dependency}
   alias KestrowSales.Catalog
+  alias KestrowSales.Catalog.Rules
+  alias KestrowSales.Clock
   alias KestrowSales.Contracts.Catalogue.DomainServices.Pricing
   alias KestrowSales.Contracts.Quoting
+  alias KestrowSales.Domain.Values.{Correction, Evaluation}
   alias KestrowSales.FieldService
+  alias KestrowSales.Quoting.{Quote, Weeks}
 
   @typedoc "A quote, as the read model `quotes` holds it."
   @type quote_row :: struct()
@@ -60,6 +64,36 @@ defmodule KestrowSales.Quoting do
          ) do
       {:ok, nil} -> {:error, :not_found}
       answer -> answer
+    end
+  end
+
+  @doc """
+  The weeks of the dashboard, from the week of `from` to this one, each Monday's week counted from
+  the quotes: `KestrowSales.Quoting.Weeks` says what each figure counts. Only what the log holds:
+  the weeks before the application ran are the dashboard's to show apart.
+  """
+  @spec weeks(Actor.t(), Date.t()) :: {:ok, [Weeks.week()]} | {:error, term()}
+  def weeks(%Actor{} = actor, from) do
+    with {:ok, quotes} <- pipeline(actor),
+         do: {:ok, Weeks.weeks(quotes, from, Clock.current().now())}
+  end
+
+  @doc """
+  What the catalogue's rules would make of the line `line_id` of `quote` once `corrections`
+  replace what was read, as `correct_line` would record it, without recording anything: for a
+  page that re-checks a line as an estimator types. `corrections` are a form's, each an
+  `attribute` and a `value`, a blank value clearing it. `{:error, :not_found}` for a line the
+  quote does not have, `{:error, :corrects_known_fields}` for corrections `correct_line` refuses.
+  """
+  @spec preview_line(quote_row(), String.t(), [map()]) ::
+          {:ok, Evaluation.t()} | {:error, :not_found | :corrects_known_fields}
+  def preview_line(quote, line_id, corrections) do
+    corrections = Enum.map(corrections, &correction/1)
+
+    with {:ok, line} <- line_of(quote, line_id),
+         :ok <- correctable(line.evaluation.family, corrections) do
+      fields = Quote.corrected_fields(line.fields, corrections)
+      {:ok, Rules.evaluate(line.evaluation.family, fields)}
     end
   end
 
@@ -198,6 +232,31 @@ defmodule KestrowSales.Quoting do
   # A quote priced under an older catalogue may name what this one no longer has: its id stands in.
   defp label(nil, id), do: id
   defp label(%{label: label}, _id), do: label
+
+  defp line_of(quote, line_id) do
+    case Enum.find(quote.lines, &(&1.line_id == line_id)) do
+      nil -> {:error, :not_found}
+      line -> {:ok, line}
+    end
+  end
+
+  defp correctable(family, corrections) do
+    if Quote.corrects_known_fields?(family, corrections),
+      do: :ok,
+      else: {:error, :corrects_known_fields}
+  end
+
+  defp correction(%Correction{} = correction), do: correction
+
+  defp correction(fields) do
+    %Correction{
+      attribute: to_string(fields["attribute"] || fields[:attribute]),
+      value: blank_as_nil(fields["value"] || fields[:value])
+    }
+  end
+
+  defp blank_as_nil(value) when value in [nil, ""], do: nil
+  defp blank_as_nil(value), do: to_string(value)
 
   defp estimate_fields(quote_id, estimate) do
     %{

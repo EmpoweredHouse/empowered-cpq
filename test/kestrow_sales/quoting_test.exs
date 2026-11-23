@@ -26,6 +26,15 @@ defmodule KestrowSales.QuotingTest do
 
   @received_at ~U[2026-11-24 08:40:00Z]
 
+  # What the customer of the vague inquiry answered.
+  @vague_answers [
+    %{"attribute" => "quantity", "value" => "10"},
+    %{"attribute" => "fire_rating", "value" => "FD30"},
+    %{"attribute" => "leaves", "value" => "single"},
+    %{"attribute" => "width_mm", "value" => "926"},
+    %{"attribute" => "glazing", "value" => "vision_panel"}
+  ]
+
   @engineer ["kestrow-sales.approve_line", "kestrow-sales.pipeline", "kestrow-sales.quote_detail"]
 
   setup do
@@ -111,18 +120,10 @@ defmodule KestrowSales.QuotingTest do
     } do
       quote_id = received(actor, build(:vague_inquiry))
 
-      corrections = [
-        %{"attribute" => "quantity", "value" => "10"},
-        %{"attribute" => "fire_rating", "value" => "FD30"},
-        %{"attribute" => "leaves", "value" => "single"},
-        %{"attribute" => "width_mm", "value" => "926"},
-        %{"attribute" => "glazing", "value" => "vision_panel"}
-      ]
-
       command(actor, "correct_line", %{
         "quote_id" => quote_id,
         "line_id" => "line-1",
-        "corrections" => corrections
+        "corrections" => @vague_answers
       })
 
       {:ok, %{lines: [line]} = quote} = Quoting.quote_detail(actor, quote_id)
@@ -135,6 +136,46 @@ defmodule KestrowSales.QuotingTest do
       assert setting(line, "glazing") == {"vision_panel_fire_rated", :rule}
       assert setting(line, "fire_rating") == {"FD30", :estimator}
     end
+  end
+
+  describe "a preview of a correction" do
+    test "says what the rules would make of the line, and records nothing", %{actor: actor} do
+      quote_id = received(actor, build(:vague_inquiry))
+      {:ok, quote} = Quoting.quote_detail(actor, quote_id)
+
+      assert {:ok, evaluation} = Quoting.preview_line(quote, "line-1", @vague_answers)
+      assert {evaluation.reasons, evaluation.line_price != nil} == {[], true}
+      assert Quoting.quote_detail(actor, quote_id) == {:ok, quote}
+    end
+
+    test "with a blank value clears the field, as a correction would", %{actor: actor} do
+      {:ok, quote} = Quoting.quote_detail(actor, received(actor, build(:leeds_inquiry)))
+
+      assert {:ok, evaluation} =
+               Quoting.preview_line(quote, "line-1", [%{"attribute" => "width_mm", "value" => ""}])
+
+      assert Enum.map(evaluation.reasons, &{&1.kind, &1.attribute}) == [{:missing, "width_mm"}]
+    end
+
+    test "of a line the quote does not have, or of a field the product does not have, is refused",
+         %{actor: actor} do
+      {:ok, quote} = Quoting.quote_detail(actor, received(actor, build(:leeds_inquiry)))
+
+      assert {Quoting.preview_line(quote, "line-9", @vague_answers),
+              Quoting.preview_line(quote, "line-1", [%{"attribute" => "colour", "value" => "red"}])} ==
+               {{:error, :not_found}, {:error, :corrects_known_fields}}
+    end
+  end
+
+  test "the dashboard's weeks count this week's quotes", %{actor: actor} do
+    received(actor, build(:leeds_inquiry))
+    received(actor, build(:vague_inquiry))
+    stub(KestrowSales.ClockMock, :now, fn -> DateTime.add(@received_at, 1, :hour) end)
+
+    assert {:ok, [week]} = Quoting.weeks(actor, DateTime.to_date(@received_at))
+
+    assert {week.week, week.received, week.without_a_person, week.through_estimator} ==
+             {Date.beginning_of_week(DateTime.to_date(@received_at)), 2, 1, 1}
   end
 
   describe "the installation estimate" do

@@ -19,7 +19,7 @@ defmodule KestrowSales.Quoting.Quote do
 
   alias KestrowSales.Catalog
   alias KestrowSales.Catalog.Rules
-  alias KestrowSales.Domain.Values.{LineField, QuoteLine}
+  alias KestrowSales.Domain.Values.{Correction, LineField, QuoteLine}
 
   # The days after the day it is sent, which is the first of its 14.
   @valid_days_after 13
@@ -241,10 +241,9 @@ defmodule KestrowSales.Quoting.Quote do
 
   defp correct(command, line) do
     family = line.evaluation.family
-    known = Catalog.fields(family)
 
-    if command.corrections != [] and Enum.all?(command.corrections, &(&1.attribute in known)) do
-      fields = Enum.reduce(command.corrections, line.fields, &corrected/2)
+    if corrects_known_fields?(family, command.corrections) do
+      fields = corrected_fields(line.fields, command.corrections)
 
       emit(%LineCorrected{
         quote_id: command.quote_id,
@@ -256,6 +255,23 @@ defmodule KestrowSales.Quoting.Quote do
       reject(:corrects_known_fields)
     end
   end
+
+  @doc """
+  Whether `corrections` name a field or more, each the quantity or an attribute of the product
+  family `family`: what `correct_line` takes, and a preview of it checks.
+  """
+  @spec corrects_known_fields?(String.t(), [Correction.t()]) :: boolean()
+  def corrects_known_fields?(family, corrections) do
+    known = Catalog.fields(family)
+    corrections != [] and Enum.all?(corrections, &(&1.attribute in known))
+  end
+
+  @doc """
+  A line's `fields` once an estimator's `corrections` replace what was read, each certain: what
+  `correct_line` evaluates, and a preview of it (`KestrowSales.Quoting.preview_line/3`).
+  """
+  @spec corrected_fields([LineField.t()], [Correction.t()]) :: [LineField.t()]
+  def corrected_fields(fields, corrections), do: Enum.reduce(corrections, fields, &corrected/2)
 
   # An estimator's value replaces what was read, and is certain.
   defp corrected(correction, fields) do
