@@ -30,6 +30,7 @@
   "kestrow-sales.quoting.inquiry_read" => %{
     1 => [
       contact_name: [type: :string, optional: true],
+      contact_role: [type: :string, optional: true],
       lines: [
         type:
           {:list,

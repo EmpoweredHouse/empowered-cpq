@@ -124,6 +124,75 @@ defmodule KestrowSales.InquiryReaderTest do
              {"single", ~D[2027-02-01], ~D[2027-02-12]}
   end
 
+  test "an inquiry that says glass and no glass is read as some with glass, for a person" do
+    read =
+      for text <- [
+            "10 FD30 doors, some glazed, some non-glazed",
+            "8 FD30 doors: 4 with vision panels, 4 without vision panels"
+          ] do
+        {:ok, reading} = read(text, @received_on)
+        Tuple.delete_at(values(reading)["glazing"], 2)
+      end
+
+    assert read == [{"vision_panel", 40}, {"vision_panel", 40}]
+  end
+
+  test "ordinary words are no site, window or count" do
+    read =
+      for text <- [
+            "Hi Tom, Need FD30 doorsets",
+            "Floors 1 and 2 may need vision panels",
+            "Levels 2-3 may need FD60 doors",
+            "826 x 2040 no fire rating needed, quantity 12",
+            "Unit 2 no fire doors there now, need 6 FD30 doors"
+          ] do
+        {:ok, reading} = read(text, @received_on)
+        {reading.site_hint, reading.requested_from, elem(values(reading)["quantity"], 0)}
+      end
+
+    assert read == [
+             {nil, nil, nil},
+             {nil, nil, nil},
+             {nil, nil, nil},
+             {nil, nil, nil},
+             {nil, nil, "6"}
+           ]
+  end
+
+  test "a site is read on its own line, with every part before its postcode" do
+    sites =
+      for text <- [
+            "Hello\nKirkgate Student Residence, Leeds LS2, 12 FD60 doors",
+            "9 FD60 doors for Kelham Island Lofts, Alma Street, Sheffield S3?"
+          ] do
+        {:ok, reading} = read(text, @received_on)
+        reading.site_hint
+      end
+
+    assert sites == [
+             "Kirkgate Student Residence, Leeds LS2",
+             "Kelham Island Lofts, Alma Street, Sheffield S3"
+           ]
+  end
+
+  test "the contact is read from a sign-off with no comma, and the role under the name" do
+    contacts =
+      for text <- [
+            "12 FD30 doors in Feb if poss. Cheers Dean",
+            "12 FD30 doors.\nThanks Joanne Pryce",
+            "12 FD30 doors.\n\nThanks,\nJoanne Pryce\nPackage Manager, Calder Vale Construction Ltd"
+          ] do
+        {:ok, reading} = read(text, @received_on)
+        {reading.contact_name, reading.contact_role}
+      end
+
+    assert contacts == [
+             {"Dean", nil},
+             {"Joanne Pryce", nil},
+             {"Joanne Pryce", "Package Manager"}
+           ]
+  end
+
   test "the window asked for, and who wrote the inquiry, are read where it says them" do
     {:ok, reading} =
       read(
@@ -191,7 +260,8 @@ defmodule KestrowSales.InquiryReaderTest do
        needed_by: nil,
        requested_from: nil,
        requested_to: nil,
-       contact_name: nil
+       contact_name: nil,
+       contact_role: nil
      }} = read("Please call me back.", @received_on)
 
     assert line.family == "doorset"

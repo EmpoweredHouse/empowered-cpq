@@ -17,6 +17,7 @@ defmodule KestrowSales.Quoting.Quotes do
 
   import Ecto.Query, only: [from: 2]
 
+  alias EhOsContract.Actor
   alias KestrowSales.Domain.Values.QuoteLine
 
   @no_estimate [
@@ -55,7 +56,10 @@ defmodule KestrowSales.Quoting.Quotes do
           needed_by: event.needed_by,
           requested_from_hint: event.requested_from_hint,
           requested_to_hint: event.requested_to_hint,
-          contact_name: event.contact_name
+          contact_name: event.contact_name,
+          contact_role: event.contact_role,
+          read_at: event.__meta__.occurred_at,
+          read_by: reader(event.__meta__.actor)
         ]
 
       _read_before ->
@@ -94,11 +98,11 @@ defmodule KestrowSales.Quoting.Quotes do
 
   @impl true
   def line_approved_by_engineer(%LineApprovedByEngineer{} = event),
-    do: progressed(event, :approved, [])
+    do: decided(event, :approved, :approved)
 
   @impl true
   def line_rejected_by_engineer(%LineRejectedByEngineer{} = event),
-    do: progressed(event, :checked, [])
+    do: decided(event, :rejected, :checked)
 
   @impl true
   def line_priced(%LinePriced{} = event), do: progressed(event, :priced, [])
@@ -121,6 +125,7 @@ defmodule KestrowSales.Quoting.Quotes do
       event.quote_id,
       [
         site_address: event.site_address,
+        site_confirmed_at: event.__meta__.occurred_at,
         postcode: event.postcode,
         requested_from: event.requested_from,
         requested_to: event.requested_to
@@ -134,7 +139,8 @@ defmodule KestrowSales.Quoting.Quotes do
       earliest_start: event.earliest_start,
       estimated_end: event.estimated_end,
       limited_by: event.limited_by,
-      qualified_installers: event.qualified_installers
+      qualified_installers: event.qualified_installers,
+      estimated_at: event.__meta__.occurred_at
     )
   end
 
@@ -158,8 +164,13 @@ defmodule KestrowSales.Quoting.Quotes do
   end
 
   @impl true
-  def customer_declined(%CustomerDeclined{} = event),
-    do: set(event.quote_id, status: :declined, answered_at: event.__meta__.occurred_at)
+  def customer_declined(%CustomerDeclined{} = event) do
+    set(event.quote_id,
+      status: :declined,
+      answered_at: event.__meta__.occurred_at,
+      decline_note: event.note
+    )
+  end
 
   @impl true
   def lapsed(%Lapsed{} = event), do: set(event.quote_id, status: :expired)
@@ -169,7 +180,8 @@ defmodule KestrowSales.Quoting.Quotes do
     set(event.quote_id,
       status: :handed_over,
       handover: :handed_over,
-      order_reference: event.order_reference
+      order_reference: event.order_reference,
+      handed_over_at: event.__meta__.occurred_at
     )
   end
 
@@ -208,17 +220,44 @@ defmodule KestrowSales.Quoting.Quotes do
   defp senior(:engineer, _route), do: :engineer
   defp senior(_route, route), do: route
 
-  defp progressed(event, progress, changes) do
+  defp progressed(event, progress, changes),
+    do: changed_line(event, changes, &%{&1 | progress: progress})
+
+  # An engineer's decision, kept on the line with who made it and when, for a page to show again.
+  defp decided(event, decision, progress) do
+    changed_line(event, [], fn line ->
+      %{
+        line
+        | progress: progress,
+          decision: decision,
+          decision_note: event.note,
+          decided_by: person(event.__meta__.actor),
+          decided_at: event.__meta__.occurred_at
+      }
+    end)
+  end
+
+  defp changed_line(event, changes, change) do
     change(event.quote_id, fn row ->
       lines =
         Enum.map(row.lines, fn
-          %QuoteLine{line_id: id} = line when id == event.line_id -> %{line | progress: progress}
+          %QuoteLine{line_id: id} = line when id == event.line_id -> change.(line)
           line -> line
         end)
 
       [{:lines, lines} | changes]
     end)
   end
+
+  # Who recorded a reading: the reading assistant, or a person, an estimator, by hand.
+  defp reader(%Actor{kind: :system, name: :reading_assistant}), do: :reading_assistant
+  defp reader("system:reading_assistant"), do: :reading_assistant
+  defp reader(_person), do: :estimator
+
+  # A person's id, as their credential's subject; nobody for the application's own actors.
+  defp person(%Actor{kind: :credential, subject: subject}), do: subject
+  defp person("actor:" <> subject), do: subject
+  defp person(_not_a_person), do: nil
 
   # A line checked again keeps the reasons it was referred with before.
   defp put_line(lines, line) do
@@ -227,7 +266,16 @@ defmodule KestrowSales.Quoting.Quotes do
         List.insert_at(lines, -1, line)
 
       index ->
-        List.update_at(lines, index, &%{line | referred_with: &1.referred_with})
+        List.update_at(lines, index, fn before ->
+          %{
+            line
+            | referred_with: before.referred_with,
+              decision: before.decision,
+              decision_note: before.decision_note,
+              decided_by: before.decided_by,
+              decided_at: before.decided_at
+          }
+        end)
     end
   end
 

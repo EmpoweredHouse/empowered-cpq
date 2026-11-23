@@ -166,6 +166,7 @@ defmodule KestrowSales.Factories do
       kit_status: "to_pick",
       kit_ready_by: ~D[2027-01-14],
       crew_assigned: false,
+      crew: [],
       reached: %{"received_at" => "2026-11-24T10:00:00Z"}
     }
   end

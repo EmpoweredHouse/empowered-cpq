@@ -136,9 +136,13 @@ defmodule KestrowSales.DemoLoad do
   defp order_status(config, order_id),
     do: get(config, :field, :field, "kestrow-field-service.order_status", order_id: order_id)
 
-  defp number({:ok, %{"row" => %{"order_reference" => number}}}), do: {:ok, number}
-  defp number({:ok, _no_number}), do: {:error, :no_order_number}
+  # Field service's answer read as `hand_over/3` reads it, so a number a quote cannot record is
+  # none.
+  defp number({:ok, body}), do: body |> Wire.order_status() |> recordable()
   defp number(refused), do: refused
+
+  defp recordable({:ok, %{order_reference: number}}) when is_binary(number), do: {:ok, number}
+  defp recordable(_no_number), do: {:error, :no_order_number}
 
   # Field service takes the same order under its id once, and answers a second send as taken; so
   # no idempotency key, under which it would answer an order changed since as taken too.

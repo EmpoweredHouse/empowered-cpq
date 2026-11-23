@@ -218,6 +218,14 @@ defmodule KestrowSales.Domain do
         {:enum, [not_due: "Not due", pending: "Pending", handed_over: "Handed over"]},
         label: "Handover"
 
+  value :reader,
+        {:enum, [reading_assistant: "The reading assistant", estimator: "An estimator, by hand"]},
+        label: "Who read an inquiry"
+
+  value :decision,
+        {:enum, [approved: "Approved", rejected: "Rejected"]},
+        label: "An engineer's decision on a non-standard line"
+
   value :route,
         {:enum,
          [
@@ -295,5 +303,10 @@ defmodule KestrowSales.Domain do
     field :referred_with, {:list, :reason},
       optional: true,
       label: "The reasons the line was referred to a person with, each once"
+
+    field :decision, :decision, optional: true, label: "What an engineer decided of the line"
+    field :decision_note, :string, optional: true
+    field :decided_by, :string, optional: true, label: "The engineer, by their id"
+    field :decided_at, :timestamp, optional: true
   end
 end

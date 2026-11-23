@@ -341,6 +341,10 @@ defmodule KestrowSales.Contracts.Quoting do
       field :contact_name, :string,
         optional: true,
         label: "Who wrote the inquiry, as they signed it"
+
+      field :contact_role, :string,
+        optional: true,
+        label: "The role the writer signed with, under their name"
     end
 
     event :line_evaluated, "Line checked against the catalogue" do
@@ -508,6 +512,9 @@ defmodule KestrowSales.Contracts.Quoting do
     field :requested_from_hint, :date, optional: true
     field :requested_to_hint, :date, optional: true
     field :contact_name, :string, optional: true
+    field :contact_role, :string, optional: true
+    field :read_at, :timestamp, optional: true
+    field :read_by, :reader, optional: true
     field :lines, {:list, :quote_line}
     field :route, :route, optional: true
     field :questions_asked, {:list, :string}
@@ -523,6 +530,7 @@ defmodule KestrowSales.Contracts.Quoting do
       label: "When the customer accepted or declined"
 
     field :site_address, :string, optional: true
+    field :site_confirmed_at, :timestamp, optional: true
     field :postcode, :string, optional: true
     field :requested_from, :date, optional: true
     field :requested_to, :date, optional: true
@@ -530,10 +538,13 @@ defmodule KestrowSales.Contracts.Quoting do
     field :estimated_end, :date, optional: true
     field :limited_by, :limited_by, optional: true
     field :qualified_installers, :integer, optional: true
+    field :estimated_at, :timestamp, optional: true
     field :sent_at, :timestamp, optional: true
     field :valid_until, :date, optional: true
     field :order_id, :id, optional: true
     field :order_reference, :code, optional: true
+    field :handed_over_at, :timestamp, optional: true
+    field :decline_note, :string, optional: true
     field :handover, :handover
   end
 

@@ -19,7 +19,7 @@ defmodule KestrowSales.Quoting do
     same order id.
   """
 
-  alias EhOsContract.{Actor, Dependency, Form}
+  alias EhOsContract.{Actor, Dependency, Form, Receipt}
   alias KestrowSales.Catalog
   alias KestrowSales.Catalog.Rules
   alias KestrowSales.Clock
@@ -50,6 +50,21 @@ defmodule KestrowSales.Quoting do
              idempotency_key: "inquiry:#{quote_id}"
            ),
          do: {:ok, quote_id}
+  end
+
+  @doc """
+  Records the reading of quote `quote_id`'s inquiry by hand, as the estimator `actor`, for an
+  inquiry the reader did not read: `params` are the form's, its `lines`, each with its `line_id`,
+  `family` and `fields` rows (`attribute`, `value`, `confidence`, `given_by`), read as
+  `EhOsContract.Form` reads them. The quote checks the lines as it checks a reading.
+  """
+  @spec record_reading(Actor.t(), String.t(), map()) :: {:ok, Receipt.t()} | {:error, term()}
+  def record_reading(%Actor{} = actor, quote_id, params) do
+    EhOsContract.call({:record, "kestrow-sales.inquiry_read"}, params,
+      actor: actor,
+      form: true,
+      data: %{quote_id: quote_id}
+    )
   end
 
   @doc "The quotes of `status`, or all of them, the newest first."
@@ -298,9 +313,14 @@ defmodule KestrowSales.Quoting do
     end
   end
 
+  # By the Monday of each week, since every week from the week of `from` is built.
   defp within_reach(from, now) do
-    earliest = now |> DateTime.to_date() |> Date.add(-7 * @most_weeks)
-    if Date.compare(from, earliest) == :lt, do: {:error, :too_far_back}, else: :ok
+    this_week = now |> DateTime.to_date() |> Date.beginning_of_week(:monday)
+    earliest = Date.add(this_week, -7 * @most_weeks)
+
+    if Date.compare(Date.beginning_of_week(from, :monday), earliest) == :lt,
+      do: {:error, :too_far_back},
+      else: :ok
   end
 
   # The lifecycle `correct_line` runs in: a quote is corrected while in review or priced.
