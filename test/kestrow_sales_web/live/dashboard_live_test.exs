@@ -32,7 +32,11 @@ defmodule KestrowSalesWeb.DashboardLiveTest do
     seeded()
     {:ok, view, _html} = conn |> signed_in("ruth", :estimator) |> live(~p"/dashboard")
 
-    refute has_element?(view, "#funnel h2", "Where the 304 inquiries went")
+    # The design's figures, once the week the seed records is added to its history.
+    assert has_element?(view, "#funnel h2", "Where the 313 inquiries went")
+    assert view |> element("#hero") |> render() =~ "298 of 305 kept"
+    assert view |> element("#hero") |> render() =~ "7 broken · 5 suspended · 3 due"
+    assert view |> element("#reasons") |> render() =~ "On 138 lines"
     assert has_element?(view, "#chart-weeks", "23 Nov")
   end
 

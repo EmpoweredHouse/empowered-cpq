@@ -298,7 +298,7 @@ defmodule KestrowSalesWeb.InquiryLive do
                         class="k-empty-val k-fade"
                         style={delayed("justify-self: start", @live?, i * 300)}
                       >
-                        Not in the message
+                        {f.absent}
                       </span>
                       <span></span>
                     <% true -> %>

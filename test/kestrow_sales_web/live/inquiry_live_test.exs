@@ -57,6 +57,13 @@ defmodule KestrowSalesWeb.InquiryLiveTest do
     assert has_element?(view, "#fields", "Double leaf")
     assert has_element?(view, "#rules", "Seals and a certified closer on every fire-rated leaf")
     assert has_element?(view, "#rules", "DS-SEAL-INT, DS-CLOSER-CERT")
+
+    assert has_element?(
+             view,
+             "#rules",
+             "FD60 double leaf: 85 minutes more to set out and fire-stop"
+           )
+
     assert view |> render() =~ "Priced without a person"
     assert has_element?(view, "#next", "Open quote")
   end
@@ -79,6 +86,7 @@ defmodule KestrowSalesWeb.InquiryLiveTest do
 
     assert view |> render() =~ "Goes to an estimator"
     assert has_element?(view, "#fields", "Not in the message")
+    assert has_element?(view, "#field-static-0-window", "Not read")
     assert has_element?(view, "#next", "Open the estimator task")
   end
 

@@ -50,7 +50,14 @@ defmodule KestrowSalesWeb.InquiryView do
       for {attribute, label} <- @labels do
         case Enum.find(read, &(&1.attribute == attribute and &1.value != nil)) do
           nil ->
-            %{key: attribute, label: label, value: nil, conf: nil, mono?: false}
+            %{
+              key: attribute,
+              label: label,
+              value: nil,
+              conf: nil,
+              mono?: false,
+              absent: "Not in the message"
+            }
 
           field ->
             %{
@@ -58,20 +65,35 @@ defmodule KestrowSalesWeb.InquiryView do
               label: label,
               value: value(attribute, field.value),
               conf: field.confidence,
-              mono?: attribute in @mono
+              mono?: attribute in @mono,
+              absent: nil
             }
         end
       end
 
     attributes ++
       [
-        %{key: "site", label: "Site", value: quote.site_hint, conf: nil, mono?: false},
-        %{key: "window", label: "Wanted", value: wanted(quote), conf: nil, mono?: true}
+        %{
+          key: "site",
+          label: "Site",
+          value: quote.site_hint,
+          conf: nil,
+          mono?: false,
+          absent: "Not read"
+        },
+        %{
+          key: "window",
+          label: "Wanted",
+          value: wanted(quote),
+          conf: nil,
+          mono?: true,
+          absent: "Not read"
+        }
       ]
   end
 
   defp waiting({key, label}),
-    do: %{key: key, label: label, value: :waiting, conf: nil, mono?: false}
+    do: %{key: key, label: label, value: :waiting, conf: nil, mono?: false, absent: nil}
 
   defp value(attribute, value) when attribute in ~w(width_mm height_mm), do: "#{value} mm"
   defp value("leaves", "double"), do: "Double leaf"
@@ -207,6 +229,19 @@ defmodule KestrowSalesWeb.InquiryView do
       true ->
         rule("Range", rule.id, "#{what} #{value} mm: not made#{family}", @cross, @bad)
     end
+  end
+
+  defp applied(%{type: :labour, minutes: minutes} = rule, line, _reasons)
+       when is_integer(minutes) do
+    what = rule |> for_what(line) |> String.replace_prefix(" for ", "")
+
+    rule(
+      "Labour",
+      rule.id,
+      "#{what}: #{minutes} minutes more to set out and fire-stop",
+      @plus,
+      @ok
+    )
   end
 
   defp applied(%{type: :qualification, qualification: qualification} = rule, _line, _reasons)

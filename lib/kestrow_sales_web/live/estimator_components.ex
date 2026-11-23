@@ -678,6 +678,9 @@ defmodule KestrowSalesWeb.EstimatorComponents do
     |> Enum.map(fn {text, i} -> %{attribute: "asked-#{i}", text: text, on: true} end)
   end
 
+  defp greeting(nil), do: "Hello,"
+  defp greeting(name), do: "Hi #{first_name(name)},"
+
   defp first_name(nil), do: "the customer"
   defp first_name(name), do: name |> String.split(" ") |> List.first()
 
@@ -689,7 +692,7 @@ defmodule KestrowSalesWeb.EstimatorComponents do
       |> Enum.with_index(1)
       |> Enum.map_join("\n", fn {text, i} -> "#{i}. #{text}" end)
 
-    "Hi #{first_name(quote.contact_name)}, to price the doors we need to know:\n#{lines}\n" <>
+    "#{greeting(quote.contact_name)} to price the doors we need to know:\n#{lines}\n" <>
       "Thanks, #{first_name(person.name)}, Kestrow & Sons"
   end
 end

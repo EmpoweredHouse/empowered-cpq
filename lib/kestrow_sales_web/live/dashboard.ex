@@ -36,26 +36,26 @@ defmodule KestrowSalesWeb.Dashboard do
       |> Stream.iterate(&Date.add(&1, 7))
       |> Enum.take(12)
       |> Enum.with_index()
-      |> Enum.map(fn {monday, i} -> week(monday, i, history, log, live) end)
+      |> Enum.map(fn {monday, i} -> week(monday, i, history, log, live, now) end)
 
     totals(weeks, log_weeks, live, begins)
     |> Map.merge(%{weeks: weeks, now: now})
     |> charts()
   end
 
-  defp week(monday, i, history, log, live) do
+  defp week(monday, i, history, log, live, now) do
     case Map.fetch(history, monday) do
       {:ok, week} ->
         %{week | index: i, dots: Enum.map(week.dots, &Map.put(&1, :x, 32 + i * 50 + 25 + &1.dx))}
 
       :error ->
-        log_week(monday, i, Map.get(log, monday), live)
+        log_week(monday, i, Map.get(log, monday), live, now)
     end
   end
 
-  defp log_week(monday, i, figures, live) do
-    figures = figures || %{received: 0, without_a_person: 0, answered_late: 0}
-    dots = dots(monday, i, live)
+  defp log_week(monday, i, figures, live, now) do
+    figures = figures || %{received: 0, without_a_person: 0, answered_late: 0, answer_due: 0}
+    dots = dots(monday, i, live, now)
     kept = dots |> Enum.filter(&(&1.kind == :kept)) |> Enum.map(& &1.h) |> Enum.sort()
 
     %{
@@ -66,19 +66,20 @@ defmodule KestrowSalesWeb.Dashboard do
       auto: figures.without_a_person,
       broken: figures.answered_late,
       suspended: 0,
+      due: figures.answer_due,
       median: if(kept == [], do: nil, else: Enum.at(kept, div(length(kept), 2))),
       dots: dots
     }
   end
 
-  # One dot for each quote of the week a person handled: the hours to its price or question.
-  defp dots(monday, i, quotes) do
+  # One dot for each quote of the week a person handled: the hours to its price or question, or,
+  # unanswered past its four hours, broken at the top. One still within its hours has no dot yet.
+  defp dots(monday, i, quotes, now) do
     for quote <- quotes,
         quote.route in [:estimator, :engineer],
         Date.beginning_of_week(DateTime.to_date(quote.received_at), :monday) == monday,
-        answered = first([quote.priced_at, quote.information_requested_at]),
-        answered != nil do
-      seconds = DateTime.diff(answered, quote.received_at)
+        seconds = seconds(quote, now),
+        seconds != nil do
       dx = (:erlang.phash2(quote.quote_id, 1000) / 1000 - 0.5) * 26
 
       %{
@@ -89,6 +90,16 @@ defmodule KestrowSalesWeb.Dashboard do
       }
     end
   end
+
+  defp seconds(quote, now) do
+    case first([quote.priced_at, quote.information_requested_at]) do
+      nil -> unanswered(DateTime.diff(now, quote.received_at))
+      answered -> DateTime.diff(answered, quote.received_at)
+    end
+  end
+
+  defp unanswered(seconds) when seconds > @four_hours, do: seconds
+  defp unanswered(_within), do: nil
 
   defp first(times) do
     case Enum.reject(times, &is_nil/1) do
@@ -106,6 +117,7 @@ defmodule KestrowSalesWeb.Dashboard do
     auto = weeks |> Enum.map(& &1.auto) |> Enum.sum()
     broken = weeks |> Enum.map(& &1.broken) |> Enum.sum()
     suspended = weeks |> Enum.map(& &1.suspended) |> Enum.sum()
+    due = weeks |> Enum.map(&Map.get(&1, :due, 0)) |> Enum.sum()
     accepted = history.accepted + sum.(:accepted)
     declined = history.declined + sum.(:declined)
     lapsed = history.lapsed + sum.(:lapsed)
@@ -127,7 +139,8 @@ defmodule KestrowSalesWeb.Dashboard do
       auto: auto,
       broken: broken,
       suspended: suspended,
-      kept: received - broken - suspended,
+      due: due,
+      kept: received - broken - suspended - due,
       to_estimator: history.to_estimator + sum.(:through_estimator),
       to_engineer: history.to_engineer + sum.(:through_engineer),
       accepted: accepted,
@@ -153,7 +166,7 @@ defmodule KestrowSalesWeb.Dashboard do
 
     Map.merge(d, %{
       weeks: weeks,
-      hero: percent(d.kept, d.received - d.suspended),
+      hero: percent(d.kept, d.received - d.suspended - d.due),
       tiles: [
         Map.merge(
           %{

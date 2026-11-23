@@ -235,11 +235,7 @@ defmodule KestrowSalesWeb.QuoteView do
     minutes = div(DateTime.diff(quote.priced_at, quote.received_at), 60)
     at = Format.when_(quote.priced_at, now)
 
-    cond do
-      minutes > @four_hours -> "#{at}, #{div(minutes - @four_hours, 60)} h late"
-      quote.route == :auto -> "#{at}, in #{max(minutes, 1)} min"
-      true -> at
-    end
+    if minutes > @four_hours, do: "#{at}, #{div(minutes - @four_hours, 60)} h late", else: at
   end
 
   @doc """
@@ -346,7 +342,7 @@ defmodule KestrowSalesWeb.QuoteView do
     do: %{due: due, text: text, text_cls: text_cls, pct: pct, meter: meter}
 
   @doc """
-  The fourteen-day promise as a pill: due on `valid_until`, the days left, kept by an answer.
+  The fourteen-day promise as a pill: due when the quote lapses, the days left, kept by an answer.
   """
   @spec fourteen_day_pill(struct(), DateTime.t()) :: map() | nil
   def fourteen_day_pill(%{sent_at: nil}, _now), do: nil
@@ -354,13 +350,15 @@ defmodule KestrowSalesWeb.QuoteView do
   def fourteen_day_pill(quote, now) do
     today = DateTime.to_date(now)
     used = Date.diff(today, DateTime.to_date(quote.sent_at))
-    due = Format.day(quote.valid_until)
+    # Due when the quote lapses: 14 days to the hour after it was sent.
+    lapses = quote.sent_at |> DateTime.add(14, :day) |> DateTime.to_date()
+    due = Format.day(lapses)
 
     if quote.answered_at do
       day = Date.diff(DateTime.to_date(quote.answered_at), DateTime.to_date(quote.sent_at)) + 1
       pill(due, "kept, answered day #{day}", "k-mono k-accent", 100, "is-ok")
     else
-      left = Date.diff(quote.valid_until, today)
+      left = Date.diff(lapses, today)
       text = if left == 1, do: "1 day left", else: "#{max(left, 0)} days left"
       ink = used >= 11
 

@@ -7,7 +7,9 @@ defmodule KestrowSalesWeb.Pipeline do
 
   - **The four-hour promise** runs from `received_at`, and is kept by the first price or the
     first question to the customer (`priced_at`, `information_requested_at`).
-  - **The fourteen-day promise** runs from `sent_at` to `valid_until`, kept by an answer.
+  - **The fourteen-day promise** runs from `sent_at`, kept by an answer, and falls due when the
+    quote lapses, 14 days to the hour after it was sent (it is valid through the day before,
+    `valid_until`).
   - A card's clock is the share of its promise used: tertiary, ink in its last quarter or when it
     is the next due, accent once kept, error ink once broken.
   """
@@ -96,8 +98,8 @@ defmodule KestrowSalesWeb.Pipeline do
 
     awaiting =
       quotes
-      |> Enum.filter(&(&1.status == :sent))
-      |> Enum.sort_by(&{&1.valid_until, &1.reference}, &sorter/2)
+      |> Enum.filter(&(&1.status == :sent and &1.sent_at != nil))
+      |> Enum.sort_by(&{DateTime.to_unix(answer_due(&1)), &1.reference})
 
     %{
       running: length(running),
@@ -113,16 +115,14 @@ defmodule KestrowSalesWeb.Pipeline do
 
   defp next_answer(nil), do: nil
 
-  defp next_answer(%{valid_until: date, reference: ref}),
-    do: %{
-      at: "#{Enum.at(~w(Mon Tue Wed Thu Fri Sat Sun), Date.day_of_week(date) - 1)} #{date.day}",
-      ref: ref
-    }
+  defp next_answer(quote) do
+    date = DateTime.to_date(answer_due(quote))
 
-  defp sorter({nil, a}, {nil, b}), do: a <= b
-  defp sorter({nil, _a}, _other), do: false
-  defp sorter(_one, {nil, _b}), do: true
-  defp sorter({d1, a}, {d2, b}), do: Date.compare(d1, d2) == :lt or (d1 == d2 and a <= b)
+    %{
+      at: "#{Enum.at(~w(Mon Tue Wed Thu Fri Sat Sun), Date.day_of_week(date) - 1)} #{date.day}",
+      ref: quote.reference
+    }
+  end
 
   # The quote whose promise falls due first, of each kind: its card's clock is in ink.
   defp next_due(quotes, now) do
@@ -134,8 +134,8 @@ defmodule KestrowSalesWeb.Pipeline do
 
     fourteen =
       quotes
-      |> Enum.filter(&(&1.status == :sent and &1.valid_until != nil))
-      |> Enum.min_by(& &1.valid_until, Date, fn -> nil end)
+      |> Enum.filter(&(&1.status == :sent and &1.sent_at != nil))
+      |> Enum.min_by(&answer_due/1, DateTime, fn -> nil end)
 
     MapSet.new(for %{quote_id: id} <- [four, fourteen], do: id)
   end
@@ -161,12 +161,11 @@ defmodule KestrowSalesWeb.Pipeline do
 
   defp shown?(_quote, _now), do: true
 
-  # Quotes waiting for an answer by the day it is due; the rest the newest first.
-  defp order(%{status: :sent, valid_until: %Date{} = date, reference: ref}),
-    do: {0, Date.to_gregorian_days(date), ref}
+  # Quotes waiting for an answer by when it is due; the rest by reference, the newest first.
+  defp order(%{status: :sent, sent_at: %DateTime{} = sent, reference: ref}),
+    do: {0, DateTime.to_unix(sent), ref}
 
-  defp order(%{received_at: at, reference: ref}),
-    do: {1, -DateTime.to_unix(at, :microsecond), invert(ref)}
+  defp order(%{reference: ref}), do: {1, 0, invert(ref)}
 
   defp invert(ref), do: ref |> String.to_charlist() |> Enum.map(&(-&1))
 
@@ -304,7 +303,7 @@ defmodule KestrowSalesWeb.Pipeline do
 
     cond do
       minutes > @four_hours -> broken(minutes - @four_hours)
-      quote.route == :auto -> kept("in #{max(minutes, 1)} min")
+      quote.route == :auto -> kept("at once")
       true -> kept("kept")
     end
   end
@@ -332,10 +331,10 @@ defmodule KestrowSalesWeb.Pipeline do
     end
   end
 
-  defp fourteen_day(%{sent_at: %DateTime{} = sent, valid_until: %Date{} = until}, now) do
+  defp fourteen_day(%{sent_at: %DateTime{} = sent} = quote, now) do
     today = DateTime.to_date(now)
     used = Date.diff(today, DateTime.to_date(sent))
-    left = Date.diff(until, today)
+    left = Date.diff(DateTime.to_date(answer_due(quote)), today)
 
     label =
       case left do
@@ -371,4 +370,5 @@ defmodule KestrowSalesWeb.Pipeline do
 
   defp kept?(quote), do: quote.priced_at != nil or quote.information_requested_at != nil
   defp due(quote), do: DateTime.add(quote.received_at, @four_hours * 60)
+  defp answer_due(quote), do: DateTime.add(quote.sent_at, 14, :day)
 end

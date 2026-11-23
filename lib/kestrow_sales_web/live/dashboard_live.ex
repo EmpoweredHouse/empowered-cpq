@@ -94,7 +94,10 @@ defmodule KestrowSalesWeb.DashboardLive do
                 {@d.hero}%
               </span>
               <span style="font-size: 12px; line-height: 1.35; color: var(--text-secondary)">
-                {@d.kept} of {@d.received - @d.suspended} kept<br />{@d.broken} broken · {@d.suspended} suspended
+                {@d.kept} of {@d.received - @d.suspended - @d.due} kept<br />{@d.broken} broken · {@d.suspended} suspended{if @d.due >
+                                                                                                                                0,
+                                                                                                                              do:
+                                                                                                                                " · #{@d.due} due"}
               </span>
             </div>
             <span style="display: flex; gap: 2px; height: 6px" aria-hidden="true">

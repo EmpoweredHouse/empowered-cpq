@@ -101,10 +101,10 @@ defmodule KestrowSalesWeb.DashboardHistory do
   @spec totals() :: map()
   def totals do
     %{
-      reasons: %{missing: 76, uncertain: 60, non_standard: 24, incompatible: 10},
-      to_estimator: 110,
-      to_engineer: 23,
-      priced: 246,
+      reasons: %{missing: 78, uncertain: 61, non_standard: 25, incompatible: 11},
+      to_estimator: 109,
+      to_engineer: 24,
+      priced: 247,
       sent: 249,
       accepted: 117,
       declined: 113,

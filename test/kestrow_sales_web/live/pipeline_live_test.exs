@@ -29,6 +29,8 @@ defmodule KestrowSalesWeb.PipelineLiveTest do
     assert has_element?(view, "#column-priced a", "KQ-0147")
     assert has_element?(view, "#column-sent a", "KQ-0136")
     assert has_element?(view, "#column-priced a", "£30,750.72")
+    assert view |> element("#column-priced a", "KQ-0147") |> render() =~ "at once"
+    assert view |> element("#column-sent a", "KQ-0136") |> render() =~ "due tomorrow"
 
     # Received at 06:50, it has 2 h 10 m of its four hours left at 08:40.
     assert view |> element("#column-in_review a", "KQ-0148") |> render() =~ "2 h 10 m left"
@@ -49,6 +51,7 @@ defmodule KestrowSalesWeb.PipelineLiveTest do
 
     assert view |> element("#promise-four-hours") |> render() =~ "running"
     assert view |> element("#promise-fourteen-days") |> render() =~ "4 awaiting an answer"
+    assert view |> element("#promise-fourteen-days") |> render() =~ "Thu 26"
   end
 
   test "the route filter keeps only the quotes of that route, by a patch", %{conn: conn} do
