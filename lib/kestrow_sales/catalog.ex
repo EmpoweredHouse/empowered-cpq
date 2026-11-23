@@ -21,10 +21,6 @@ defmodule KestrowSales.Catalog do
   @spec current() :: t()
   def current, do: @catalog
 
-  @doc "Its version, which every evaluation of a line names."
-  @spec version() :: String.t()
-  def version, do: @catalog.version
-
   @doc "The product family `id`, or `nil` when the catalogue has none by that id."
   @spec family(String.t()) :: map() | nil
   def family(id), do: Map.get(@catalog.families, id)
@@ -44,8 +40,4 @@ defmodule KestrowSales.Catalog do
       family -> ["quantity" | Enum.map(family.attributes, & &1.id)]
     end
   end
-
-  @doc "The rule `id` of the family `family`, or `nil`."
-  @spec rule(String.t(), String.t()) :: map() | nil
-  def rule(family, id), do: Enum.find(family(family).rules, &(&1.id == id))
 end
