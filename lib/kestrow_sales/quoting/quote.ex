@@ -237,7 +237,7 @@ defmodule KestrowSales.Quoting.Quote do
     family = line.evaluation.family
     known = Catalog.fields(family)
 
-    if Enum.all?(command.corrections, &(&1.attribute in known)) do
+    if command.corrections != [] and Enum.all?(command.corrections, &(&1.attribute in known)) do
       fields = Enum.reduce(command.corrections, line.fields, &corrected/2)
 
       emit(%LineCorrected{

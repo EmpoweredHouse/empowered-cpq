@@ -217,7 +217,7 @@ defmodule KestrowSales.Contracts.Quoting do
       field :corrections, {:list, :correction}
 
       constraint :corrects_known_fields,
-                 "A correction names a field of the line: its quantity or an attribute of its product"
+                 "A correction names one field of the line or more: its quantity, or an attribute of its product"
     end
 
     command :request_information, "Ask the customer for information",
@@ -672,6 +672,16 @@ defmodule KestrowSales.Contracts.Quoting do
       corrections: [%{attribute: "colour", value: "red"}]
     }
 
+    rejected :corrects_known_fields
+  end
+
+  scenario "a correction that names no field does not reopen a priced quote" do
+    given :inquiry_received, @received
+    given :inquiry_read, @read
+    given :line_evaluated, %{line_id: "line-1", fields: @leeds_fields, evaluation: @clean}
+    given :line_priced, %{line_id: "line-1", line_price: 2_000_000}
+    given :all_lines_priced, %{total: 2_000_000}
+    command :correct_line, %{line_id: "line-1", corrections: []}
     rejected :corrects_known_fields
   end
 
