@@ -156,6 +156,24 @@ defmodule KestrowSales.QuotingTest do
                 estimate.qualified_installers}
     end
 
+    test "is not asked for a quote that is not priced", %{actor: actor, session: session} do
+      quote_id = received(actor, build(:vague_inquiry))
+      command(actor, "confirm_site_details", Map.put(build(:site_details), "quote_id", quote_id))
+      expect(KestrowSales.FieldServiceMock, :estimate_installation_window, 0, fn _, _ -> :ok end)
+
+      assert Quoting.estimate_installation(actor, session, quote_id) == {:error, :not_priced}
+    end
+
+    test "is not asked for by someone who may not record it", %{actor: actor} do
+      quote_id = priced_with_site(actor)
+      session = signed_in("u-engineer", @engineer)
+      {:ok, engineer} = Session.actor(session)
+      expect(KestrowSales.FieldServiceMock, :estimate_installation_window, 0, fn _, _ -> :ok end)
+
+      assert Quoting.estimate_installation(engineer, session, quote_id) ==
+               {:error, :missing_capability}
+    end
+
     test "is not asked for before the site is confirmed", %{actor: actor, session: session} do
       quote_id = received(actor, build(:leeds_inquiry))
       expect(KestrowSales.FieldServiceMock, :estimate_installation_window, 0, fn _, _ -> :ok end)
@@ -209,6 +227,20 @@ defmodule KestrowSales.QuotingTest do
 
       assert Quoting.hand_over(actor, session, quote_id) == {:ok, order_id}
     end
+  end
+
+  test "a quote is handed over only by someone who may record the handover", %{
+    actor: actor,
+    session: session
+  } do
+    quote_id = sent(actor, session)
+    expect(KestrowSales.FieldServiceMock, :accept_order, fn _, _ -> {:error, :unavailable} end)
+    {:error, {:handover_pending, :unavailable}} = Quoting.record_acceptance(actor, session, quote_id)
+    engineer_session = signed_in("u-engineer", @engineer)
+    {:ok, engineer} = Session.actor(engineer_session)
+    expect(KestrowSales.FieldServiceMock, :accept_order, 0, fn _, _ -> :ok end)
+
+    assert Quoting.hand_over(engineer, engineer_session, quote_id) == {:error, :missing_capability}
   end
 
   test "a quote sent is valid for 14 days, the day it is sent the first, before it lapses", %{
@@ -275,13 +307,7 @@ defmodule KestrowSales.QuotingTest do
   defp priced_with_site(actor) do
     quote_id = received(actor, build(:leeds_inquiry))
 
-    command(actor, "confirm_site_details", %{
-      "quote_id" => quote_id,
-      "site_address" => "Kirkstall Works, Unit 4, Leeds",
-      "postcode" => "LS4 2QB",
-      "requested_from" => "2027-01-11",
-      "requested_to" => "2027-01-29"
-    })
+    command(actor, "confirm_site_details", Map.put(build(:site_details), "quote_id", quote_id))
 
     quote_id
   end

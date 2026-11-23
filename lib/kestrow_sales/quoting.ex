@@ -63,13 +63,17 @@ defmodule KestrowSales.Quoting do
 
   @doc """
   Asks field service when the quote could be installed, and records its estimate on the quote.
-  Refused `{:error, :site_not_confirmed}` before the site is, and with field service's reason
-  when it does not answer.
+  Refused, before field service is asked, `{:error, :missing_capability}` to a person who may not
+  record the estimate, `{:error, :not_priced}` for a quote that is not priced, and
+  `{:error, :site_not_confirmed}` before its site is; with field service's reason when it does
+  not answer.
   """
   @spec estimate_installation(Actor.t(), FieldService.session(), String.t()) ::
           {:ok, FieldService.estimate()} | {:error, term()}
   def estimate_installation(%Actor{} = actor, session, quote_id) do
-    with {:ok, quote} <- quote_detail(actor, quote_id),
+    with :ok <- may(actor, "record_installation_estimate"),
+         {:ok, quote} <- quote_detail(actor, quote_id),
+         :ok <- priced(quote),
          {:ok, request} <- estimate_request(quote),
          {:ok, estimate} <-
            observed(fn ->
@@ -98,11 +102,14 @@ defmodule KestrowSales.Quoting do
   @doc """
   Hands an accepted quote to field service as its order, under the order id its acceptance
   named, and records the handover. Safe to repeat: field service takes the same order once.
+  Refused `{:error, :missing_capability}`, before field service is asked, to a person who may
+  not record the handover.
   """
   @spec hand_over(Actor.t(), FieldService.session(), String.t()) ::
           {:ok, String.t()} | {:error, term()}
   def hand_over(%Actor{} = actor, session, quote_id) do
-    with {:ok, quote} <- pending_handover(actor, quote_id),
+    with :ok <- may(actor, "record_handover"),
+         {:ok, quote} <- pending_handover(actor, quote_id),
          :ok <- accepted_by_field_service(session, quote),
          {:ok, _receipt} <-
            command(actor, "record_handover", %{
@@ -214,6 +221,17 @@ defmodule KestrowSales.Quoting do
       {:error, reason} -> {:error, {:handover_pending, reason}}
     end
   end
+
+  # Field service is reached only by someone who may record what it answers, so a person who
+  # could not use the answer never makes the call. The engine still decides the command itself.
+  defp may(actor, command) do
+    if MapSet.member?(actor.capabilities, "kestrow-sales.#{command}"),
+      do: :ok,
+      else: {:error, :missing_capability}
+  end
+
+  defp priced(%{status: :priced}), do: :ok
+  defp priced(_quote), do: {:error, :not_priced}
 
   defp handed_over(%{status: :handed_over, order_id: order_id}), do: {:ok, order_id}
   defp handed_over(_quote), do: {:error, :not_handed_over}

@@ -40,6 +40,15 @@ defmodule KestrowSales.Factories do
     }
   end
 
+  def site_details_factory do
+    %{
+      "site_address" => "Kirkstall Works, Unit 4, Leeds",
+      "postcode" => "LS4 2QB",
+      "requested_from" => "2027-01-11",
+      "requested_to" => "2027-01-29"
+    }
+  end
+
   def line_field_factory do
     %LineField{
       attribute: "quantity",
