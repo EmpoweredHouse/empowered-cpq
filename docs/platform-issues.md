@@ -12,6 +12,7 @@ pull request brings: true once it merges.
 | Issue | What is wrong | What changes here when it is fixed |
 | --- | --- | --- |
 | not filed yet: event delivery between applications | No event crosses between applications, and none can call another as itself, so field service is called from pages with the person's credential, never from an effect | The handover becomes an effect, or a publication field service subscribes to, and an order's progress can reach sales as events |
+| not filed yet: no public question "may this person?" | The engine offers no public call that asks the Authorizer whether an actor may issue a command without issuing it, so `KestrowSales.Quoting` reads the credential's capabilities itself before it calls field service, and that refusal leaves no row in the Authorizer's record | The pre-check asks the Authorizer, and is recorded like every other decision |
 | [ehos-tools#646](https://github.com/EmpoweredHouse/ehos-tools/issues/646) | The seed gets no master key, and the template configures none | An inquiry's text and contact details can be marked personal, and the seed can still record them |
 
 ## Done

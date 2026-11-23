@@ -61,6 +61,9 @@ Field service holds its own account of this interface, `integration.md` among it
 line's configuration goes as a list of attribute and value pairs, field service's contract having
 no map type, and a component's `quantity` is per unit of its line, as `install_minutes_per_unit`
 is. An estimate with no start means no qualified crew is free within a year (`:no_crew_free`).
+Only field service not answering, or failing with a server error, is recorded as its outage
+(`:unavailable`); EHOS not giving a credential now is not. A line of more than 1,000 units is
+incompatible here, the most field service takes.
 The order id is a UUID sales gives at the acceptance; field service takes the same order under it
 once, so a handover that failed is tried again with it (`hand_over/3`) while the quote stays
 accepted, its handover pending. Another order under an id it took is refused,
@@ -108,6 +111,9 @@ accepted, its handover pending. Another order under an id it took is refused,
   and `record_handover` is an estimator's, so a call there records it with no order sent. Only
   `KestrowSales.Quoting.hand_over/3` sends the order first. Narrowing its `by:` to the
   application's own actor needs the process owner's agreement.
+- **A line of a product the catalogue lacks has no way forward.** It arises when an estimator
+  records a reading by hand with a mistyped family: no command changes a line's family or closes
+  a quote never sent, and a second reading is not checked.
 - **Two estimators at once** can record an installation estimate for the lines one of them read
   before the other corrected them: the estimate is not tied to the lines it was asked for.
 - **The pipeline answers every quote of a status**, with its text and lines: enough for the

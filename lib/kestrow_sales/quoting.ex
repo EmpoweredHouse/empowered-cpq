@@ -226,6 +226,8 @@ defmodule KestrowSales.Quoting do
 
   # Field service is reached only by someone who may record what it answers, so a person who
   # could not use the answer never makes the call. The engine still decides the command itself.
+  # The credential's capabilities are read here, not asked of the Authorizer, which has no public
+  # call for it: docs/platform-issues.md.
   defp may(actor, command) do
     if MapSet.member?(actor.capabilities, "kestrow-sales.#{command}"),
       do: :ok,
