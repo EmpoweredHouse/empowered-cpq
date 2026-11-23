@@ -36,7 +36,7 @@ defmodule KestrowSales.Repo.Migrations.CreateKestrowSalesQuotes do
       add :handover, :text, null: false
     end
 
-    # The pipeline asks by status.
-    create index(:kestrow_sales_quotes, [:status])
+    # The pipeline asks by status, the newest first.
+    create index(:kestrow_sales_quotes, [:status, :received_at])
   end
 end
