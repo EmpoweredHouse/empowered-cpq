@@ -125,7 +125,8 @@ accepted, its handover pending. Another order under an id it took is refused,
 - **In development the reader can be down**: `KESTROW_READER=down mix phx.server` reads with
   `KestrowSales.InquiryReaderDown`, which never answers, so an inquiry waits unread for an
   estimator to fill it by hand (`record_reading/3`). Started again without it, the waiting
-  readings are read.
+  readings are read. The reader is chosen when the code compiles: after switching the variable,
+  `mix compile --force`, or `mix phx.server` refuses to start on a value that differs.
 - **The demonstration is one story, `KestrowSales.Demo`**: the Sales design's pipeline at 08:40
   on 25 November, KQ-0129 to KQ-0152 without the security quotes, which are field service's own
   orders. Received in reference order, from the first number 129 and
