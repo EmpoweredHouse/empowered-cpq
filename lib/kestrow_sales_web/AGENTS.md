@@ -89,8 +89,27 @@ rewrites it. Write this application's own rules below it.
 
 ## This application's web layer
 
-- No pages yet: the template's example page and its context are removed. Pages call
-  `KestrowSales.Quoting`, which reaches field service as the person signed in.
+- **The pages are the Sales design's screens** ("Kestrow Sales — UI design", a Claude Design
+  canvas): its stylesheet is `assets/css/kestrow.css`, unlayered over `ehos_design`, so where the
+  two differ the design wins; it adds `--accent-mark` and `--series-person` in the four places the
+  package's README names. `Layouts.shell/1` is every page's frame, and a page keeps the canvas's
+  markup and inline styles, so the two can be compared line by line.
+- **Pages call `KestrowSales.Quoting`**, which reaches field service as the person signed in. A
+  page's pure shaping of what the context answers lives beside it (`Pipeline`, `QuoteView`,
+  `InquiryView`, `Dashboard`); `KestrowSalesWeb.SignedIn` gives each page the actor, the person
+  (named by `KestrowSales.People`) and the session field service is called with.
+- **Nothing pushes a change to a page**: a page that waits on the contract reads again on a timer
+  (the pipeline every two seconds, an inquiry being read every 400 ms), and a call to field
+  service runs in the background and shows its progress bar for one pass at least.
+- **The way out is in the person's menu** of the top bar, since the design's top bar takes the
+  place of the root layout's bar on these pages (`assigns[:shell]` hides it there). This narrows
+  "The way in and out is at the top of the root layout" above: pages outside the shell keep it.
+- **The dashboard's weeks before 23 November are a fixture**, `KestrowSalesWeb.DashboardHistory`,
+  the design's own figures and dots, labelled on the page as demonstration data
+  ([docs/quoting.md](../../docs/quoting.md), "Decisions").
+- **Every role signs in locally at `/dev/sign-in`** with the token the server prints at its start:
+  Ruth Ellison and Tom Hadley under the ids `docs/people.md` names, with the actor
+  `kestrow-sales.estimator` or `kestrow-sales.engineer`.
 - `/api` serves every command and query of `KestrowSales.Contracts.Quoting`, a handover's
   recording included, which skips field service ([docs/quoting.md](../../docs/quoting.md),
   "Gotchas"), and of `KestrowSales.Contracts.People` ([docs/people.md](../../docs/people.md)).
