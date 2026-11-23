@@ -141,11 +141,12 @@ defmodule KestrowSalesWeb.Layouts do
           id="theme-toggle"
           class="k-icon-btn"
           type="button"
-          aria-label="Switch theme"
           phx-click={JS.dispatch("phx:toggle-theme")}
         >
           <KestrowSalesWeb.Icons.moon class="k-theme-moon" />
           <KestrowSalesWeb.Icons.sun class="k-theme-sun" />
+          <span class="sr-only k-theme-moon">Switch to the dark theme</span>
+          <span class="sr-only k-theme-sun">Switch to the light theme</span>
         </button>
       </header>
       <.flash_group flash={@flash} />

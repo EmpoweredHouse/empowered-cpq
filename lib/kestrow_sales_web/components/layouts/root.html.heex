@@ -42,17 +42,13 @@
         };
         // The Sales design pins the light theme for the demonstration: light until someone
         // chooses otherwise.
-        const label = (theme) => document.querySelectorAll("#theme-toggle").forEach((button) =>
-          button.setAttribute("aria-label", theme === "dark" ? "Switch to the light theme" : "Switch to the dark theme"));
         if (!document.documentElement.hasAttribute("data-theme")) {
           setTheme(localStorage.getItem("phx:theme") || "light");
         }
         window.addEventListener("phx:toggle-theme", () => {
           const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
           setTheme(next);
-          label(next);
         });
-        window.addEventListener("phx:page-loading-stop", () => label(document.documentElement.getAttribute("data-theme")));
         window.addEventListener("storage", (e) => e.key === "phx:theme" && setTheme(e.newValue || "system"));
         window.addEventListener("phx:set-theme", (e) => setTheme(e.target.dataset.phxTheme));
 
