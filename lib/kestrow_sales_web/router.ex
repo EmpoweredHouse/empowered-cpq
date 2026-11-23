@@ -41,10 +41,23 @@ defmodule KestrowSalesWeb.Router do
     forward "/ehos", EhOsContract.Auth.SignIn.Router
   end
 
+  # The pages of the Sales design, each for the person signed in through EHOS.
+  scope "/", KestrowSalesWeb do
+    pipe_through [:browser, :signed_in]
+
+    live_session :signed_in, on_mount: KestrowSalesWeb.SignedIn do
+      live "/", PipelineLive
+      live "/dashboard", DashboardLive
+      live "/inquiries/new", InquiryLive, :new
+      live "/inquiries/:quote_id", InquiryLive, :show
+      live "/quotes/:quote_id", QuoteLive, :show
+      live "/quotes/:quote_id/send", QuoteLive, :send
+    end
+  end
+
   scope "/", KestrowSalesWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
     live "/design-system", DesignSystemLive
   end
 

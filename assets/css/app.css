@@ -14,6 +14,8 @@
    which shows the design system. */
 @import "../../deps/ehos_design/packages/ehos_design/priv/css/ehos_design.css";
 @import "phoenix-colocated/kestrow_sales/colocated.css";
+/* The Sales design's own layer, after the design system: kestrow.css says why it wins. */
+@import "./kestrow.css";
 @source "../css";
 @source "../js";
 @source "../../lib/kestrow_sales_web";

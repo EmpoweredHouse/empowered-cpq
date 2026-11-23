@@ -1,0 +1,81 @@
+defmodule KestrowSalesWeb.Pages do
+  @moduledoc """
+  What the page tests share: a browser signed in as each person the Sales design shows, through
+  the real sign-in (`EhOsContract.Auth.Testing`), the demonstration's data recorded through the
+  commands (`KestrowSales.Seed`, profile `small`), and the clock fixed where a test says.
+  """
+
+  # Outside every boundary: a test's helper reaches what the test does.
+  use Boundary, top_level?: true, check: [in: false, out: false]
+
+  import EhOsContract.Auth.Testing, only: [sign_in: 2]
+  import Plug.Test, only: [init_test_session: 2]
+
+  alias EhOsContract.Auth.Session
+
+  @estimator [
+    "kestrow-sales.receive_inquiry",
+    "kestrow-sales.inquiry_read",
+    "kestrow-sales.correct_line",
+    "kestrow-sales.request_information",
+    "kestrow-sales.confirm_site_details",
+    "kestrow-sales.record_installation_estimate",
+    "kestrow-sales.send_quote",
+    "kestrow-sales.record_customer_acceptance",
+    "kestrow-sales.record_customer_decline",
+    "kestrow-sales.record_handover",
+    "kestrow-sales.pipeline",
+    "kestrow-sales.quote_detail"
+  ]
+
+  @engineer [
+    "kestrow-sales.approve_line",
+    "kestrow-sales.reject_line",
+    "kestrow-sales.pipeline",
+    "kestrow-sales.quote_detail"
+  ]
+
+  @doc "The capabilities of the estimator's role, as the domain grants them."
+  @spec estimator() :: [String.t()]
+  def estimator, do: @estimator
+
+  @doc "The capabilities of the engineer's role."
+  @spec engineer() :: [String.t()]
+  def engineer, do: @engineer
+
+  @doc """
+  `conn`, its browser signed in as `subject` with `capabilities`, or with a role's by name:
+  `:estimator` or `:engineer`.
+  """
+  @spec signed_in(Plug.Conn.t(), String.t(), atom() | [String.t()]) :: Plug.Conn.t()
+  def signed_in(conn, subject, :estimator), do: signed_in(conn, subject, @estimator)
+  def signed_in(conn, subject, :engineer), do: signed_in(conn, subject, @engineer)
+
+  def signed_in(conn, subject, capabilities) when is_list(capabilities),
+    do: init_test_session(conn, %{Session.session_key() => sign_in(subject, capabilities)})
+
+  @doc "The session map a page holds for `subject`, to call the context as they would."
+  @spec session(String.t(), atom()) :: map()
+  def session(subject, role),
+    do: %{Session.session_key() => sign_in(subject, apply(__MODULE__, role, []))}
+
+  @doc """
+  The Sales design's pipeline, recorded through the commands at `at`, every event stamped with it,
+  and the queues drained so each quote is read and routed.
+  """
+  @spec seeded(DateTime.t()) :: :ok
+  def seeded(at \\ ~U[2026-11-25 08:31:00Z]) do
+    EhOsContract.Testing.drain()
+    EhOsContract.Clock.at(at, fn -> KestrowSales.Seed.add("small") end)
+    EhOsContract.Testing.drain()
+    :ok
+  end
+
+  @doc "Fixes `KestrowSales.Clock` at `now`, for the page and what it starts."
+  @spec now(DateTime.t()) :: :ok
+  def now(now) do
+    Hammox.stub(KestrowSales.ClockMock, :now, fn -> now end)
+    Hammox.stub(KestrowSales.ClockMock, :today, fn -> DateTime.to_date(now) end)
+    :ok
+  end
+end

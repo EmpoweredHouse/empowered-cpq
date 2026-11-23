@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="csrf-token" content={get_csrf_token()} />
-    <.live_title default="KestrowSales" phx-no-format>{assigns[:page_title]}</.live_title>
+    <.live_title default="Kestrow Sales" suffix=" · Kestrow Sales" phx-no-format>{assigns[:page_title]}</.live_title>
     <link
       rel="preload"
       href="/ehos_design/fonts/albert-sans-latin-400-normal.woff2"
@@ -40,9 +40,19 @@
             document.documentElement.setAttribute("data-theme-source", "user");
           }
         };
+        // The Sales design pins the light theme for the demonstration: light until someone
+        // chooses otherwise.
+        const label = (theme) => document.querySelectorAll("#theme-toggle").forEach((button) =>
+          button.setAttribute("aria-label", theme === "dark" ? "Switch to the light theme" : "Switch to the dark theme"));
         if (!document.documentElement.hasAttribute("data-theme")) {
-          setTheme(localStorage.getItem("phx:theme") || "system");
+          setTheme(localStorage.getItem("phx:theme") || "light");
         }
+        window.addEventListener("phx:toggle-theme", () => {
+          const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+          setTheme(next);
+          label(next);
+        });
+        window.addEventListener("phx:page-loading-stop", () => label(document.documentElement.getAttribute("data-theme")));
         window.addEventListener("storage", (e) => e.key === "phx:theme" && setTheme(e.newValue || "system"));
         window.addEventListener("phx:set-theme", (e) => setTheme(e.target.dataset.phxTheme));
 
@@ -55,7 +65,8 @@
     </script>
   </head>
   <body>
-    <KestrowSalesWeb.SignInComponents.sign_in_or_out conn={@conn} />
+    <%!-- A page drawn in the Sales design's frame has the way out in its own top bar. --%>
+    <KestrowSalesWeb.SignInComponents.sign_in_or_out :if={!assigns[:shell]} conn={@conn} />
     {@inner_content}
   </body>
 </html>
