@@ -195,7 +195,7 @@ defmodule KestrowSalesWeb.InquiryView do
     family = for_what(rule, line)
 
     cond do
-      is_nil(value) ->
+      is_nil(value) or default?(line, rule.attribute) ->
         nil
 
       is_nil(reason) ->
@@ -221,6 +221,14 @@ defmodule KestrowSalesWeb.InquiryView do
   end
 
   defp applied(_rule, _line, _reasons), do: nil
+
+  # A value the catalogue filled in was not the customer's to check: the page shows what was read.
+  defp default?(line, attribute),
+    do:
+      Enum.any?(
+        line.evaluation.configuration,
+        &(&1.attribute == attribute and &1.origin == :default)
+      )
 
   defp for_what(%{when: conditions}, line) do
     fire = if Map.has_key?(conditions, "fire_rating"), do: QuoteView.setting(line, "fire_rating")
