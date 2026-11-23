@@ -5,7 +5,7 @@ defmodule KestrowSales.Catalog.Rules do
 
   1. Each field is read against its attribute: **missing** when nobody gave it and the catalogue
      has no default, **incompatible** when it is no option of the attribute, or no whole number
-     at or above its minimum, **uncertain** when the reader read it with less confidence than the
+     at or above its minimum, or a quantity above the catalogue's most for one line, **uncertain** when the reader read it with less confidence than the
      catalogue's `min_confidence`.
   2. `requires` rules with `sets` complete the configuration, such as a vision panel's glass in a
      fire-rated doorset.
@@ -100,8 +100,9 @@ defmodule KestrowSales.Catalog.Rules do
     end
   end
 
-  defp quantity_of(catalog, {quantity, ""}, field) when quantity > 0,
-    do: {quantity, uncertain(catalog, field, catalog.quantity.label, value_label(field.value))}
+  defp quantity_of(catalog, {quantity, ""}, field)
+       when quantity > 0 and quantity <= catalog.quantity.max,
+       do: {quantity, uncertain(catalog, field, catalog.quantity.label, value_label(field.value))}
 
   defp quantity_of(_catalog, _parsed, _field),
     do: {nil, [%Reason{kind: :incompatible, attribute: "quantity"}]}

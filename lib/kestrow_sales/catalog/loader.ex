@@ -27,7 +27,8 @@ defmodule KestrowSales.Catalog.Loader do
       min_confidence: integer!(json, "min_confidence"),
       quantity: %{
         label: string!(json["quantity"], "label"),
-        question: string!(json["quantity"], "question")
+        question: string!(json["quantity"], "question"),
+        max: integer!(json["quantity"], "max")
       },
       components: components,
       families: Map.new(json["families"], &family(&1, components))

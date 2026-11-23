@@ -7,7 +7,8 @@
   "min_confidence": 70,
   "quantity": {
     "label": "Quantity",
-    "question": "How many doorsets do you need?"
+    "question": "How many doorsets do you need?",
+    "max": 1000
   },
   "components": [
     {"sku": "DS-FRAME-SGL", "label": "Single doorset frame, hardwood, primed", "unit_price_pence": 14500, "lead_days": 10, "install_minutes": 60},

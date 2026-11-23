@@ -144,6 +144,15 @@ defmodule KestrowSales.Catalog.RulesTest do
     end
   end
 
+  test "a quantity above the catalogue's most for one line is incompatible" do
+    for quantity <- ["1001", "999999999999999"] do
+      evaluation = evaluate(changed(@fd60_double, quantity: quantity))
+
+      assert {evaluation.reasons, evaluation.line_price} ==
+               {[%Reason{kind: :incompatible, attribute: "quantity"}], nil}
+    end
+  end
+
   test "a family the catalogue does not have is incompatible" do
     assert Rules.evaluate("window", fields(@fd60_double)).reasons == [
              %Reason{kind: :incompatible, rule: "family_not_in_catalogue"}
