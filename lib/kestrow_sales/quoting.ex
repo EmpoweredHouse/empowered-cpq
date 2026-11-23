@@ -56,15 +56,21 @@ defmodule KestrowSales.Quoting do
   Records the reading of quote `quote_id`'s inquiry by hand, as the estimator `actor`, for an
   inquiry the reader did not read: `params` are the form's, its `lines`, each with its `line_id`,
   `family` and `fields` rows (`attribute`, `value`, `confidence`, `given_by`), read as
-  `EhOsContract.Form` reads them. The quote checks the lines as it checks a reading.
+  `EhOsContract.Form` reads them. The quote checks the lines as it checks a reading. A form sent
+  twice records once; `{:error, :already_read}` for an inquiry read already, whose reading the
+  quote would not take.
   """
   @spec record_reading(Actor.t(), String.t(), map()) :: {:ok, Receipt.t()} | {:error, term()}
   def record_reading(%Actor{} = actor, quote_id, params) do
-    EhOsContract.call({:record, "kestrow-sales.inquiry_read"}, params,
-      actor: actor,
-      form: true,
-      data: %{quote_id: quote_id}
-    )
+    with {:ok, quote} <- quote_detail(actor, quote_id),
+         :ok <- unread(quote) do
+      EhOsContract.call({:record, "kestrow-sales.inquiry_read"}, params,
+        actor: actor,
+        form: true,
+        data: %{quote_id: quote_id},
+        idempotency_key: "reading:#{quote_id}"
+      )
+    end
   end
 
   @doc "The quotes of `status`, or all of them, the newest first."
@@ -340,6 +346,9 @@ defmodule KestrowSales.Quoting do
       do: :ok,
       else: {:error, :missing_capability}
   end
+
+  defp unread(%{status: :received}), do: :ok
+  defp unread(_read), do: {:error, :already_read}
 
   defp priced(%{status: :priced}), do: :ok
   defp priced(_quote), do: {:error, :not_priced}

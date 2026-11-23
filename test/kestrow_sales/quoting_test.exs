@@ -217,6 +217,9 @@ defmodule KestrowSales.QuotingTest do
 
     {:ok, quote} = Quoting.quote_detail(actor, quote_id)
     assert {quote.status, quote.read_by} == {:in_review, :estimator}
+
+    assert Quoting.record_reading(actor, quote_id, %{"lines" => %{"0" => line}}) ==
+             {:error, :already_read}
   end
 
   test "the dashboard's weeks count this week's quotes", %{actor: actor} do

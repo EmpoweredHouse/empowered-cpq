@@ -61,8 +61,9 @@ defmodule KestrowSales.FieldService do
 
   @typedoc """
   An order's progress: field service's number of the order (`KO-NNNN`), the furthest `stage`
-  reached and the `status` it stands in, the window a planner confirmed or proposed, the kit, and
-  in `reached` when each stage was first reached.
+  reached and the `status` it stands in, the window a planner confirmed or proposed, the kit, the
+  `crew` booked for the confirmed window, by name, and in `reached` when each stage was first
+  reached.
   """
   @type order_status :: %{
           order_reference: String.t() | nil,
@@ -316,16 +317,12 @@ defmodule KestrowSales.FieldService.Wire do
 
   # The installers booked for the confirmed window, by name: a crew member booked for a window
   # rescheduled since stays in field service's row until it releases them.
-  defp crew(crew, confirmed_from) when is_list(crew) do
-    for %{"name" => name} = member <- crew,
-        member["window_from"] == date_text(confirmed_from),
-        do: name
+  defp crew(crew, %Date{} = confirmed_from) when is_list(crew) do
+    from = Date.to_iso8601(confirmed_from)
+    for %{"name" => name, "window_from" => ^from} when is_binary(name) <- crew, do: name
   end
 
-  defp crew(_none, _confirmed_from), do: []
-
-  defp date_text(nil), do: nil
-  defp date_text(date), do: Date.to_iso8601(date)
+  defp crew(_crew, _no_window), do: []
 
   # The order's number, kept only when it is one word a quote can record (`code`): sales records
   # the handover without one rather than have every retry refused after the order was taken.
