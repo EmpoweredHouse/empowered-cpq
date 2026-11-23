@@ -33,9 +33,17 @@ defmodule KestrowSales.Catalog do
   @spec component(String.t()) :: map() | nil
   def component(sku), do: Map.get(@catalog.components, sku)
 
-  @doc "The fields a line of the family `id` has: its quantity, then its attributes, by id."
+  @doc """
+  The fields a line of the family `id` has: its quantity, then its attributes, by id. None for a
+  family the catalogue does not have, so nothing of such a line can be corrected.
+  """
   @spec fields(String.t()) :: [String.t()]
-  def fields(id), do: ["quantity" | Enum.map(family(id).attributes, & &1.id)]
+  def fields(id) do
+    case family(id) do
+      nil -> []
+      family -> ["quantity" | Enum.map(family.attributes, & &1.id)]
+    end
+  end
 
   @doc "The rule `id` of the family `family`, or `nil`."
   @spec rule(String.t(), String.t()) :: map() | nil

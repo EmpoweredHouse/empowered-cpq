@@ -673,6 +673,33 @@ defmodule KestrowSales.Contracts.Quoting do
     rejected :corrects_known_fields
   end
 
+  scenario "a line of a product the catalogue does not have is not corrected" do
+    given :inquiry_received, @received
+    given :inquiry_read, %{lines: [%{line_id: "line-1", family: "door", fields: @vague_fields}]}
+
+    given :line_evaluated, %{
+      line_id: "line-1",
+      fields: @vague_fields,
+      evaluation: %{
+        @missing
+        | family: "door",
+          reasons: [%{kind: :incompatible, rule: "family_not_in_catalogue"}]
+      }
+    }
+
+    given :line_referred_to_estimator, %{
+      line_id: "line-1",
+      reasons: [%{kind: :incompatible, rule: "family_not_in_catalogue"}]
+    }
+
+    command :correct_line, %{
+      line_id: "line-1",
+      corrections: [%{attribute: "quantity", value: "4"}]
+    }
+
+    rejected :corrects_known_fields
+  end
+
   scenario "a sent quote is not corrected" do
     given :inquiry_received, @received
     given :inquiry_read, @read
