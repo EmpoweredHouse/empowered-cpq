@@ -9,7 +9,8 @@ they cannot say.
 ## The flow
 
 1. An estimator receives an inquiry (`receive_inquiry`): the customer's text, as written, and its
-   channel.
+   channel. The quote's reference, `KQ-NNNN`, is the next of a sequence the host gives
+   (`KestrowSales.Quoting.References`, below).
 2. The effect `read_inquiry` has the inquiry reader (`KestrowSales.InquiryReader`) fill the form,
    and records `inquiry_read` as the reading assistant. When the reader cannot be reached, the
    outage is recorded against `inquiry_reader`, and an estimator records `inquiry_read` by hand
@@ -30,10 +31,11 @@ they cannot say.
 - **An option brings its parts**: choosing double leaves brings a double frame, two leaves, two
   hinge sets and a flush bolt. A part may be counted per leaf (`times`), from the chosen option's
   `count`.
-- **Four kinds of rule.** `requires` adds parts where its condition holds, or completes an
+- **Five kinds of rule.** `requires` adds parts where its condition holds, or completes an
   attribute (`sets`); `excludes` makes a line incompatible; `range` makes it non-standard in its
-  engineering band and incompatible above it; `qualification` names what the installers must
-  hold.
+  engineering band and incompatible above it; `labour` adds minutes no part brings (an FD60
+  double doorset's 85 to set out, fix and fire-stop); `qualification` names what the installers
+  must hold. A part a rule added, and a value a rule set, name the rule (`rule`).
 - **A default** fills an attribute nobody gave (height 2040, no glass, lever handles), and the
   line says it came from the default.
 - **Confidence below `min_confidence`** (70%) makes a value read uncertain; a value an estimator
@@ -41,9 +43,42 @@ they cannot say.
 - **The price** is the catalogue contract's domain service `pricing`: components at list price,
   labour at the catalogue's rate, the margin, rounded per unit, no discount. Its examples pin the
   rate and the margin: changing them in the JSON fails them until the contract says the new ones.
+  The evaluation splits a priced line's price: `component_cost` and `labour_cost` (the domain
+  service's `labour_cost`) of the whole line, `margin` the rest, so the three add up to the price
+  whatever the rounding, and `crew_hours`.
 
 An evaluation is recorded with the line (`line_evaluated`, `line_corrected`), with the catalogue's
 version, so a quote keeps what the rules said when they said it.
+
+## References
+
+- **A quote's reference is `KQ-` and a number of a sequence**, given at `receive_inquiry`. Its
+  field `reference` is `supplied_by: :host`: `KestrowSales.Quoting.References` takes the next
+  number of a row of `kestrow_sales_counters` inside the transaction that appends the inquiry, so
+  two inquiries never share one and the decision only copies it. A caller cannot send it.
+- **The first number is configuration** (`first:` in `config/config.exs`, 129), where Kestrow's
+  numbering continues. Raising it moves the sequence up; it never moves down. A refused inquiry
+  leaves a gap.
+- **An order's number, `KO-NNNN`, is field service's**: it numbers an order when it takes it.
+  `hand_over/3` reads it back from `order_status` (`order_reference`) and records it with the
+  handover; the handover is recorded without it when field service does not say it.
+
+## What the pages read
+
+The read model `quotes` keeps what the pipeline and the dashboard ask without replaying events:
+
+- `route`: the most senior person any line needed, `engineer`, else `estimator`, else `auto`.
+- `priced_at`, `information_requested_at` (each the first) and `answered_at`: what the four-hour
+  promise and the customer's answer are measured by.
+- on each line, `referred_with`: every reason it was referred to a person with, kept through
+  corrections.
+- from the reader, `requested_from_hint`, `requested_to_hint` and `contact_name`, to prefill
+  `confirm_site_details`.
+
+`KestrowSales.Quoting.preview_line/3` evaluates a line with an estimator's corrections as
+`correct_line` would, recording nothing. `KestrowSales.Quoting.weeks/2` folds the quotes into
+Monday weeks (`KestrowSales.Quoting.Weeks`): only what the log holds. The weeks before the
+application ran are a fixture of the dashboard, labelled as demonstration history.
 
 ## Field service
 
@@ -54,7 +89,7 @@ signs in through EHOS, so `KestrowSales.FieldServiceStub` (`dev/`) answers inste
 | Call | Field service's capability | What sales sends |
 | --- | --- | --- |
 | an installation estimate | query `estimate_installation_window` | the qualifications all lines need, comma-separated; the crew hours of all lines together, rounded up; the longest lead time of any component; the first day asked for; the postcode |
-| a handover | command `accept_order` | the order id the acceptance named, the quote's reference, the customer, the site and the dates, and each line with its configuration, quantity, components, qualifications and minutes per unit |
+| a handover | command `accept_order`, then query `order_status` for its number | the order id the acceptance named, the quote's reference, the customer, the site and the dates, and each line with its configuration, quantity, components, qualifications and minutes per unit |
 | an order's progress | query `order_status` | the order id |
 
 Field service holds its own account of this interface, `integration.md` among its docs. A
@@ -78,9 +113,30 @@ accepted, its handover pending. Another order under an id it took is refused,
 - **In development field service is a stand-in** (`KestrowSales.FieldServiceStub`, in `dev/`),
   since nobody signs in through EHOS there; it answers plausible estimates and takes every order.
 - **Seeds never run in production**, so the demonstration's data is entered there through the
-  commands, as an estimator: the inquiries of `KestrowSales.Seed`'s `small` profile.
+  commands, as an estimator, in the order of `KestrowSales.Seed`'s `small` profile: the Sales
+  design's pipeline of 25 November, KQ-0129 to KQ-0152 without the security quotes, which are
+  field service's own orders. Received in that order from the first number 129, each quote gets
+  its design's number; the numbers the design skips are quotes the customer declined. A live
+  inquiry then gets KQ-0153. Every event is stamped with the time it is entered: the design's
+  dates (sent 12 November) are not.
+- **Where the seed departs from the design**: KQ-0129 stays accepted with its handover pending,
+  since the seed records no handover; KQ-0136 is 2,000 wide, standard, where the design has 2,200,
+  which an engineer must approve and the seed never does (same price); KQ-0151 is read by the
+  reader, since no command makes the reader unavailable. The prices are the catalogue's, so
+  KQ-0136 is £23,063.04 with the FD60 double labour, where the design copied £22,214.43.
 
 ## Decisions
+
+- **References are a sequence the host supplies** (`supplied_by: :host`). Rejected: a number the
+  decision computes, which would read outside state; a Postgres sequence, whose first number
+  cannot change without DDL; the `KS-` and the end of the quote's id, which a non-UUID id at
+  `/api` broke and which could repeat.
+- **KQ-0147 is 96 crew hours**, by a `labour` rule for FD60 double doorsets, as Michał chose on
+  23 November. Rejected: the design's figures at the catalogue's 79 hours.
+- **The dashboard's history is a fixture**, never imported: production loads through `/api`,
+  which stamps the present. Rejected: a backdated seed, which production cannot run.
+- **The dashboard's weeks are a context function over the pipeline**, folded in Elixir. Rejected:
+  a contract query, which answers read-model rows, not computed weeks.
 
 - **The catalogue is a constant of the release**, read at compile time. A decision may read
   nothing a replay would see differently, and a broken catalogue then fails the build. Rejected:
@@ -109,8 +165,12 @@ accepted, its handover pending. Another order under an id it took is refused,
 
 - **A handover can be recorded without field service.** Every command is served at `/api` too,
   and `record_handover` is an estimator's, so a call there records it with no order sent. Only
-  `KestrowSales.Quoting.hand_over/3` sends the order first. Narrowing its `by:` to the
-  application's own actor needs the process owner's agreement.
+  `KestrowSales.Quoting.hand_over/3` sends the order first. Michał kept `by: :estimator` for the
+  demonstration (23 November); narrowing it to the application's own actor needs the process
+  owner's agreement.
+- **The weeks know no outage.** `Weeks` counts a quote answered after four hours as late even
+  while the reader was out, which suspends the promise; the engine's report says which. Weeks
+  are by the UTC day.
 - **A line of a product the catalogue lacks has no way forward.** It arises when an estimator
   records a reading by hand with a mistyped family: no command changes a line's family or closes
   a quote never sent, and a second reading is not checked.
