@@ -23,6 +23,8 @@ defmodule KestrowSales.QuotingTest do
     "kestrow-sales.quote_detail"
   ]
 
+  @received_at ~U[2026-11-24 08:40:00Z]
+
   @engineer ["kestrow-sales.approve_line", "kestrow-sales.pipeline", "kestrow-sales.quote_detail"]
 
   setup do
@@ -234,9 +236,15 @@ defmodule KestrowSales.QuotingTest do
     assert rows |> Enum.map(& &1.quote_id) |> Enum.sort() == Enum.sort([priced, in_review])
   end
 
+  # Received on a day of its own, so "by the end of January" reads the same next year too.
   defp received(actor, params) do
     quote_id = Ecto.UUID.generate()
-    {:ok, ^quote_id} = Quoting.receive_inquiry(actor, quote_id, params)
+
+    {:ok, ^quote_id} =
+      EhOsContract.Clock.at(@received_at, fn ->
+        Quoting.receive_inquiry(actor, quote_id, params)
+      end)
+
     Testing.drain()
     quote_id
   end
