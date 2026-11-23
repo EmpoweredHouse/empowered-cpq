@@ -2,7 +2,7 @@ defmodule KestrowSales.Demo do
   @moduledoc """
   The Sales design's demonstration of 25 November 2026, as the steps that make it: the quotes its
   pipeline shows at 08:40, KQ-0129 to KQ-0152 without the security quotes, which are field
-  service's own orders, and the people it names. Every company, person and figure is made up.
+  service's own orders. Every company, person and figure is made up.
 
   One story, told two ways: `KestrowSales.Seed` issues each step as the seed's actor, stamped at
   its time in the story moved to the present, and `mix kestrow_sales.load_demo` sends it to `/api`
@@ -10,8 +10,8 @@ defmodule KestrowSales.Demo do
   same quotes, the same references and the same figures.
 
   A step is a map: its `key`; `at`, its time in the story; `as`, the role that takes it
-  (`:estimator`, `:engineer`, `:administrator`, or `:reading_assistant` for a reading, which
-  `/api` makes itself); and either `command`, a command's name and its params as `/api` takes
+  (`:estimator`, `:engineer`, or `:reading_assistant` for a reading, which `/api` makes itself);
+  and either `command`, a command's name and its params as `/api` takes
   them, or `read`, the key of the step that received the inquiry read. The quotes are received
   in reference order, so the reference sequence gives each its design's number, though the
   design's times are not always in that order (KQ-0145 and KQ-0146; KQ-0147 to KQ-0149).
@@ -21,18 +21,13 @@ defmodule KestrowSales.Demo do
   @type step :: %{
           required(:key) => String.t(),
           required(:at) => DateTime.t(),
-          required(:as) => :estimator | :engineer | :administrator | :reading_assistant,
+          required(:as) => :estimator | :engineer | :reading_assistant,
           optional(:command) => {String.t(), map()},
           optional(:read) => String.t()
         }
 
   # The story's present: the pipeline as the design shows it.
   @now ~U[2026-11-25 08:40:00Z]
-
-  # Ruth Ellison, the estimator, and Tom Hadley, the engineer: made-up ids, the ones a developer
-  # signs in as (`/dev/sign-in`) to be them.
-  @ruth_ellison "5e1a7c3b-2f4d-4e6a-9b8c-0d1e2f3a0001"
-  @tom_hadley "5e1a7c3b-2f4d-4e6a-9b8c-0d1e2f3a0002"
 
   @holme_moss "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0129"
   # Field service's own id of KO-0091, under which its demonstration's data takes the order.
@@ -55,15 +50,10 @@ defmodule KestrowSales.Demo do
   @spec now() :: DateTime.t()
   def now, do: @now
 
-  @doc "The people the design names, by id: who the steps of each role are."
-  @spec people() :: %{String.t() => String.t()}
-  def people, do: %{@ruth_ellison => "Ruth Ellison", @tom_hadley => "Tom Hadley"}
-
   @doc "Every step, in the order it is taken."
   @spec steps() :: [step()]
   def steps do
-    named() ++
-      holme_moss() ++
+    holme_moss() ++
       kelham() ++
       sefton() ++
       wharfedale() ++
@@ -72,17 +62,6 @@ defmodule KestrowSales.Demo do
       ironbridge() ++
       marlowe() ++
       calder_vale() ++ brindley() ++ ashcombe() ++ wolds() ++ trentside() ++ pennine()
-  end
-
-  defp named do
-    for {key, id} <- [{"ruth-ellison", @ruth_ellison}, {"tom-hadley", @tom_hadley}] do
-      %{
-        key: "person-" <> key,
-        at: ~U[2026-10-26 08:00:00Z],
-        as: :administrator,
-        command: {"name_person", %{"person_id" => id, "full_name" => people()[id]}}
-      }
-    end
   end
 
   # Handed over as KO-0091 on 12 November: field service gave the number when it took the order.

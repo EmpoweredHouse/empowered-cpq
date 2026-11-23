@@ -10,7 +10,15 @@ config :eh_os_contract, subscriptions: :manual
 config :eh_os_contract_auth,
   issuer: "https://ehos.test",
   audience: "kestrow-sales/test",
-  pin_keys: true
+  pin_keys: true,
+  people_directory: EhOsContract.Auth.People.Directory.Static
+
+config :eh_os_contract_auth, EhOsContract.Auth.People.Directory.Static,
+  people: [
+    %{id: "u-ruth", email: "ruth.ellison@kestrow.example", name: "Ruth Ellison"},
+    %{id: "u-tom", email: "tom.hadley@kestrow.example", name: "Tom Hadley"},
+    %{id: "u-nameless", email: "nameless@kestrow.example"}
+  ]
 
 config :kestrow_sales, Oban, testing: :manual
 

@@ -15,8 +15,6 @@ defmodule Mix.Tasks.KestrowSales.LoadDemo do
     * `KESTROW_SALES_ESTIMATOR_TOKEN`, a credential for `kestrow-sales` of the person who is Ruth
       Ellison, with the role `kestrow-sales.estimator`;
     * `KESTROW_SALES_ENGINEER_TOKEN`, of the person who is Tom Hadley, `kestrow-sales.engineer`;
-    * `KESTROW_SALES_ADMINISTRATOR_TOKEN`, of someone with `kestrow-sales.administrator`, who
-      names the two;
     * `KESTROW_FIELD_TOKEN`, a credential for `kestrow-field-service` of the person who is Ruth
       Ellison, with its role `kestrow-field-service.sales_coordinator`.
 
@@ -39,7 +37,6 @@ defmodule Mix.Tasks.KestrowSales.LoadDemo do
       tokens: %{
         estimator: token!("KESTROW_SALES_ESTIMATOR_TOKEN"),
         engineer: token!("KESTROW_SALES_ENGINEER_TOKEN"),
-        administrator: token!("KESTROW_SALES_ADMINISTRATOR_TOKEN"),
         field: token!("KESTROW_FIELD_TOKEN")
       },
       req: [retry: false, receive_timeout: 30_000],

@@ -12,7 +12,9 @@ they cannot say.
    channel. The quote's reference, `KQ-NNNN`, is the next of a sequence the host gives
    (`KestrowSales.Quoting.References`, below).
 2. The effect `read_inquiry` has the inquiry reader (`KestrowSales.InquiryReader`) fill the form,
-   and records `inquiry_read` as the reading assistant. When the reader cannot be reached, the
+   and records `inquiry_read` as the reading assistant. The reader is local for now,
+   `KestrowSales.InquiryReaderImpl`, which reads phrases and calls no language model or other
+   service; a provider's reader is configured in its place behind the same behaviour. When the reader cannot be reached, the
    outage is recorded against `inquiry_reader`, and an estimator records `inquiry_read` by hand
    through `/api/records/kestrow-sales.inquiry_read`.
 3. The policy `check_what_was_read` has the quote evaluate each line with the catalogue's rules
@@ -147,7 +149,6 @@ quotes otherwise. Sent again after a failure, it goes on from the step that fail
 
 | Steps | As | Credential in |
 | --- | --- | --- |
-| Naming Ruth Ellison and Tom Hadley, by the subjects of the two credentials below | a person with `kestrow-sales.administrator` | `KESTROW_SALES_ADMINISTRATOR_TOKEN` |
 | Every inquiry, correction, question, site, estimate, sending, acceptance and handover | Ruth Ellison, `kestrow-sales.estimator` | `KESTROW_SALES_ESTIMATOR_TOKEN` |
 | KQ-0136's approval | Tom Hadley, `kestrow-sales.engineer` | `KESTROW_SALES_ENGINEER_TOKEN` |
 | KQ-0129's order to field service, and its number read back | Ruth Ellison, `kestrow-field-service.sales_coordinator` | `KESTROW_FIELD_TOKEN` |
@@ -155,20 +156,30 @@ quotes otherwise. Sent again after a failure, it goes on from the step that fail
 
 `KESTROW_SALES_URL` and `KESTROW_FIELD_URL` are the two applications' addresses
 (`http://localhost:4000` and `http://localhost:4100` by default). A credential lives ten minutes,
-so take the four just before the load, which takes a minute or two:
+so take the three just before the load, which takes a minute or two:
 
 - **On an installation**, signed in as each person in turn, `ehosctl credential kestrow-sales`
   (and `ehosctl credential kestrow-field-service` as Ruth Ellison) prints theirs.
 - **On this computer**, with `mix phx.server` running and its `EH_OS_CONTRACT_DEV_TOKEN`
   exported, `mix eh_os_contract.dev.credential --subject <id> --actor kestrow-sales.<role>` for
   each, with the ids of [docs/people.md](people.md); field service's own task, with
-  `--url http://localhost:4100`, for its credential.
+  `--url http://localhost:4100`, for its credential. The names come from the development
+  directory, which lists those ids.
 
 KQ-0129's order has field service's own id for KO-0091 (`8d3c2f60-1a5b-4e7c-b0d9-2c6a00000091`),
 which field service's demonstration load (`mix kestrow_field_service.load`) takes as Ruth
 Ellison. Run that load first: the sales load then finds the order there, sends nothing to field
 service, and records the handover with the number it reads, KO-0091. Without it, the sales load
 sends the order, and field service numbers it next in its series.
+
+Before the demonstration, on its installation:
+
+- field service's demonstration load has run (`mix kestrow_field_service.load --until handover`),
+  so KQ-0129's order is KO-0091 and the live KQ-0147 becomes KO-0093;
+- the installation of `kestrow-sales` is fresh, and its estimator has the role that holds field
+  service's `sales_coordinator` capabilities;
+- someone who manages people at EHOS has agreed to `people: read` for the environment, or the
+  pages show roles where the design shows names ([docs/people.md](people.md)).
 
 ## Decisions
 

@@ -8,6 +8,22 @@ config :eh_os_contract_auth,
   granter: EhOsContract.Auth.Grants.Local,
   mail_sender: EhOsContract.Auth.Mail.Local
 
+# The people of the Sales design's demonstration, whose names the pages show, under the ids a
+# development sign-in (`/dev/sign-in`) gives as the subject to be them (docs/people.md).
+config :eh_os_contract_auth, EhOsContract.Auth.People.Directory.Static,
+  people: [
+    %{
+      id: "5e1a7c3b-2f4d-4e6a-9b8c-0d1e2f3a0001",
+      email: "ruth.ellison@kestrow.example",
+      name: "Ruth Ellison"
+    },
+    %{
+      id: "5e1a7c3b-2f4d-4e6a-9b8c-0d1e2f3a0002",
+      email: "tom.hadley@kestrow.example",
+      name: "Tom Hadley"
+    }
+  ]
+
 # Nobody signs in through EHOS here, so no credential for field service exists: its stand-in.
 config :kestrow_sales, KestrowSales.FieldService, impl: KestrowSales.FieldServiceStub
 

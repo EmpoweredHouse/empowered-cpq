@@ -27,7 +27,7 @@ defmodule KestrowSales.Seed do
   """
 
   alias EhOsContract.{Actor, Form, Receipt, Rejection}
-  alias KestrowSales.Contracts.{People, Quoting}
+  alias KestrowSales.Contracts.Quoting
   alias KestrowSales.Contracts.Quoting.Events.InquiryRead
   alias KestrowSales.Demo
   alias KestrowSales.Quoting.ReadInquiry
@@ -143,8 +143,7 @@ defmodule KestrowSales.Seed do
     command = command!(key, name, params)
 
     {outcome, receipt} =
-      name
-      |> contract()
+      Quoting
       |> EhOsContract.dispatch(command,
         actor: Actor.system(:sample_data),
         idempotency_key: "sample:#{key}",
@@ -166,9 +165,6 @@ defmodule KestrowSales.Seed do
         raise "the sample step #{key} is no #{name}: #{inspect(Keyword.keys(changeset.errors))}"
     end
   end
-
-  defp contract("name_person"), do: People
-  defp contract(_quoting), do: Quoting
 
   defp outcome({:ok, %Receipt{duplicate: false} = receipt}, _key), do: {:added, receipt}
   defp outcome({:ok, %Receipt{duplicate: true} = receipt}, _key), do: {:already, receipt}

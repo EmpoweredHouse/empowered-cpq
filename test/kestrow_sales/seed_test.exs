@@ -60,13 +60,6 @@ defmodule KestrowSales.SeedTest do
                {"LS2", "Joanne Pryce", ~D[2027-01-11], 96, "KO-0091"}
     end
 
-    test "names the design's people" do
-      Seed.add("small")
-      reader = Actor.credential("u-estimator", ["kestrow-sales.people"])
-
-      assert KestrowSales.People.names(reader) == {:ok, KestrowSales.Demo.people()}
-    end
-
     test "adds nothing the second time, in every profile" do
       for profile <- Seed.profiles() do
         added = Seed.add(profile)
