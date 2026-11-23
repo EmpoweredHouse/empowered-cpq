@@ -45,9 +45,15 @@
         if (!document.documentElement.hasAttribute("data-theme")) {
           setTheme(localStorage.getItem("phx:theme") || "light");
         }
+        // The switch is instant: transitions are held for the frame the theme changes in, or an
+        // element easing its colours would keep the old theme's background under the new text.
         window.addEventListener("phx:toggle-theme", () => {
-          const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+          const root = document.documentElement;
+          const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+          root.classList.add("k-theme-switching");
           setTheme(next);
+          getComputedStyle(root).backgroundColor;
+          requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("k-theme-switching")));
         });
         window.addEventListener("storage", (e) => e.key === "phx:theme" && setTheme(e.newValue || "system"));
         window.addEventListener("phx:set-theme", (e) => setTheme(e.target.dataset.phxTheme));
