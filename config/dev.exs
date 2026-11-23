@@ -16,7 +16,9 @@ config :kestrow_sales, KestrowSales.Repo,
   username: "postgres",
   password: "postgres",
   hostname: "localhost",
-  database: "kestrow_sales_dev",
+  # A second checkout runs beside the first on a database and ports of its own:
+  # `DEV_DATABASE=kestrow_sales_ui_dev PORT=4200 HEALTH_PORT=4201 mix phx.server`.
+  database: System.get_env("DEV_DATABASE", "kestrow_sales_dev"),
   stacktrace: true,
   show_sensitive_data_on_connection_error: true,
   pool_size: 10,
@@ -31,7 +33,7 @@ config :kestrow_sales, KestrowSales.Repo,
 config :kestrow_sales, KestrowSalesWeb.Endpoint,
   # Binding to loopback ipv4 address prevents access from other machines.
   # Change to `ip: {0, 0, 0, 0}` to allow access from other machines.
-  http: [ip: {127, 0, 0, 1}],
+  http: [ip: {127, 0, 0, 1}, port: String.to_integer(System.get_env("PORT", "4000"))],
   check_origin: false,
   code_reloader: true,
   debug_errors: true,
@@ -63,6 +65,9 @@ config :kestrow_sales, KestrowSalesWeb.Endpoint,
 # If desired, both `http:` and `https:` keys can be
 # configured to run both http and https servers on
 # different ports.
+
+config :kestrow_sales, KestrowSalesWeb.Health,
+  port: String.to_integer(System.get_env("HEALTH_PORT", "4001"))
 
 # Enable dev routes for dashboard and mailbox
 config :kestrow_sales, dev_routes: true
