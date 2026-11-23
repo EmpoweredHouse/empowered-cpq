@@ -58,10 +58,10 @@ defmodule KestrowSales.Seed do
   # inquiries the demonstration reads: priced without a person, sent to an estimator, sent to an
   # engineer. The last two are further along, so every screen has something to show.
   @leeds "3f6c1a2e-0a4b-4c8e-9a51-1d2e3f4a5b01"
-  @schools "3f6c1a2e-0a4b-4c8e-9a51-1d2e3f4a5b02"
-  @plant_room "3f6c1a2e-0a4b-4c8e-9a51-1d2e3f4a5b03"
-  @changing_rooms "3f6c1a2e-0a4b-4c8e-9a51-1d2e3f4a5b04"
-  @offices "3f6c1a2e-0a4b-4c8e-9a51-1d2e3f4a5b05"
+  @schools "8d21c0f4-6b3a-4e17-a2c9-5e0b7d4f1a02"
+  @plant_room "b47e9a16-2c58-4d0f-9e13-7a6c2b8d0f03"
+  @changing_rooms "51c9e3a7-8f02-4b6d-b7e4-0d3a9c1e5b04"
+  @offices "e0a4f7b2-3d91-4c5e-8a06-9b2f1c7d4e05"
   @changing_rooms_order "9a7d2c40-5e1b-4f3a-8c6d-2b1e0f9a8c04"
 
   # Refusals that mean a step's fact is already there, under a key of its own: the seed done.

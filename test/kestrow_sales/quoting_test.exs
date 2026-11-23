@@ -178,7 +178,7 @@ defmodule KestrowSales.QuotingTest do
       assert_received {:order, order}
 
       assert {order.order_id, order.quote_reference, order.postcode} ==
-               {order_id, "KS-" <> String.upcase(String.slice(quote_id, 0, 6)), "LS4 2QB"}
+               {order_id, "KS-" <> String.upcase(String.slice(quote_id, 0, 8)), "LS4 2QB"}
 
       [line] = order.lines
 

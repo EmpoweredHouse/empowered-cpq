@@ -50,6 +50,14 @@ defmodule KestrowSales.SeedTest do
              ]
     end
 
+    test "gives each sample quote a reference of its own" do
+      Seed.add("small")
+      {:ok, quotes} = EhOsContract.query(Quoting, %Quoting.Queries.Pipeline{}, actor: reader())
+      references = Enum.map(quotes, & &1.reference)
+
+      assert Enum.uniq(references) == references
+    end
+
     test "leaves each demonstration inquiry where its rules send it" do
       Seed.add("small")
       {:ok, quotes} = EhOsContract.query(Quoting, %Quoting.Queries.Pipeline{}, actor: reader())

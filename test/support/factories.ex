@@ -62,7 +62,7 @@ defmodule KestrowSales.Factories do
   def order_factory do
     %{
       order_id: "9a7d2c40-5e1b-4f3a-8c6d-2b1e0f9a8c04",
-      quote_reference: "KS-3F6C1A",
+      quote_reference: "KS-3F6C1A2E",
       customer_name: "Harrowgate Construction Ltd",
       site_address: "Kirkstall Works, Unit 4, Leeds",
       postcode: "LS4 2QB",

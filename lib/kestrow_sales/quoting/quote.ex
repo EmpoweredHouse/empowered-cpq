@@ -6,8 +6,9 @@ defmodule KestrowSales.Quoting.Quote do
 
   Two things the contract does not state, decided here:
 
-  - The reference is `KS-` and the first six characters of the quote's id, upper case: short
-    enough to say on the phone, and the same on every replay.
+  - The reference is `KS-` and the first eight characters of the quote's id, upper case: short
+    enough to say on the phone, and the same on every replay. Nothing checks it is unique: with
+    random ids, two quotes in a hundred thousand may share one.
   - A quote is valid for 14 days from the day it is sent, the window of the quote's validity
     watch (`quote_validity`).
   """
@@ -313,7 +314,7 @@ defmodule KestrowSales.Quoting.Quote do
   end
 
   defp reference(quote_id) do
-    short = quote_id |> String.replace("-", "") |> String.slice(0, 6) |> String.upcase()
+    short = quote_id |> String.replace("-", "") |> String.slice(0, 8) |> String.upcase()
     "KS-" <> short
   end
 end
