@@ -10,7 +10,8 @@ defmodule KestrowSales.Factories do
 
   use ExMachina.Ecto, repo: KestrowSales.Repo
 
-  alias KestrowSales.Domain.Values.LineField
+  alias KestrowSales.Contracts.Quoting.ReadModels.Quotes.Row
+  alias KestrowSales.Domain.Values.{ComponentNeed, Evaluation, LineField, QuoteLine}
 
   def leeds_inquiry_factory do
     %{
@@ -79,22 +80,51 @@ defmodule KestrowSales.Factories do
   end
 
   def accepted_quote_factory do
-    %{
-      order_id: "9a7d2c40-5e1b-4f3a-8c6d-2b1e0f9a8c04",
-      reference: "KS-3F6C1A2E",
+    %Row{
+      quote_id: "3f6c1a2e-0a4b-4c8e-9a51-1d2e3f4a5b01",
+      reference: "KS-3F4A5B01",
+      status: :accepted,
+      channel: :email,
       customer_name: "Harrowgate Construction Ltd",
+      raw_text: "We need 12 FD60 double-leaf doorsets.",
+      received_at: ~U[2026-11-24 08:40:00.000000Z],
       site_address: "Kirkstall Works, Unit 4, Leeds",
       postcode: "LS4 2QB",
       requested_from: ~D[2027-01-11],
       requested_to: ~D[2027-01-29],
-      lines: []
+      order_id: "9a7d2c40-5e1b-4f3a-8c6d-2b1e0f9a8c04",
+      handover: :pending,
+      questions_asked: [],
+      lines: [build(:quote_line)]
     }
+  end
+
+  def quote_line_factory do
+    %QuoteLine{
+      line_id: "line-1",
+      fields: [],
+      progress: :priced,
+      evaluation: %Evaluation{
+        catalogue_version: "2026-11-demo-1",
+        family: "doorset",
+        quantity: 12,
+        configuration: [],
+        reasons: [],
+        components: [build(:component_need)],
+        required_qualifications: ["fire_door_installer"],
+        install_minutes_per_unit: 395
+      }
+    }
+  end
+
+  def component_need_factory do
+    %ComponentNeed{sku: "DS-SEAL-INT", quantity: 2, unit_price: 2_900, lead_days: 7}
   end
 
   def order_factory do
     %{
       order_id: "9a7d2c40-5e1b-4f3a-8c6d-2b1e0f9a8c04",
-      quote_reference: "KS-3F6C1A2E",
+      quote_reference: "KS-3F4A5B01",
       customer_name: "Harrowgate Construction Ltd",
       site_address: "Kirkstall Works, Unit 4, Leeds",
       postcode: "LS4 2QB",

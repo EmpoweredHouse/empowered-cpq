@@ -36,8 +36,12 @@ defmodule KestrowSales.FieldServiceStubTest do
   end
 
   test "the day asked for, after the parts are in, is the start" do
-    assert {:ok, %{earliest_start: ~D[2027-01-11], limited_by: :parts}} =
-             estimate_installation_window(%{}, build(:estimate_request))
+    request = build(:estimate_request)
+
+    assert {:ok, %{earliest_start: start, limited_by: :parts}} =
+             estimate_installation_window(%{}, request)
+
+    assert start == request.requested_from
   end
 
   test "an order is taken, and reads as received" do

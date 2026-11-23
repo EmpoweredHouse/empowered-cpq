@@ -190,7 +190,8 @@ defmodule KestrowSales.QuotingTest do
       assert_received {:order, order}
 
       assert {order.order_id, order.quote_reference, order.postcode} ==
-               {order_id, "KS-" <> String.upcase(String.slice(quote_id, -8, 8)), "LS4 2QB"}
+               {order_id, "KS-" <> String.upcase(String.slice(quote_id, -8, 8)),
+                build(:site_details)["postcode"]}
 
       [line] = order.lines
 
@@ -272,17 +273,38 @@ defmodule KestrowSales.QuotingTest do
   end
 
   test "an order names what a newer catalogue no longer has by its id" do
-    need = %KestrowSales.Domain.Values.ComponentNeed{
-      sku: "DS-RETIRED",
-      quantity: 1,
-      unit_price: 1_000,
-      lead_days: 3
-    }
+    need = build(:component_need, sku: "DS-RETIRED")
+    line = build(:quote_line)
+    line = %{line | evaluation: %{line.evaluation | family: "door", components: [need]}}
+    quote = build(:accepted_quote, lines: [line])
 
-    quote = %{build(:accepted_quote) | lines: [line_of("door", [need])]}
-
-    assert %{lines: [%{product_label: "door", components: [%{label: "DS-RETIRED"}]}]} =
-             Quoting.order(quote)
+    assert Quoting.order(quote) == %{
+             order_id: quote.order_id,
+             quote_reference: quote.reference,
+             customer_name: quote.customer_name,
+             site_address: quote.site_address,
+             postcode: quote.postcode,
+             requested_from: quote.requested_from,
+             requested_to: quote.requested_to,
+             lines: [
+               %{
+                 line_id: line.line_id,
+                 product_label: "door",
+                 configuration: [],
+                 quantity: line.evaluation.quantity,
+                 components: [
+                   %{
+                     sku: "DS-RETIRED",
+                     label: "DS-RETIRED",
+                     quantity: need.quantity,
+                     lead_days: need.lead_days
+                   }
+                 ],
+                 required_qualifications: line.evaluation.required_qualifications,
+                 install_minutes_per_unit: line.evaluation.install_minutes_per_unit
+               }
+             ]
+           }
   end
 
   test "an order's progress is read from field service, never kept here", %{
@@ -363,24 +385,6 @@ defmodule KestrowSales.QuotingTest do
 
   defp signed_in(subject, capabilities),
     do: %{Session.session_key() => sign_in(subject, capabilities)}
-
-  defp line_of(family, needs) do
-    %KestrowSales.Domain.Values.QuoteLine{
-      line_id: "line-1",
-      fields: [],
-      progress: :priced,
-      evaluation: %KestrowSales.Domain.Values.Evaluation{
-        catalogue_version: "2026-11-demo-1",
-        family: family,
-        quantity: 1,
-        configuration: [],
-        reasons: [],
-        components: needs,
-        required_qualifications: [],
-        install_minutes_per_unit: 10
-      }
-    }
-  end
 
   defp setting(line, attribute) do
     setting = Enum.find(line.evaluation.configuration, &(&1.attribute == attribute))
