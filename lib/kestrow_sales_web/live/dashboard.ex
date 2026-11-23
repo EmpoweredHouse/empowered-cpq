@@ -72,14 +72,15 @@ defmodule KestrowSalesWeb.Dashboard do
     }
   end
 
-  # One dot for each quote of the week a person handled: the hours to its price or question, or,
-  # unanswered past its four hours, broken at the top. One still within its hours has no dot yet.
-  defp dots(monday, i, quotes, now) do
+  # One dot for each quote of the week a person handled and answered: the hours to its price or
+  # question. One not answered yet, late or not, has no time, so no dot.
+  defp dots(monday, i, quotes, _now) do
     for quote <- quotes,
         quote.route in [:estimator, :engineer],
         Date.beginning_of_week(DateTime.to_date(quote.received_at), :monday) == monday,
-        seconds = seconds(quote, now),
-        seconds != nil do
+        answered = first([quote.priced_at, quote.information_requested_at]),
+        answered != nil do
+      seconds = DateTime.diff(answered, quote.received_at)
       dx = (:erlang.phash2(quote.quote_id, 1000) / 1000 - 0.5) * 26
 
       %{
@@ -90,16 +91,6 @@ defmodule KestrowSalesWeb.Dashboard do
       }
     end
   end
-
-  defp seconds(quote, now) do
-    case first([quote.priced_at, quote.information_requested_at]) do
-      nil -> unanswered(DateTime.diff(now, quote.received_at))
-      answered -> DateTime.diff(answered, quote.received_at)
-    end
-  end
-
-  defp unanswered(seconds) when seconds > @four_hours, do: seconds
-  defp unanswered(_within), do: nil
 
   defp first(times) do
     case Enum.reject(times, &is_nil/1) do
