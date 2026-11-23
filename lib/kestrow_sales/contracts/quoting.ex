@@ -223,8 +223,10 @@ defmodule KestrowSales.Contracts.Quoting do
     command :request_information, "Ask the customer for information",
       by: [:estimator, :sample_data],
       emits: :information_requested,
-      rejects: :asked_while_a_line_waits do
+      rejects: [:asked_while_a_line_waits, :asks_something] do
       field :questions, {:list, :string}
+
+      constraint :asks_something, "The customer is asked at least one question"
     end
 
     command :approve_line, "Approve a non-standard line",
@@ -737,6 +739,15 @@ defmodule KestrowSales.Contracts.Quoting do
     given :line_referred_to_estimator, %{line_id: "line-1", reasons: @missing.reasons}
     command :request_information, %{questions: ["What fire rating do the doors need?"]}
     expect :information_requested
+  end
+
+  scenario "the customer is not asked nothing" do
+    given :inquiry_received, @received
+    given :inquiry_read, @read
+    given :line_evaluated, %{line_id: "line-1", fields: @vague_fields, evaluation: @missing}
+    given :line_referred_to_estimator, %{line_id: "line-1", reasons: @missing.reasons}
+    command :request_information, %{questions: []}
+    rejected :asks_something
   end
 
   scenario "nothing is asked of the customer while no line waits for an estimator" do

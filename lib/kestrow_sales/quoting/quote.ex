@@ -70,6 +70,9 @@ defmodule KestrowSales.Quoting.Quote do
     do: correct(command, line(state, command.line_id))
 
   @impl true
+  def request_information(%RequestInformation{questions: []}, _state),
+    do: reject(:asks_something)
+
   def request_information(%RequestInformation{} = command, state) do
     if Enum.any?(state.lines, &(&1.progress == :with_estimator)) do
       emit(%InformationRequested{quote_id: command.quote_id, questions: command.questions})
