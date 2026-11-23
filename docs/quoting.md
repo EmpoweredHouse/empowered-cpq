@@ -77,9 +77,9 @@ The read model `quotes` keeps what the pipeline and the dashboard ask without re
   `confirm_site_details`.
 
 `KestrowSales.Quoting.preview_line/3` evaluates a line with an estimator's corrections as
-`correct_line` would, recording nothing. `KestrowSales.Quoting.weeks/2` folds the quotes into
-Monday weeks (`KestrowSales.Quoting.Weeks`): only what the log holds. The weeks before the
-application ran are a fixture of the dashboard, labelled as demonstration history.
+`correct_line` would, reading the form as it does, and recording nothing.
+`KestrowSales.Quoting.weeks/2` folds the quotes into Monday weeks (`KestrowSales.Quoting.Weeks`):
+only what the log holds, so it answers nothing for the weeks before the application ran.
 
 ## Field service
 
@@ -138,8 +138,9 @@ accepted, its handover pending. Another order under an id it took is refused,
   production.
 - **KQ-0147 is 96 crew hours**, by a `labour` rule for FD60 double doorsets, as Michał chose on
   23 November. Rejected: the design's figures at the catalogue's 79 hours.
-- **The dashboard's history is a fixture**, never imported: production loads through `/api`,
-  which stamps the present. Rejected: a backdated seed, which production cannot run.
+- **The weeks before the application ran are not imported**: production loads through `/api`,
+  which stamps the present, so a page that shows them shows a fixture of its own. Rejected: a
+  backdated seed, which production cannot run.
 - **The dashboard's weeks are a context function over the pipeline**, folded in Elixir. Rejected:
   a contract query, which answers read-model rows, not computed weeks.
 
