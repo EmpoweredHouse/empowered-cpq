@@ -66,6 +66,34 @@ defmodule KestrowSales.InquiryReaderTest do
              {~D[2026-12-28], ~D[2027-01-08], "Dan"}
   end
 
+  test "a window's start without its month is in the month that puts it before the end" do
+    windows =
+      for text <- [
+            "Fitting between 28 and 3 March, please.",
+            "From 11 January 2027 to 29 January 2027."
+          ] do
+        {:ok, reading} = read(text, @received_on)
+        {reading.requested_from, reading.requested_to}
+      end
+
+    assert windows == [{~D[2027-02-28], ~D[2027-03-03]}, {~D[2027-01-11], ~D[2027-01-29]}]
+  end
+
+  test "the contact is the name after a sign-off, not the sentence after a thank-you" do
+    contacts =
+      for text <- [
+            "Thank you. We need 12 FD30 doorsets, 926 wide. Thanks!",
+            "Thanks! Looking for 12 FD60 doors asap",
+            "12 FD30 doors. Kind regards, Sean O'Brien",
+            "12 FD30 doors.\nRegards,\nRonan McDonald\nSite manager"
+          ] do
+        {:ok, reading} = read(text, @received_on)
+        reading.contact_name
+      end
+
+    assert contacts == [nil, nil, "Sean O'Brien", "Ronan McDonald"]
+  end
+
   test "a day that does not exist is no window" do
     {:ok, reading} = read("Between 30 and 31 February, please.", @received_on)
 

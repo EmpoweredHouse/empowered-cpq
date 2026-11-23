@@ -57,7 +57,7 @@ defmodule KestrowSales.InquiryReaderImpl do
   replaces it. A phrase that hedges ("about", "some") is read with low confidence. Whatever the
   text, it answers one doorset line, with empty fields for what it did not recognise. The window
   asked for is read from "between 11 and 29 January" or "from 11 January to 29 January", and the
-  contact from the name after a sign-off ("Thanks, Joanne Pryce").
+  contact from the name after a sign-off ("Thanks, Joanne Pryce", or the name on the next line).
   """
 
   @behaviour KestrowSales.InquiryReader
@@ -198,8 +198,10 @@ defmodule KestrowSales.InquiryReaderImpl do
   end
 
   defp window(text, received_on) do
+    months = Enum.join(@months, "|")
+
     pattern =
-      ~r/\b(?:between|from)\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s+(january|february|march|april|may|june|july|august|september|october|november|december))?\s+(?:and|to|until|-|–)\s+(\d{1,2})(?:st|nd|rd|th)?\s+(january|february|march|april|may|june|july|august|september|october|november|december)(?:\s+(\d{4}))?/i
+      ~r/\b(?:between|from)\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s+(#{months}))?(?:\s+\d{4})?\s+(?:and|to|until|-|–)\s+(\d{1,2})(?:st|nd|rd|th)?\s+(#{months})(?:\s+(\d{4}))?/i
 
     case Regex.run(pattern, text) do
       [_match, from_day, from_month, to_day, to_month | year] ->
@@ -210,24 +212,31 @@ defmodule KestrowSales.InquiryReaderImpl do
     end
   end
 
-  # The window's end is the first such day on or after `received_on`, or in the year written;
-  # its start is the day named before it, in the end's month when it names none.
+  # The window's end is the first such day on or after `received_on`, or in the year written; its
+  # start is the day named before it, in the month named, or else the latest month that puts it
+  # before the end: "between 28 and 3 March" starts on 28 February.
   defp dated_window(from_day, from_month, to_day, to_month, year, received_on) do
     with {:ok, to} <- day_of(to_day, to_month, year, received_on),
-         {:ok, from} <-
-           Date.new(
-             to.year,
-             month_number(from_month(from_month, to_month)),
-             String.to_integer(from_day)
-           ) do
-      {earlier(from, to), to}
+         {:ok, from} <- start(String.to_integer(from_day), from_month, to) do
+      {from, to}
     else
       _no_such_day -> {nil, nil}
     end
   end
 
-  defp from_month("", to_month), do: to_month
-  defp from_month(from_month, _to_month), do: from_month
+  defp start(day, "", to) do
+    month = if day > to.day, do: Date.shift(Date.beginning_of_month(to), month: -1), else: to
+    Date.new(month.year, month.month, day)
+  end
+
+  # A start after its end was written for the year before: "from 28 December to 8 January".
+  defp start(day, month, to) do
+    with {:ok, from} <- Date.new(to.year, month_number(month), day) do
+      if Date.compare(from, to) == :gt,
+        do: Date.new(to.year - 1, from.month, day),
+        else: {:ok, from}
+    end
+  end
 
   defp day_of(day, month, [year], _received_on),
     do: Date.new(String.to_integer(year), month_number(month), String.to_integer(day))
@@ -241,16 +250,14 @@ defmodule KestrowSales.InquiryReaderImpl do
     end
   end
 
-  # A start after its end was written for the year before: "from 28 December to 8 January".
-  defp earlier(from, to) do
-    if Date.compare(from, to) == :gt, do: Date.shift(from, year: -1), else: from
-  end
-
   defp month_number(month), do: Enum.find_index(@months, &(&1 == String.downcase(month))) + 1
 
+  # A sign-off is followed by a comma, or ends its line: "Thank you. We need…" names nobody.
   defp contact(text) do
+    name = "[A-Z][A-Za-z'’]*[a-z]"
+
     pattern =
-      ~r/\b(?i:many thanks|thank you|thanks|kind regards|best regards|regards|best wishes|cheers)\b[,.!]?\s+([A-Z][a-z]+(?:[ -][A-Z][a-z'-]+)?)/
+      ~r/\b(?i:many thanks|thank you|thanks|kind regards|best regards|regards|best wishes|cheers)\b(?:,\s*|[!.]?[ \t]*\r?\n\s*)(#{name}(?:[ -]#{name})?)/
 
     case Regex.scan(pattern, text) do
       [] -> nil
