@@ -121,6 +121,10 @@ accepted, its handover pending. Another order under an id it took is refused,
   estimator needs the role that holds its `sales_coordinator` capabilities there.
 - **In development field service is a stand-in** (`KestrowSales.FieldServiceStub`, in `dev/`),
   since nobody signs in through EHOS there; it answers plausible estimates and takes every order.
+- **In development the reader can be down**: `KESTROW_READER=down mix phx.server` reads with
+  `KestrowSales.InquiryReaderDown`, which never answers, so an inquiry waits unread for an
+  estimator to fill it by hand (`record_reading/3`). Started again without it, the waiting
+  readings are read.
 - **The demonstration is one story, `KestrowSales.Demo`**: the Sales design's pipeline at 08:40
   on 25 November, KQ-0129 to KQ-0152 without the security quotes, which are field service's own
   orders, and the people it names. Received in reference order, from the first number 129 and
