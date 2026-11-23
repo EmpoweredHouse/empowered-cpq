@@ -285,7 +285,7 @@ defmodule KestrowSalesWeb.QuoteView do
     who =
       case request.required_qualifications do
         [] -> "Installer"
-        list -> list |> Enum.map(&humanize/1) |> Enum.join(" and ") |> String.capitalize()
+        list -> list |> Enum.map_join(" and ", &humanize/1) |> String.capitalize()
       end
 
     "#{who} · #{request.install_hours} crew hours · parts in #{request.parts_lead_days} days · from #{Format.short(request.requested_from)}"

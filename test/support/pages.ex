@@ -60,14 +60,17 @@ defmodule KestrowSalesWeb.Pages do
     do: %{Session.session_key() => sign_in(subject, apply(__MODULE__, role, []))}
 
   @doc """
-  The Sales design's pipeline, recorded through the commands at `at`, every event stamped with it,
-  and the queues drained so each quote is read and routed.
+  The Sales design's pipeline, recorded through the commands as `KestrowSales.Seed` records it,
+  with the story's 08:40 on 25 November at `now`, and the queues drained so each quote is read
+  and routed. Field service's stand-in answers every order's progress.
   """
   @spec seeded(DateTime.t()) :: :ok
-  def seeded(at \\ ~U[2026-11-25 08:31:00Z]) do
+  def seeded(now \\ ~U[2026-11-25 08:40:00Z]) do
     EhOsContract.Testing.drain()
-    EhOsContract.Clock.at(at, fn -> KestrowSales.Seed.add("small") end)
+    config = Application.fetch_env!(:kestrow_sales, KestrowSales.Seed)
+    KestrowSales.Seed.add("small", Keyword.put(config, :now, now))
     EhOsContract.Testing.drain()
+    Hammox.stub_with(KestrowSales.FieldServiceMock, KestrowSales.FieldServiceStub)
     :ok
   end
 

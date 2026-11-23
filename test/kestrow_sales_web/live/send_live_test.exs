@@ -1,0 +1,124 @@
+defmodule KestrowSalesWeb.SendLiveTest do
+  # Every append to the engine's log takes one lock, held for the sandbox's whole transaction.
+  use KestrowSalesWeb.ConnCase, async: false
+
+  import Hammox
+  import Phoenix.LiveViewTest
+  import KestrowSalesWeb.Pages
+
+  @holme_moss "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0129"
+  @kelham "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0136"
+  @wharfedale "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0140"
+  @calder_vale "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0147"
+
+  setup do
+    seeded()
+    now(~U[2026-11-25 08:40:00Z])
+    :ok
+  end
+
+  test "a quote sent and waiting shows the customer's document and the fourteen-day clock", %{
+    conn: conn
+  } do
+    {:ok, view, _html} = send_page(conn, @kelham)
+
+    assert view |> element("#document") |> render() =~ "Quotation KQ-0136"
+    assert view |> element("#answer-promise") |> render() =~ "14-day promise, due"
+    assert has_element?(view, "#accept")
+    assert has_element?(view, "#open-decline")
+  end
+
+  test "an acceptance hands the order over as the person, and reads its progress back", %{
+    conn: conn
+  } do
+    expect(KestrowSales.FieldServiceMock, :accept_order, fn _session, order ->
+      assert order.quote_reference == "KQ-0140"
+      :ok
+    end)
+
+    {:ok, view, _html} = send_page(conn, @wharfedale)
+    view |> element("#accept") |> render_click()
+    assert has_element?(view, "#handover-line", "Calling field service")
+
+    render_async(view, 3_000)
+    render_async(view, 3_000)
+
+    assert has_element?(view, "#status-badge", "Handed over")
+    assert has_element?(view, "#step-handover .badge", "Handed over")
+    assert has_element?(view, "#order-stage", "Received")
+  end
+
+  test "a handover field service does not take shows why, and a retry sends the same order", %{
+    conn: conn
+  } do
+    expect(KestrowSales.FieldServiceMock, :accept_order, fn _session, _order ->
+      {:error, :unavailable}
+    end)
+
+    {:ok, view, _html} = send_page(conn, @wharfedale)
+    view |> element("#accept") |> render_click()
+    render_async(view, 3_000)
+
+    assert view |> element("#handover-failed") |> render() =~ "Field service did not answer"
+    assert has_element?(view, "#status-badge", "Accepted")
+
+    expect(KestrowSales.FieldServiceMock, :accept_order, fn _session, _order -> :ok end)
+    view |> element("#retry") |> render_click()
+    render_async(view, 3_000)
+    render_async(view, 3_000)
+
+    assert has_element?(view, "#status-badge", "Handed over")
+  end
+
+  test "a decline is recorded with the customer's reason", %{conn: conn} do
+    {:ok, view, _html} = send_page(conn, @kelham)
+
+    view |> element("#open-decline") |> render_click()
+
+    view
+    |> form("#decline-form", decline: %{note: "Went with a cheaper quote"})
+    |> render_submit()
+
+    assert has_element?(view, "#status-badge", "Declined")
+    assert has_element?(view, "#handover-line", "Nothing to hand over")
+  end
+
+  test "a quote handed over earlier reads its order's progress when it opens", %{conn: conn} do
+    expect(KestrowSales.FieldServiceMock, :order_status, fn _session, _order_id ->
+      {:ok, build(:order_status, order_reference: "KO-0091", stage: "scheduled")}
+    end)
+
+    {:ok, view, _html} = send_page(conn, @holme_moss)
+    render_async(view, 3_000)
+
+    assert has_element?(view, "#order-stage", "Scheduled")
+    assert view |> element("#order-progress") |> render() =~ "Mon 18 – Tue 26 Jan 2027"
+  end
+
+  test "field service not answering a read says so, and keeps the page", %{conn: conn} do
+    expect(KestrowSales.FieldServiceMock, :order_status, fn _session, _order_id ->
+      {:error, :unavailable}
+    end)
+
+    {:ok, view, _html} = send_page(conn, @holme_moss)
+    render_async(view, 3_000)
+
+    assert has_element?(view, "#order-unreachable", "Could not read field service")
+  end
+
+  test "a quote without an estimate cannot be sent yet", %{conn: conn} do
+    {:ok, view, _html} = send_page(conn, @calder_vale)
+
+    assert has_element?(view, "#send-quote[disabled]")
+  end
+
+  test "an engineer sees the steps, and records none of them", %{conn: conn} do
+    {:ok, view, _html} = conn |> signed_in("tom", :engineer) |> live(~p"/quotes/#{@kelham}/send")
+
+    refute has_element?(view, "#accept")
+    refute has_element?(view, "#open-decline")
+  end
+
+  defp send_page(conn, quote_id),
+    do: conn |> signed_in("ruth", :estimator) |> live(~p"/quotes/#{quote_id}/send")
+end

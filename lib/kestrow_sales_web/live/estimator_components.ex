@@ -547,31 +547,47 @@ defmodule KestrowSalesWeb.EstimatorComponents do
   defp rows(line, task) do
     evaluation = task.evaluation
     reasons = (evaluation && evaluation.reasons) || []
+    configuration = (evaluation && evaluation.configuration) || []
+    fields = (line && line.fields) || []
 
     for attribute <- attributes() do
-      reason = Enum.find(reasons, &(Catalogue.reason_attribute(&1) == attribute))
-      field = line && Enum.find(line.fields, &(&1.attribute == attribute))
-      setting = evaluation && Enum.find(evaluation.configuration, &(&1.attribute == attribute))
-      value = Map.get(task.values, attribute, "")
-
-      %{
-        attribute: attribute,
-        label: @labels[attribute] || attribute,
-        value: value,
-        options: options(attribute),
-        changed?:
-          value != Map.get(task.shown, attribute) or MapSet.member?(task.confirmed, attribute) or
-            (field != nil and field.given_by == :estimator),
-        reason: reason && @kinds[reason.kind],
-        short: reason && short(reason, field),
-        title: if(reason, do: detail(reason, field), else: origin_title(setting, field)),
-        can_confirm?:
-          reason != nil and reason.kind == :uncertain and value != "" and
-            not MapSet.member?(task.confirmed, attribute),
-        origin: origin(setting)
-      }
+      row(
+        attribute,
+        task,
+        Enum.find(reasons, &(Catalogue.reason_attribute(&1) == attribute)),
+        Enum.find(fields, &(&1.attribute == attribute)),
+        Enum.find(configuration, &(&1.attribute == attribute))
+      )
     end
   end
+
+  defp row(attribute, task, reason, field, setting) do
+    value = Map.get(task.values, attribute, "")
+    confirmed? = MapSet.member?(task.confirmed, attribute)
+
+    %{
+      attribute: attribute,
+      label: @labels[attribute] || attribute,
+      value: value,
+      options: options(attribute),
+      changed?:
+        value != Map.get(task.shown, attribute) or confirmed? or given_by_estimator?(field),
+      reason: reason && @kinds[reason.kind],
+      short: reason && short(reason, field),
+      title: title(reason, setting, field),
+      can_confirm?: uncertain?(reason) and value != "" and not confirmed?,
+      origin: origin(setting)
+    }
+  end
+
+  defp given_by_estimator?(%{given_by: :estimator}), do: true
+  defp given_by_estimator?(_field), do: false
+
+  defp uncertain?(%{kind: :uncertain}), do: true
+  defp uncertain?(_reason), do: false
+
+  defp title(nil, setting, field), do: origin_title(setting, field)
+  defp title(reason, _setting, field), do: detail(reason, field)
 
   defp options("quantity"), do: nil
 

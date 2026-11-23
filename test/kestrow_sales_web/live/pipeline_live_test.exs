@@ -8,7 +8,7 @@ defmodule KestrowSalesWeb.PipelineLiveTest do
   @morning ~U[2026-11-25 08:40:00Z]
 
   setup do
-    seeded(~U[2026-11-25 06:50:00Z])
+    seeded(@morning)
     now(@morning)
     :ok
   end
