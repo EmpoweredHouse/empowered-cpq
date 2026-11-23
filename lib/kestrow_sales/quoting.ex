@@ -181,6 +181,47 @@ defmodule KestrowSales.Quoting do
          do: observed(fn -> FieldService.current().order_status(session, order_id) end)
   end
 
+  @doc """
+  Confirms the quote's site and the dates the installation is requested between. `params` are
+  the form's: `site_address`, `postcode`, `requested_from` and `requested_to` (ISO 8601).
+  """
+  @spec confirm_site(Actor.t(), String.t(), map()) :: {:ok, struct()} | {:error, term()}
+  def confirm_site(%Actor{} = actor, quote_id, params),
+    do: form_command(actor, "confirm_site_details", quote_id, params)
+
+  @doc """
+  Corrects a line with an estimator's values. `params` are the correction form's, as
+  `preview_line/3` reads them, with the `line_id`.
+  """
+  @spec correct_line(Actor.t(), String.t(), map()) :: {:ok, struct()} | {:error, term()}
+  def correct_line(%Actor{} = actor, quote_id, params),
+    do: form_command(actor, "correct_line", quote_id, params)
+
+  @doc "Records the questions the customer was asked, `params[\"questions\"]`."
+  @spec request_information(Actor.t(), String.t(), map()) :: {:ok, struct()} | {:error, term()}
+  def request_information(%Actor{} = actor, quote_id, params),
+    do: form_command(actor, "request_information", quote_id, params)
+
+  @doc "An engineer approves a non-standard line: `line_id`, and a `note` if any."
+  @spec approve_line(Actor.t(), String.t(), map()) :: {:ok, struct()} | {:error, term()}
+  def approve_line(%Actor{} = actor, quote_id, params),
+    do: form_command(actor, "approve_line", quote_id, params)
+
+  @doc "An engineer rejects a non-standard line, back to an estimator: `line_id`, `note`."
+  @spec reject_line(Actor.t(), String.t(), map()) :: {:ok, struct()} | {:error, term()}
+  def reject_line(%Actor{} = actor, quote_id, params),
+    do: form_command(actor, "reject_line", quote_id, params)
+
+  @doc "Sends the quote: records it sent, valid for 14 days. Nothing is emailed."
+  @spec send_quote(Actor.t(), String.t()) :: {:ok, struct()} | {:error, term()}
+  def send_quote(%Actor{} = actor, quote_id),
+    do: form_command(actor, "send_quote", quote_id, %{})
+
+  @doc "Records the customer's decline, with their reason in `note` if they gave one."
+  @spec record_decline(Actor.t(), String.t(), map()) :: {:ok, struct()} | {:error, term()}
+  def record_decline(%Actor{} = actor, quote_id, params),
+    do: form_command(actor, "record_customer_decline", quote_id, params)
+
   @doc "What field service is asked to estimate for `quote`: what all its lines need together."
   @spec estimate_request(quote_row()) ::
           {:ok, FieldService.estimate_request()} | {:error, :site_not_confirmed}
@@ -328,6 +369,15 @@ defmodule KestrowSales.Quoting do
   defp handed_over(_quote), do: {:error, :not_handed_over}
 
   defp observed(call), do: Dependency.observe(Quoting, :field_service, call)
+
+  # A page's form, sent as the form sent it, for the quote the page is about.
+  defp form_command(actor, name, quote_id, params) do
+    EhOsContract.call({:command, "kestrow-sales.#{name}"}, params,
+      actor: actor,
+      form: true,
+      data: %{quote_id: quote_id}
+    )
+  end
 
   defp command(actor, name, fields, idempotency_key \\ nil) do
     EhOsContract.call({:command, "kestrow-sales.#{name}"}, fields,
