@@ -144,7 +144,10 @@ defmodule KestrowSales.Quoting do
      }}
   end
 
-  @doc "The order an accepted quote becomes in field service, with the catalogue's labels."
+  @doc """
+  The order an accepted quote becomes in field service, with the catalogue's labels, or the ids
+  of what the catalogue no longer has.
+  """
   @spec order(quote_row()) :: FieldService.order()
   def order(quote) do
     %{
@@ -164,7 +167,7 @@ defmodule KestrowSales.Quoting do
 
     %{
       line_id: line.line_id,
-      product_label: Catalog.family(evaluation.family).label,
+      product_label: label(Catalog.family(evaluation.family), evaluation.family),
       configuration:
         Enum.map(evaluation.configuration, &%{attribute: &1.attribute, value: &1.value}),
       quantity: evaluation.quantity,
@@ -177,11 +180,15 @@ defmodule KestrowSales.Quoting do
   defp component(need) do
     %{
       sku: need.sku,
-      label: Catalog.component(need.sku).label,
+      label: label(Catalog.component(need.sku), need.sku),
       quantity: need.quantity,
       lead_days: need.lead_days
     }
   end
+
+  # A quote priced under an older catalogue may name what this one no longer has: its id stands in.
+  defp label(nil, id), do: id
+  defp label(%{label: label}, _id), do: label
 
   defp estimate_fields(quote_id, estimate) do
     %{

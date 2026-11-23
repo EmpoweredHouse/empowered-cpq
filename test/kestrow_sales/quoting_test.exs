@@ -220,6 +220,20 @@ defmodule KestrowSales.QuotingTest do
     assert quote.valid_until == Date.add(DateTime.to_date(quote.sent_at), 13)
   end
 
+  test "an order names what a newer catalogue no longer has by its id" do
+    need = %KestrowSales.Domain.Values.ComponentNeed{
+      sku: "DS-RETIRED",
+      quantity: 1,
+      unit_price: 1_000,
+      lead_days: 3
+    }
+
+    quote = %{build(:accepted_quote) | lines: [line_of("door", [need])]}
+
+    assert %{lines: [%{product_label: "door", components: [%{label: "DS-RETIRED"}]}]} =
+             Quoting.order(quote)
+  end
+
   test "an order's progress is read from field service, never kept here", %{
     actor: actor,
     session: session
@@ -291,6 +305,24 @@ defmodule KestrowSales.QuotingTest do
 
   defp signed_in(subject, capabilities),
     do: %{Session.session_key() => sign_in(subject, capabilities)}
+
+  defp line_of(family, needs) do
+    %KestrowSales.Domain.Values.QuoteLine{
+      line_id: "line-1",
+      fields: [],
+      progress: :priced,
+      evaluation: %KestrowSales.Domain.Values.Evaluation{
+        catalogue_version: "2026-11-demo-1",
+        family: family,
+        quantity: 1,
+        configuration: [],
+        reasons: [],
+        components: needs,
+        required_qualifications: [],
+        install_minutes_per_unit: 10
+      }
+    }
+  end
 
   defp setting(line, attribute) do
     setting = Enum.find(line.evaluation.configuration, &(&1.attribute == attribute))

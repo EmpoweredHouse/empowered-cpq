@@ -59,6 +59,19 @@ defmodule KestrowSales.Factories do
     }
   end
 
+  def accepted_quote_factory do
+    %{
+      order_id: "9a7d2c40-5e1b-4f3a-8c6d-2b1e0f9a8c04",
+      reference: "KS-3F6C1A2E",
+      customer_name: "Harrowgate Construction Ltd",
+      site_address: "Kirkstall Works, Unit 4, Leeds",
+      postcode: "LS4 2QB",
+      requested_from: ~D[2027-01-11],
+      requested_to: ~D[2027-01-29],
+      lines: []
+    }
+  end
+
   def order_factory do
     %{
       order_id: "9a7d2c40-5e1b-4f3a-8c6d-2b1e0f9a8c04",
