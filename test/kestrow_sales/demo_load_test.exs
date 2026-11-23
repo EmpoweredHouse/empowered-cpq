@@ -43,6 +43,22 @@ defmodule KestrowSales.DemoLoadTest do
              {nil, "KO-0091"}
   end
 
+  test "without field service, records KQ-0129's handover with the story's number" do
+    config = %{config() | field: nil, tokens: %{config().tokens | field: nil}}
+
+    assert {:ok, [holme_moss | _rest]} = DemoLoad.run(config, fn _said -> :ok end)
+
+    assert {Process.get(:sent_to_field_service), holme_moss["status"],
+            holme_moss["order_reference"]} == {nil, "handed_over", "KO-0091"}
+  end
+
+  test "stops at a step whose role it has no credential for, naming the role and no credential" do
+    config = %{config() | tokens: %{config().tokens | engineer: nil}}
+
+    assert DemoLoad.run(config, fn _said -> :ok end) ==
+             {:error, {"kq-0136-approved", {:no_credential, :engineer}}}
+  end
+
   test "refuses an installation that holds quotes of its own" do
     {:ok, _receipt} =
       EhOsContract.call(

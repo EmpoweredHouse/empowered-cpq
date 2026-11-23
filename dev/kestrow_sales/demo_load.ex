@@ -14,6 +14,8 @@ defmodule KestrowSales.DemoLoad do
     order to field service's `accept_order`, its number read back from `order_status`, then
     `record_handover` with that number. An order field service holds already, as its own
     demonstration's load takes KO-0091, is not sent again: its number is read and recorded.
+    Without a credential for field service (`field: nil`), the handover is recorded with the
+    story's number, as `/api` lets an estimator record it.
   - **It refuses an installation that holds quotes of its own**: the reference sequence would
     give the story's quotes other numbers. One that holds only the story's goes on.
   """
@@ -28,11 +30,11 @@ defmodule KestrowSales.DemoLoad do
   """
   @type config :: %{
           sales: String.t(),
-          field: String.t(),
+          field: String.t() | nil,
           tokens: %{
             estimator: String.t(),
             engineer: String.t(),
-            field: String.t()
+            field: String.t() | nil
           },
           req: keyword(),
           wait: (-> term())
@@ -77,6 +79,11 @@ defmodule KestrowSales.DemoLoad do
          do: {:ok, "#{key}: #{quote["reference"]} #{quote["status"]}"}
   end
 
+  defp take(%{key: key, command: {"record_handover", fields}}, %{field: nil} = config, _params) do
+    with :ok <- command(config, :estimator, key, "record_handover", fields),
+         do: {:ok, "#{key}: handed over as #{fields["order_reference"]}, without field service"}
+  end
+
   defp take(%{key: key, command: {"record_handover", fields}}, config, _params),
     do: hand_over(config, key, fields)
 
@@ -117,15 +124,14 @@ defmodule KestrowSales.DemoLoad do
   end
 
   # The order's number, once field service holds the order: sent first when it does not.
-  defp taken(config, quote, order_id) do
-    case order_status(config, order_id) do
-      {:ok, %{"row" => nil}} ->
-        with :ok <- accept_order(config, quote), do: number(order_status(config, order_id))
+  defp taken(config, quote, order_id),
+    do: taken(config, quote, order_id, order_status(config, order_id))
 
-      held ->
-        number(held)
-    end
+  defp taken(config, quote, order_id, {:ok, %{"row" => nil}}) do
+    with :ok <- accept_order(config, quote), do: number(order_status(config, order_id))
   end
+
+  defp taken(_config, _quote, _order_id, held), do: number(held)
 
   defp order_status(config, order_id),
     do: get(config, :field, :field, "kestrow-field-service.order_status", order_id: order_id)
@@ -140,34 +146,51 @@ defmodule KestrowSales.DemoLoad do
     order = quote |> atoms() |> dated() |> Quoting.order() |> Wire.order()
     url = config.field <> "/api/commands/kestrow-field-service.accept_order"
 
-    config.req
-    |> Keyword.merge(url: url, json: order, auth: {:bearer, config.tokens.field})
-    |> Req.post()
-    |> answered()
+    with {:ok, token} <- token(config, :field) do
+      config.req
+      |> Keyword.merge(url: url, json: order, auth: {:bearer, token})
+      |> Req.post()
+      |> answered()
+    end
   end
 
   defp command(config, role, key, name, fields) do
-    config.req
-    |> Keyword.merge(
-      url: config.sales <> "/api/commands/kestrow-sales." <> name,
-      json: fields,
-      auth: {:bearer, Map.fetch!(config.tokens, role)},
-      headers: [{"idempotency-key", "demo:" <> key}]
-    )
-    |> Req.post()
-    |> answered()
+    with {:ok, token} <- token(config, role) do
+      config.req
+      |> Keyword.merge(
+        url: config.sales <> "/api/commands/kestrow-sales." <> name,
+        json: fields,
+        auth: {:bearer, token},
+        headers: [{"idempotency-key", "demo:" <> key}]
+      )
+      |> Req.post()
+      |> answered()
+    end
   end
 
   defp get(config, application, role, query, params) do
-    config.req
-    |> Keyword.merge(
-      url: Map.fetch!(config, application) <> "/api/queries/" <> query,
-      params: params,
-      auth: {:bearer, Map.fetch!(config.tokens, role)}
-    )
-    |> Req.get()
-    |> body()
+    with {:ok, token} <- token(config, role) do
+      config.req
+      |> Keyword.merge(
+        url: address(config, application) <> "/api/queries/" <> query,
+        params: params,
+        auth: {:bearer, token}
+      )
+      |> Req.get()
+      |> body()
+    end
   end
+
+  # A role's credential, never the others' in what a failure says.
+  defp token(config, role) do
+    case Map.fetch(config.tokens, role) do
+      {:ok, token} when is_binary(token) -> {:ok, token}
+      _none -> {:error, {:no_credential, role}}
+    end
+  end
+
+  defp address(config, :sales), do: config.sales
+  defp address(config, :field), do: config.field
 
   defp answered({:ok, %Req.Response{status: 200}}), do: :ok
   defp answered(refused), do: body(refused)
@@ -182,13 +205,12 @@ defmodule KestrowSales.DemoLoad do
   defp fresh(config) do
     ours = for %{command: {"receive_inquiry", fields}} <- Demo.steps(), do: fields["quote_id"]
 
-    with {:ok, rows} <- rows(get(config, :sales, :estimator, "kestrow-sales.pipeline", [])) do
-      case Enum.reject(rows, &(&1["quote_id"] in ours)) do
-        [] -> :ok
-        others -> {:error, {:not_fresh, Enum.map(others, & &1["reference"])}}
-      end
-    end
+    with {:ok, rows} <- rows(get(config, :sales, :estimator, "kestrow-sales.pipeline", [])),
+         do: only_ours(Enum.reject(rows, &(&1["quote_id"] in ours)))
   end
+
+  defp only_ours([]), do: :ok
+  defp only_ours(others), do: {:error, {:not_fresh, Enum.map(others, & &1["reference"])}}
 
   # A quote as `/api` writes it, with the keys `KestrowSales.Quoting.order/1` reads.
   defp atoms(map) when is_map(map),

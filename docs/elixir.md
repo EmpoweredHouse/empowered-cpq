@@ -95,6 +95,9 @@ it is the router's pipelines' and the context's, which takes the actor.
 - **`dev/` holds a stand-in for another system** where development cannot reach it:
   `KestrowSales.FieldServiceStub`, compiled in development and tests (`elixirc_paths/1`), never in
   a release. This narrows "only real implementations live in `lib/`": a stand-in a person uses
-  while developing is not a test's double, so it is not in `test/support/` either.
+  while developing is not a test's double, so it is not in `test/support/` either. It also holds
+  the tools a developer runs from a shell, which no release needs: the demonstration's load
+  (`mix kestrow_sales.load_demo`, `KestrowSales.DemoLoad`), which may read the environment as a
+  Mix task does.
 - **The catalogue is read at compile time** (`KestrowSales.Catalog`), so a decision that reads it
   stays pure; changing `priv/catalog/doorsets.json` recompiles it.
