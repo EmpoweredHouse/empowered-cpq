@@ -3,6 +3,12 @@
 # version's fields change in place only where rows written with them still read with
 # today's declaration. Commit this file.
 %{
+  "kestrow-sales.people.named" => %{
+    1 => [
+      full_name: [type: :string],
+      person_id: [type: :id]
+    ]
+  },
   "kestrow-sales.quoting.all_lines_priced" => %{
     1 => [
       quote_id: [type: :id],

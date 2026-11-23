@@ -32,7 +32,8 @@ defmodule KestrowSalesWeb.Router do
   scope "/api" do
     pipe_through :commands
 
-    forward "/", EhOsContract.Plug, contracts: [KestrowSales.Contracts.Quoting]
+    forward "/", EhOsContract.Plug,
+      contracts: [KestrowSales.Contracts.Quoting, KestrowSales.Contracts.People]
   end
 
   scope "/auth" do

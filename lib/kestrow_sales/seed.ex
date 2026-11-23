@@ -25,6 +25,8 @@ defmodule KestrowSales.Seed do
 
   alias EhOsContract.{Actor, Receipt, Rejection}
   alias KestrowSales.Contracts.Quoting
+  alias KestrowSales.Contracts.People
+  alias KestrowSales.Contracts.People.Commands.NamePerson
   alias KestrowSales.Contracts.Quoting.Events.InquiryRead
   alias KestrowSales.Domain.Values.Correction
   alias KestrowSales.Quoting.ReadInquiry
@@ -61,6 +63,11 @@ defmodule KestrowSales.Seed do
   # which are field service's own orders. Received in reference order, so the reference sequence
   # (first number 129, and the numbers it skips) gives each its design's number. Each quote's id is
   # a made-up UUID, the same at every start.
+  # Ruth Ellison, the estimator, and Tom Hadley, the engineer: made-up ids, the ones a developer
+  # signs in as (`/dev/sign-in`) to be them.
+  @ruth_ellison "5e1a7c3b-2f4d-4e6a-9b8c-0d1e2f3a0001"
+  @tom_hadley "5e1a7c3b-2f4d-4e6a-9b8c-0d1e2f3a0002"
+
   @holme_moss "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0129"
   @holme_moss_order "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c9091"
   @kelham "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0136"
@@ -160,13 +167,23 @@ defmodule KestrowSales.Seed do
   defp steps("empty"), do: []
 
   defp steps("small") do
-    holme_moss() ++
+    people() ++
+      holme_moss() ++
       kelham() ++
       sefton() ++
       wharfedale() ++
       brightside() ++
       castlegate() ++
       ironbridge() ++ marlowe() ++ calder_vale() ++ brindley() ++ ashcombe() ++ open_today()
+  end
+
+  # The Sales design's people, under the ids a development sign-in gives them (docs/people.md).
+  defp people do
+    for {key, id, name} <- [
+          {"ruth-ellison", @ruth_ellison, "Ruth Ellison"},
+          {"tom-hadley", @tom_hadley, "Tom Hadley"}
+        ],
+        do: {"person-" <> key, People, %NamePerson{person_id: id, full_name: name}}
   end
 
   # Handed over as KO-0091 in the design; the seed records the acceptance, and leaves the
