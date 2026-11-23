@@ -35,8 +35,8 @@ defmodule KestrowSales.SeedTest do
     end
 
     test "stamps each step at its time in the story, moved so the story's 08:40 is now" do
-      now = ~U[2026-12-02 08:40:00Z]
-      Seed.add("small", Keyword.put(config(), :now, now))
+      Hammox.stub(KestrowSales.ClockMock, :now, fn -> ~U[2026-12-02 08:40:00Z] end)
+      Seed.add("small")
       {:ok, quotes} = EhOsContract.query(Quoting, %Quoting.Queries.Pipeline{}, actor: reader())
       quotes = Map.new(quotes, &{&1.reference, &1})
 
@@ -111,6 +111,4 @@ defmodule KestrowSales.SeedTest do
   end
 
   defp reader, do: Actor.credential("u-estimator", ["kestrow-sales.pipeline"])
-
-  defp config, do: Application.fetch_env!(:kestrow_sales, Seed)
 end
