@@ -211,6 +211,15 @@ defmodule KestrowSales.QuotingTest do
     end
   end
 
+  test "a quote sent is valid for 14 days, the day it is sent the first, before it lapses", %{
+    actor: actor,
+    session: session
+  } do
+    {:ok, quote} = Quoting.quote_detail(actor, sent(actor, session))
+
+    assert quote.valid_until == Date.add(DateTime.to_date(quote.sent_at), 13)
+  end
+
   test "an order's progress is read from field service, never kept here", %{
     actor: actor,
     session: session

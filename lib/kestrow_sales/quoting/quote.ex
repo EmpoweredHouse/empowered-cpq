@@ -9,8 +9,9 @@ defmodule KestrowSales.Quoting.Quote do
   - The reference is `KS-` and the first eight characters of the quote's id, upper case: short
     enough to say on the phone, and the same on every replay. Nothing checks it is unique: with
     random ids, two quotes in a hundred thousand may share one.
-  - A quote is valid for 14 days from the day it is sent, the window of the quote's validity
-    watch (`quote_validity`).
+  - A quote is valid for 14 days, the day it is sent the first of them, so it says it is valid
+    until the 13th day after it. The validity watch (`quote_validity`) lets it lapse 14 days to the
+    hour after it was sent, never before the day it names has ended.
   """
 
   use KestrowSales.Contracts.Quoting, aggregate: :quote
@@ -19,7 +20,8 @@ defmodule KestrowSales.Quoting.Quote do
   alias KestrowSales.Catalog.Rules
   alias KestrowSales.Domain.Values.{LineField, QuoteLine}
 
-  @validity_days 14
+  # The days after the day it is sent, which is the first of its 14.
+  @valid_days_after 13
 
   @impl true
   def receive_inquiry(_command, %State{status: status}) when status != nil,
@@ -119,7 +121,7 @@ defmodule KestrowSales.Quoting.Quote do
 
     emit(%SentToCustomer{
       quote_id: command.quote_id,
-      valid_until: Date.add(sent_on, @validity_days)
+      valid_until: Date.add(sent_on, @valid_days_after)
     })
   end
 
