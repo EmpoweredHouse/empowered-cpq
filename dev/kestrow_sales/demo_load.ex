@@ -12,7 +12,8 @@ defmodule KestrowSales.DemoLoad do
     load waits until the quote is read before its next step.
   - **A handover goes through field service**, as `KestrowSales.Quoting.hand_over/3` sends it: the
     order to field service's `accept_order`, its number read back from `order_status`, then
-    `record_handover` with that number.
+    `record_handover` with that number. An order field service holds already, as its own
+    demonstration's load takes KO-0091, is not sent again: its number is read and recorded.
   - **The people are named by the subjects of their credentials**: the person whose credential is
     the estimator's is named Ruth Ellison, the engineer's Tom Hadley.
   - **It refuses an installation that holds quotes of its own**: the reference sequence would
@@ -114,11 +115,7 @@ defmodule KestrowSales.DemoLoad do
            get(config, :sales, :estimator, "kestrow-sales.quote_detail",
              quote_id: fields["quote_id"]
            ),
-         :ok <- accept_order(config, quote),
-         {:ok, %{"row" => %{"order_reference" => number}}} <-
-           get(config, :field, :field, "kestrow-field-service.order_status",
-             order_id: fields["order_id"]
-           ),
+         {:ok, number} <- taken(config, quote, fields["order_id"]),
          :ok <-
            command(config, :estimator, key, "record_handover", %{
              fields
@@ -127,6 +124,24 @@ defmodule KestrowSales.DemoLoad do
       {:ok, "#{key}: #{quote["reference"]} handed over as #{number}"}
     end
   end
+
+  # The order's number, once field service holds the order: sent first when it does not.
+  defp taken(config, quote, order_id) do
+    case order_status(config, order_id) do
+      {:ok, %{"row" => nil}} ->
+        with :ok <- accept_order(config, quote), do: number(order_status(config, order_id))
+
+      held ->
+        number(held)
+    end
+  end
+
+  defp order_status(config, order_id),
+    do: get(config, :field, :field, "kestrow-field-service.order_status", order_id: order_id)
+
+  defp number({:ok, %{"row" => %{"order_reference" => number}}}), do: {:ok, number}
+  defp number({:ok, _no_number}), do: {:error, :no_order_number}
+  defp number(refused), do: refused
 
   # Field service takes the same order under its id once, and answers a second send as taken; so
   # no idempotency key, under which it would answer an order changed since as taken too.

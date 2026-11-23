@@ -23,6 +23,7 @@ defmodule KestrowSales.DemoLoadTest do
     test = self()
     assert {:ok, loaded} = DemoLoad.run(config(), fn said -> send(test, {:said, said}) end)
     assert_received {:said, "kq-0129-handed-over: KQ-0129 handed over as KO-0091"}
+    assert Process.get(:sent_to_field_service)
 
     assert {:ok, names} = KestrowSales.People.names(reader())
     assert names == %{@ruth => "Ruth Ellison", @tom => "Tom Hadley"}
@@ -34,6 +35,15 @@ defmodule KestrowSales.DemoLoadTest do
       end
 
     assert shown == KestrowSales.DemoPipeline.quotes()
+  end
+
+  test "sends field service no order it holds already, and records the number it gave" do
+    Process.put(:held_by_field_service, true)
+
+    assert {:ok, loaded} = DemoLoad.run(config(), fn _said -> :ok end)
+
+    assert {Process.get(:sent_to_field_service), hd(loaded)["order_reference"]} ==
+             {nil, "KO-0091"}
   end
 
   test "refuses an installation that holds quotes of its own" do
@@ -62,12 +72,18 @@ defmodule KestrowSales.DemoLoadTest do
     }
   end
 
-  # Sales is this application's endpoint; field service takes every order as KO-0091.
-  defp serve(%Plug.Conn{host: "field.test", method: "POST"} = conn),
-    do: Req.Test.json(conn, %{"events" => []})
+  # Sales is this application's endpoint; field service takes an order as KO-0091, or holds it
+  # already where the test says so. Req runs the plug in the test's process.
+  defp serve(%Plug.Conn{host: "field.test", method: "POST"} = conn) do
+    Process.put(:sent_to_field_service, true)
+    Req.Test.json(conn, %{"events" => []})
+  end
 
-  defp serve(%Plug.Conn{host: "field.test"} = conn),
-    do: Req.Test.json(conn, %{"row" => %{"order_reference" => "KO-0091"}})
+  defp serve(%Plug.Conn{host: "field.test"} = conn) do
+    if Process.get(:sent_to_field_service) || Process.get(:held_by_field_service),
+      do: Req.Test.json(conn, %{"row" => %{"order_reference" => "KO-0091"}}),
+      else: Req.Test.json(conn, %{"row" => nil})
+  end
 
   defp serve(conn), do: KestrowSalesWeb.Endpoint.call(conn, [])
 

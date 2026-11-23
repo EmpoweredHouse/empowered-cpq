@@ -164,9 +164,11 @@ so take the four just before the load, which takes a minute or two:
   each, with the ids of [docs/people.md](people.md); field service's own task, with
   `--url http://localhost:4100`, for its credential.
 
-Field service numbers the order when it takes it, in one series with its own direct orders: the
-load prints the number KQ-0129 got, which is the design's KO-0091 only when field service took
-eleven orders before it (KO-0080 to KO-0090), as its own demonstration's data does.
+KQ-0129's order has field service's own id for KO-0091 (`8d3c2f60-1a5b-4e7c-b0d9-2c6a00000091`),
+which field service's demonstration load (`mix kestrow_field_service.load`) takes as Ruth
+Ellison. Run that load first: the sales load then finds the order there, sends nothing to field
+service, and records the handover with the number it reads, KO-0091. Without it, the sales load
+sends the order, and field service numbers it next in its series.
 
 ## Decisions
 
