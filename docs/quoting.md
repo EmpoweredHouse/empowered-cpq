@@ -57,9 +57,14 @@ signs in through EHOS, so `KestrowSales.FieldServiceStub` (`dev/`) answers inste
 | a handover | command `accept_order` | the order id the acceptance named, the quote's reference, the customer, the site and the dates, and each line with its configuration, quantity, components, qualifications and minutes per unit |
 | an order's progress | query `order_status` | the order id |
 
-A component's `quantity` is per unit of its line, as `install_minutes_per_unit` is. The order id
-is a UUID sales gives at the acceptance; field service takes the same id once, so a handover that
-failed is tried again with it (`hand_over/3`) while the quote stays accepted, its handover pending.
+Field service holds its own account of this interface, `integration.md` among its docs. A
+line's configuration goes as a list of attribute and value pairs, field service's contract having
+no map type, and a component's `quantity` is per unit of its line, as `install_minutes_per_unit`
+is. An estimate with no start means no qualified crew is free within a year (`:no_crew_free`).
+The order id is a UUID sales gives at the acceptance; field service takes the same order under it
+once, so a handover that failed is tried again with it (`hand_over/3`) while the quote stays
+accepted, its handover pending. Another order under an id it took is refused,
+`accepted_order_unchanged`.
 
 ## Running it
 

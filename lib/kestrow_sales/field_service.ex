@@ -41,7 +41,7 @@ defmodule KestrowSales.FieldService do
   @type order_line :: %{
           line_id: String.t(),
           product_label: String.t(),
-          configuration: %{String.t() => String.t()},
+          configuration: [%{attribute: String.t(), value: String.t()}],
           quantity: pos_integer(),
           components: [component()],
           required_qualifications: [String.t()],
@@ -59,31 +59,42 @@ defmodule KestrowSales.FieldService do
           lines: [order_line()]
         }
 
-  @typedoc "An order's progress: `reached` holds when each stage it reached was reached."
+  @typedoc """
+  An order's progress: the furthest `stage` reached and the `status` it stands in, the window a
+  planner confirmed or proposed, the kit, and in `reached` when each stage was first reached.
+  """
   @type order_status :: %{
           stage: String.t(),
+          status: String.t() | nil,
           confirmed_from: Date.t() | nil,
           confirmed_to: Date.t() | nil,
+          proposed_from: Date.t() | nil,
+          proposed_to: Date.t() | nil,
           kit_status: String.t() | nil,
+          kit_ready_by: Date.t() | nil,
           crew_assigned: boolean(),
           reached: %{String.t() => String.t()}
         }
 
   @typedoc """
   Why a call failed: `:refused`, EHOS gives the person no credential there; `:signed_out`;
-  `:unavailable`, field service or EHOS cannot be reached; `{:rejected, invariant}` and
-  `{:invalid, fields}`, field service refused the call.
+  `:unavailable`, field service or EHOS cannot be reached; `:no_crew_free`, no qualified crew is
+  free within a year; `{:rejected, invariant}` and `{:invalid, fields}`, field service refused
+  the call, `{:rejected, "accepted_order_unchanged"}` among them for another order under an id it
+  already took.
   """
   @type failure ::
           :refused
           | :signed_out
           | :unavailable
+          | :no_crew_free
           | {:rejected, String.t()}
           | {:invalid, map()}
 
   @doc """
   Asks field service when an installation needing `request` could start and end, unconfirmed.
-  Answers its estimate, or why it could not.
+  Answers its estimate; `{:error, :no_crew_free}` when no crew qualified for it is free within a
+  year, or why else it could not.
   """
   @callback estimate_installation_window(session(), estimate_request()) ::
               {:ok, estimate()} | {:error, failure()}
@@ -179,7 +190,8 @@ end
 defmodule KestrowSales.FieldService.Wire do
   @moduledoc """
   What goes to field service and comes back, as its `EhOsContract.Plug` writes it: a query's
-  `row` or `rows`, a command's receipt, a refusal's `rejected` or `invalid`. Kept apart from the
+  `row`, a command's receipt, a refusal's `rejected` or `invalid`. An order's configuration goes
+  as a list of attribute and value pairs, field service's contract having no map type. Kept apart from the
   HTTP call so it can be tested without one.
   """
 
@@ -214,11 +226,16 @@ defmodule KestrowSales.FieldService.Wire do
   def answer({status, _body}) when status in [401, 403], do: {:error, :refused}
   def answer({_status, _body}), do: {:error, :unavailable}
 
-  @doc "The estimate a query answered, in its one row."
-  @spec estimate(map()) :: {:ok, KestrowSales.FieldService.estimate()} | {:error, :unavailable}
+  @doc """
+  The estimate a query answered, in its one row: `{:error, :no_crew_free}` when the row has no
+  start, no qualified crew being free within a year.
+  """
+  @spec estimate(map()) ::
+          {:ok, KestrowSales.FieldService.estimate()} | {:error, :unavailable | :no_crew_free}
   def estimate(body) do
     case row(body) do
-      %{"earliest_start" => start, "estimated_end" => finish} = row ->
+      %{"earliest_start" => start, "estimated_end" => finish} = row
+      when is_binary(start) and is_binary(finish) ->
         {:ok,
          %{
            earliest_start: Date.from_iso8601!(start),
@@ -226,6 +243,9 @@ defmodule KestrowSales.FieldService.Wire do
            limited_by: limited_by(row["limited_by"]),
            qualified_installers: row["qualified_installers"] || 0
          }}
+
+      %{"earliest_start" => nil} ->
+        {:error, :no_crew_free}
 
       _no_estimate ->
         {:error, :unavailable}
@@ -244,21 +264,24 @@ defmodule KestrowSales.FieldService.Wire do
         {:ok,
          %{
            stage: row["stage"],
+           status: row["status"],
            confirmed_from: date(row["confirmed_from"]),
            confirmed_to: date(row["confirmed_to"]),
+           proposed_from: date(row["proposed_from"]),
+           proposed_to: date(row["proposed_to"]),
            kit_status: row["kit_status"],
+           kit_ready_by: date(row["kit_ready_by"]),
            crew_assigned: row["crew_assigned"] == true,
            reached: reached(row)
          }}
     end
   end
 
-  # A timestamp for each stage reached: every field named `<stage>_at` that holds one.
+  # When each stage was first reached: every field named `<stage>_at` that holds a timestamp.
   defp reached(row),
     do: for({key, at} <- row, String.ends_with?(key, "_at"), at != nil, into: %{}, do: {key, at})
 
   defp row(%{"row" => row}), do: row
-  defp row(%{"rows" => [row | _]}), do: row
   defp row(_body), do: nil
 
   defp limited_by("parts"), do: :parts

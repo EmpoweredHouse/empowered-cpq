@@ -165,7 +165,8 @@ defmodule KestrowSales.Quoting do
     %{
       line_id: line.line_id,
       product_label: Catalog.family(evaluation.family).label,
-      configuration: Map.new(evaluation.configuration, &{&1.attribute, &1.value}),
+      configuration:
+        Enum.map(evaluation.configuration, &%{attribute: &1.attribute, value: &1.value}),
       quantity: evaluation.quantity,
       components: Enum.map(evaluation.components, &component/1),
       required_qualifications: evaluation.required_qualifications,

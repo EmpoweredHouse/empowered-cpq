@@ -6,8 +6,9 @@ defmodule KestrowSales.FieldServiceStub do
   holds it.
 
   An installation starts when the parts are in, counted in calendar days from today, or on the
-  day asked for if that is later; a crew of two works eight hours a day; with fewer than three
-  installers qualified for it, the crews limit the start, a week later.
+  day asked for if that is later, limited by the `parts` (the dates, as field service says it);
+  a crew of two works eight hours a day; with fewer than three installers qualified for it, the
+  `crew` limits the start, a week later.
   """
 
   @behaviour KestrowSales.FieldService
@@ -38,9 +39,13 @@ defmodule KestrowSales.FieldServiceStub do
     {:ok,
      %{
        stage: "received",
+       status: "received",
        confirmed_from: nil,
        confirmed_to: nil,
-       kit_status: "not_started",
+       proposed_from: nil,
+       proposed_to: nil,
+       kit_status: nil,
+       kit_ready_by: nil,
        crew_assigned: false,
        reached: %{"received_at" => DateTime.to_iso8601(Clock.current().now())}
      }}
@@ -51,11 +56,8 @@ defmodule KestrowSales.FieldServiceStub do
   defp start(parts_in, requested_from, installers) when installers < 3,
     do: {Date.add(later(parts_in, requested_from), 7), :crew}
 
-  defp start(parts_in, requested_from, _installers) do
-    if Date.compare(parts_in, requested_from) == :gt,
-      do: {parts_in, :parts},
-      else: {requested_from, :crew}
-  end
+  defp start(parts_in, requested_from, _installers),
+    do: {later(parts_in, requested_from), :parts}
 
   defp later(a, b), do: if(Date.compare(a, b) == :gt, do: a, else: b)
 end

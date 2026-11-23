@@ -180,8 +180,8 @@ defmodule KestrowSales.QuotingTest do
 
       [line] = order.lines
 
-      assert {line.product_label, line.quantity, line.configuration["fire_rating"]} ==
-               {"Doorset", 12, "FD60"}
+      assert {line.product_label, line.quantity, hd(line.configuration)} ==
+               {"Doorset", 12, %{attribute: "fire_rating", value: "FD60"}}
 
       assert %{sku: "DS-SEAL-INT", label: "Intumescent seal and smoke brush set, per leaf"} =
                Enum.find(line.components, &(&1.sku == "DS-SEAL-INT"))

@@ -36,29 +36,53 @@ defmodule KestrowSales.FieldService.WireTest do
     assert Wire.estimate(body) == {:ok, build(:installation_estimate)}
   end
 
-  test "an order goes with its dates in ISO 8601" do
-    order = %{requested_from: ~D[2027-01-11], requested_to: ~D[2027-01-29], order_id: "o-1"}
+  test "with no qualified crew free within a year, there is no estimate" do
+    body = %{
+      "row" => %{
+        "earliest_start" => nil,
+        "estimated_end" => nil,
+        "limited_by" => "crew",
+        "qualified_installers" => 0
+      }
+    }
 
-    assert Wire.order(order) == %{
-             requested_from: "2027-01-11",
-             requested_to: "2027-01-29",
-             order_id: "o-1"
-           }
+    assert Wire.estimate(body) == {:error, :no_crew_free}
+  end
+
+  test "an order goes with its dates in ISO 8601, and its configuration as pairs" do
+    order = build(:order)
+    sent = Wire.order(order)
+
+    assert {sent.requested_from, sent.requested_to} == {"2027-01-11", "2027-01-29"}
+
+    assert hd(sent.lines).configuration == [
+             %{attribute: "fire_rating", value: "FD60"},
+             %{attribute: "leaves", value: "double"}
+           ]
+
+    assert Jason.decode!(Jason.encode!(sent))["lines"] |> hd() |> Map.fetch!("configuration") ==
+             [
+               %{"attribute" => "fire_rating", "value" => "FD60"},
+               %{"attribute" => "leaves", "value" => "double"}
+             ]
   end
 
   test "an order's progress keeps a timestamp for each stage it reached" do
     body = %{
-      "rows" => [
-        %{
-          "stage" => "kitting",
-          "confirmed_from" => nil,
-          "confirmed_to" => nil,
-          "kit_status" => "partly_picked",
-          "crew_assigned" => false,
-          "received_at" => "2026-11-24T10:00:00Z",
-          "kitted_at" => nil
-        }
-      ]
+      "row" => %{
+        "stage" => "kitting",
+        "status" => "window_confirmed",
+        "confirmed_from" => "2027-01-18",
+        "confirmed_to" => "2027-01-26",
+        "proposed_from" => nil,
+        "proposed_to" => nil,
+        "kit_status" => "to_pick",
+        "kit_ready_by" => "2027-01-14",
+        "crew_assigned" => false,
+        "crew" => [],
+        "received_at" => "2026-11-24T10:00:00Z",
+        "kitted_at" => nil
+      }
     }
 
     assert Wire.order_status(body) == {:ok, build(:order_status)}

@@ -72,7 +72,10 @@ defmodule KestrowSales.Factories do
         %{
           line_id: "line-1",
           product_label: "Doorset",
-          configuration: %{"fire_rating" => "FD60", "leaves" => "double"},
+          configuration: [
+            %{attribute: "fire_rating", value: "FD60"},
+            %{attribute: "leaves", value: "double"}
+          ],
           quantity: 12,
           components: [
             %{
@@ -92,9 +95,13 @@ defmodule KestrowSales.Factories do
   def order_status_factory do
     %{
       stage: "kitting",
-      confirmed_from: nil,
-      confirmed_to: nil,
-      kit_status: "partly_picked",
+      status: "window_confirmed",
+      confirmed_from: ~D[2027-01-18],
+      confirmed_to: ~D[2027-01-26],
+      proposed_from: nil,
+      proposed_to: nil,
+      kit_status: "to_pick",
+      kit_ready_by: ~D[2027-01-14],
       crew_assigned: false,
       reached: %{"received_at" => "2026-11-24T10:00:00Z"}
     }
