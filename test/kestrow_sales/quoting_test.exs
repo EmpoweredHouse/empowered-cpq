@@ -262,7 +262,7 @@ defmodule KestrowSales.QuotingTest do
              {:error, :missing_capability}
   end
 
-  test "a quote sent is valid for 14 days, the day it is sent the first, before it lapses", %{
+  test "a quote sent is valid for 14 days, the day it is sent the first", %{
     actor: actor,
     session: session
   } do

@@ -112,7 +112,7 @@ defmodule KestrowSales.Processes.InquiryToOrder do
   scenario "accepted on the ninth day: kept", verdict: :satisfied, via: :eventually do
     given :inquiry_received, @received, at: "2026-11-24T09:00:00Z"
 
-    given :sent_to_customer, %{quote_id: "q-1", valid_until: "2026-12-08"},
+    given :sent_to_customer, %{quote_id: "q-1", valid_until: "2026-12-07"},
       at: "2026-11-24T15:00:00Z"
 
     given :customer_accepted,
@@ -127,7 +127,7 @@ defmodule KestrowSales.Processes.InquiryToOrder do
     via: :or_else do
     given :inquiry_received, @received, at: "2026-11-24T09:00:00Z"
 
-    given :sent_to_customer, %{quote_id: "q-1", valid_until: "2026-12-08"},
+    given :sent_to_customer, %{quote_id: "q-1", valid_until: "2026-12-07"},
       at: "2026-11-24T15:00:00Z"
 
     given :customer_declined, %{quote_id: "q-1"}, at: "2026-11-26T10:00:00Z"
@@ -137,7 +137,7 @@ defmodule KestrowSales.Processes.InquiryToOrder do
   scenario "lapsed with no answer: broken", verdict: :violated do
     given :inquiry_received, @received, at: "2026-11-24T09:00:00Z"
 
-    given :sent_to_customer, %{quote_id: "q-1", valid_until: "2026-12-08"},
+    given :sent_to_customer, %{quote_id: "q-1", valid_until: "2026-12-07"},
       at: "2026-11-24T15:00:00Z"
 
     given :lapsed, %{quote_id: "q-1"}, at: "2026-12-08T15:00:05Z"
