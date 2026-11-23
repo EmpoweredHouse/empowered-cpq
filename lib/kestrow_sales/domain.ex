@@ -12,7 +12,6 @@ defmodule KestrowSales.Domain do
 
   subdomain :selling, "Selling and installing engineered products", type: :core
   subdomain :product_range, "The product range", type: :supporting
-  subdomain :staff, "The people who work in the application", type: :generic
 
   context :quoting, "Quoting", subdomain: :selling do
     term "Inquiry",
@@ -89,15 +88,6 @@ defmodule KestrowSales.Domain do
     term "Requested", definition: "The dates the customer asked for the installation between"
   end
 
-  context :people, "People", subdomain: :staff do
-    term "Person",
-      definition:
-        "Someone who works in the application, known to it by the id EHOS's credential carries"
-
-    term "Full name",
-      definition: "How the pages call a person, which an administrator gives their id"
-  end
-
   context :catalog, "Catalogue", subdomain: :product_range do
     term "Product family",
       definition: "A kind of product Kestrow makes and installs, such as the doorset"
@@ -136,10 +126,6 @@ defmodule KestrowSales.Domain do
 
   actor :engineer, :human, "Engineer" do
     responsibility :non_standard, "Decides whether a non-standard line can be made"
-  end
-
-  actor :administrator, :human, "Administrator" do
-    responsibility :people, "Names the people who work in the application"
   end
 
   # The application's own code reading an inquiry: it records what the inquiry reader read.

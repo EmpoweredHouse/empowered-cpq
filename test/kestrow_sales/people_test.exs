@@ -1,25 +1,12 @@
 defmodule KestrowSales.PeopleTest do
-  use KestrowSales.DataCase, async: false
+  use ExUnit.Case, async: true
 
   alias EhOsContract.Actor
-  alias KestrowSales.Contracts.People
-  alias KestrowSales.Contracts.People.Commands.NamePerson
 
-  test "names every person named, by their id" do
-    for {id, name} <- [{"p-ruth", "Ruth Ellison"}, {"p-tom", "Tom Hadley"}] do
-      {:ok, _receipt} =
-        EhOsContract.dispatch(People, %NamePerson{person_id: id, full_name: name},
-          actor: Actor.system(:sample_data)
-        )
-    end
-
-    estimator = Actor.credential("u-estimator", ["kestrow-sales.people"])
-
-    assert KestrowSales.People.names(estimator) ==
-             {:ok, %{"p-ruth" => "Ruth Ellison", "p-tom" => "Tom Hadley"}}
-  end
-
-  test "is refused to a person who may not read the names" do
-    assert {:error, _refused} = KestrowSales.People.names(Actor.credential("u-nobody", []))
+  # The people `config/test.exs` gives the static directory, which stands in for EHOS's; one of
+  # them has no name, and is left out.
+  test "names every person EHOS holds a name for, by their id" do
+    assert KestrowSales.People.names(Actor.credential("u-ruth", [])) ==
+             {:ok, %{"u-ruth" => "Ruth Ellison", "u-tom" => "Tom Hadley"}}
   end
 end

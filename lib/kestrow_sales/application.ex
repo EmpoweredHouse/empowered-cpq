@@ -23,6 +23,8 @@ defmodule KestrowSales.Application do
       {EhOsContract.Auth, Application.get_env(:kestrow_sales, EhOsContract.Auth, [])},
       {KestrowSales.SignIn, Application.get_env(:kestrow_sales, EhOsContract.Auth.SignIn, [])},
       {EhOsContract.Auth.Development, [url: "http://localhost:4000"]},
+      # Its own credential at EHOS, to read the people, where EHOS gives it one.
+      workload(Application.get_env(:eh_os_contract_auth, :workload)),
       KestrowSalesWeb.Health,
       {DNSCluster, query: Application.get_env(:kestrow_sales, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: KestrowSales.PubSub},
@@ -35,8 +37,12 @@ defmodule KestrowSales.Application do
     # See https://elixir.hexdocs.pm/Supervisor.html
     # for other strategies and supported options
     opts = [strategy: :one_for_one, name: KestrowSales.Supervisor]
-    Supervisor.start_link(children, opts)
+    Supervisor.start_link(Enum.reject(children, &is_nil/1), opts)
   end
+
+  # Without it, development and tests read the people `people_directory` names instead.
+  defp workload(nil), do: nil
+  defp workload(_configured), do: EhOsContract.Auth.Workload
 
   # Tell Phoenix to update the endpoint configuration
   # whenever the application is updated.

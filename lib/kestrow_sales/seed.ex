@@ -14,7 +14,7 @@ defmodule KestrowSales.Seed do
     every change to a contract.
   - **`small` is the Sales design's demonstration** (`KestrowSales.Demo`): each step's params
     read as `/api` reads them (`EhOsContract.Form`), and each event stamped at its time in the
-    story, moved so that the story's 08:40 is when the seed runs (`:now` in `config`, a test's).
+    story, moved so that the story's 08:40 is when the seed runs (`KestrowSales.Clock`).
   - **A row the application owns itself** is written by the script, with an upsert or
     `on_conflict: :nothing`, never into the engine's tables.
   - **It runs at every start of the workload**, so each step is keyed `sample:<step>` and a
@@ -27,9 +27,9 @@ defmodule KestrowSales.Seed do
   """
 
   alias EhOsContract.{Actor, Form, Receipt, Rejection}
-  alias KestrowSales.Contracts.{People, Quoting}
+  alias KestrowSales.Contracts.Quoting
   alias KestrowSales.Contracts.Quoting.Events.InquiryRead
-  alias KestrowSales.Demo
+  alias KestrowSales.{Clock, Demo}
   alias KestrowSales.Quoting.ReadInquiry
 
   @app :kestrow_sales
@@ -113,7 +113,7 @@ defmodule KestrowSales.Seed do
     refuse_production!(config)
     EhOsContract.Registry.load!()
 
-    shift = DateTime.diff(config[:now] || DateTime.utc_now(), Demo.now(), :microsecond)
+    shift = DateTime.diff(Clock.current().now(), Demo.now(), :microsecond)
     {added, _receipts} = Enum.map_reduce(steps(known(profile)), %{}, &step(&1, &2, shift))
     added
   end
@@ -143,8 +143,7 @@ defmodule KestrowSales.Seed do
     command = command!(key, name, params)
 
     {outcome, receipt} =
-      name
-      |> contract()
+      Quoting
       |> EhOsContract.dispatch(command,
         actor: Actor.system(:sample_data),
         idempotency_key: "sample:#{key}",
@@ -166,9 +165,6 @@ defmodule KestrowSales.Seed do
         raise "the sample step #{key} is no #{name}: #{inspect(Keyword.keys(changeset.errors))}"
     end
   end
-
-  defp contract("name_person"), do: People
-  defp contract(_quoting), do: Quoting
 
   defp outcome({:ok, %Receipt{duplicate: false} = receipt}, _key), do: {:added, receipt}
   defp outcome({:ok, %Receipt{duplicate: true} = receipt}, _key), do: {:already, receipt}

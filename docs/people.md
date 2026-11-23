@@ -1,34 +1,34 @@
 # People
 
-Who the pages name. A credential EHOS issues carries a person's id, its subject, and nothing more
-about them, so the application keeps the names itself: the contract
-`lib/kestrow_sales/contracts/people.ex` is the specification, and this page holds what it cannot
-say.
+Who the pages name. A credential EHOS issues names a person by an id, its subject, and nothing
+more; EHOS keeps the company's people, their names among them, and the application reads them
+(`needs.people: read` in `ehos.yaml`, eh-os D-81). This page holds what the code cannot say.
 
-## How a name is given and read
+## How a name is read
 
-- **An administrator names an id** (`name_person`, the role `kestrow-sales.administrator`), at
-  `/api`; naming it again renames the person. The id is the subject of the person's credential,
-  as EHOS issues it: the one `EhOsContract.Auth.Session.actor/2` answers for them.
-- **A page reads every name** (`KestrowSales.People.names/1`, the query `people`), as a map from
-  id to name, to name the person signed in and whoever acted on a quote. An id nobody named has
-  no name; the page shows what it shows for a stranger.
-- **The seed names the Sales design's people** under made-up ids (`KestrowSales.Seed`): Ruth
+- **A page asks `KestrowSales.People.names/1`**: every name EHOS holds, as a map from id to name,
+  to name the person signed in and whoever acted on a quote (an engineer's `decided_by`). An id
+  EHOS holds no name for is not in it; the page shows the role instead.
+- **EHOS answers only once someone who manages people agrees**, for each environment. Until then
+  `names/1` answers `{:error, :not_agreed}`, and the pages show roles.
+- **The application reads as itself**, with its own credential (`EhOsContract.Auth.Workload`,
+  started where `config/runtime.exs` finds `EHOS_CLIENT_ID`), never as the person signed in.
+- **In development and tests the static directory answers** (`people_directory:` in
+  `config/dev.exs` and `config/test.exs`). Development lists the Sales design's people: Ruth
   Ellison, estimator, `5e1a7c3b-2f4d-4e6a-9b8c-0d1e2f3a0001`, and Tom Hadley, engineer,
-  `5e1a7c3b-2f4d-4e6a-9b8c-0d1e2f3a0002`. In development, sign in at `/dev/sign-in` with one of
-  those as the subject to be that person.
+  `5e1a7c3b-2f4d-4e6a-9b8c-0d1e2f3a0002`. Sign in at `/dev/sign-in` with one of those as the
+  subject to be that person.
+- **The seed names nobody**: it acts as `:sample_data`, so seeded history has no person in it.
+  The load (`mix kestrow_sales.load_demo`) acts as the people whose credentials it is given.
 
 ## Decisions
 
-- **The application keeps the names, by the credential's id.** EHOS's credential carries no
-  name. Rejected: a name typed on each page, which the log would hold as many times as it is
-  typed.
-- **A name is plain text, not `personal:`**, like the inquiry's contact: a personal field is
-  sealed with a key the seed cannot reach yet (ehos-tools#646), and the seed names the
-  demonstration's people. Rejected: sealing it now, which would leave the seed unable to name
-  anyone.
+- **Names come from EHOS, not from a contract of this application.** EHOS already holds a
+  person's name by their id, as field service reads it too. Rejected: a `people` contract whose
+  administrator names an id, which duplicated EHOS and kept names, as plain text, in a log nobody
+  can seal.
 
-## Gotchas
+## Before the demonstration
 
-- `mix eh_os_contract.check` gives the notice `free-text-not-personal` for `named.full_name`, as
-  for the inquiry's free text.
+- Someone who manages people at EHOS agrees to `people: read` for the demonstration's
+  environment, or the pages show roles where the design shows names.
