@@ -88,6 +88,27 @@ defmodule KestrowSalesWeb.PipelineLiveTest do
     assert render(view) =~ "The pipeline could not be read"
   end
 
+  test "an inquiry the reader could not read waits in Received, to be filled by hand", %{
+    conn: conn
+  } do
+    Hammox.stub(KestrowSales.InquiryReaderMock, :read, fn _text, _on -> {:error, :unavailable} end)
+
+    {:ok, _quote_id} =
+      KestrowSales.Quoting.receive_inquiry(actor(), Ecto.UUID.generate(), %{
+        "channel" => "email",
+        "customer_name" => "Trentside Schools Trust",
+        "raw_text" => "We need 16 new FD30 classroom doors."
+      })
+
+    EhOsContract.Testing.drain()
+    now(DateTime.add(DateTime.utc_now(), 60))
+
+    {:ok, view, _html} = conn |> signed_in("ruth", :estimator) |> live(~p"/")
+
+    assert view |> element("#column-received a", "Trentside Schools Trust") |> render() =~
+             "Reader down, fill by hand"
+  end
+
   defp id(reference) do
     {:ok, quotes} =
       KestrowSales.Quoting.pipeline(actor())

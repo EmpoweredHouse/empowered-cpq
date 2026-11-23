@@ -151,6 +151,9 @@ defmodule KestrowSalesWeb.EstimatorComponents do
   @doc false
   def handle_async(_name, _result, socket), do: {:noreply, socket}
 
+  # Nothing was read yet, so there is no line to check: the reading by hand comes first.
+  defp preview(%{assigns: %{task: %{line_id: nil}}} = socket), do: socket
+
   defp preview(socket) do
     %{quote: quote, task: task} = socket.assigns
 
@@ -443,7 +446,7 @@ defmodule KestrowSalesWeb.EstimatorComponents do
                   class="btn btn-primary"
                   type="submit"
                   id="save"
-                  disabled={@corrections == 0 or @task.saved != nil}
+                  disabled={@corrections == 0 or @task.saved != nil or @unread?}
                 >
                   Save corrections
                 </button>

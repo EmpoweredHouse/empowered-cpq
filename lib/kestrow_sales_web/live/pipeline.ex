@@ -15,6 +15,7 @@ defmodule KestrowSalesWeb.Pipeline do
   alias KestrowSalesWeb.{Catalogue, Format}
 
   @four_hours 240
+  @reader_gives_up 15
   @columns [
     received: "Received",
     read: "Prefilled",
@@ -200,6 +201,12 @@ defmodule KestrowSalesWeb.Pipeline do
        do: {:value, Format.money(total)}
 
   defp line(%{status: :in_review} = quote, now), do: {:note, review_note(quote, now)}
+
+  # The reading comes within seconds; an inquiry still unread after them waits for a person.
+  defp line(%{status: :received, lines: [], received_at: at}, now) when is_struct(at, DateTime) do
+    if DateTime.diff(now, at) > @reader_gives_up, do: {:note, "Reader down, fill by hand"}
+  end
+
   defp line(_quote, _now), do: nil
 
   defp review_note(%{information_requested_at: %DateTime{} = at}, now),
