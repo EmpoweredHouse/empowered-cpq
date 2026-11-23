@@ -42,7 +42,11 @@ defmodule KestrowSales.Application do
 
   # Without it, development and tests read the people `people_directory` names instead.
   defp workload(nil), do: nil
-  defp workload(_configured), do: EhOsContract.Auth.Workload
+
+  defp workload(_configured),
+    do:
+      {EhOsContract.Auth.Workload,
+       Application.get_env(:kestrow_sales, EhOsContract.Auth.Workload, [])}
 
   # Tell Phoenix to update the endpoint configuration
   # whenever the application is updated.
