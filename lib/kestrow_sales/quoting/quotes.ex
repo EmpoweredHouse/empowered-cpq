@@ -17,14 +17,14 @@ defmodule KestrowSales.Quoting.Quotes do
 
   import Ecto.Query, only: [from: 2]
 
-  alias EhOsContract.Actor
   alias KestrowSales.Domain.Values.QuoteLine
 
   @no_estimate [
     earliest_start: nil,
     estimated_end: nil,
     limited_by: nil,
-    qualified_installers: nil
+    qualified_installers: nil,
+    estimated_at: nil
   ]
 
   @impl true
@@ -249,33 +249,26 @@ defmodule KestrowSales.Quoting.Quotes do
     end)
   end
 
-  # Who recorded a reading: the reading assistant, or a person, an estimator, by hand.
-  defp reader(%Actor{kind: :system, name: :reading_assistant}), do: :reading_assistant
-  defp reader("system:reading_assistant"), do: :reading_assistant
+  # Who recorded a reading, by the actor the log names: the reading assistant (an atom in a
+  # contract's scenarios), or else a person, an estimator, by hand.
+  defp reader(actor) when actor in ["system:reading_assistant", :reading_assistant],
+    do: :reading_assistant
+
   defp reader(_person), do: :estimator
 
-  # A person's id, as their credential's subject; nobody for the application's own actors.
-  defp person(%Actor{kind: :credential, subject: subject}), do: subject
+  # A person's id, as the log names a credential's subject; nobody for the application's own.
   defp person("actor:" <> subject), do: subject
   defp person(_not_a_person), do: nil
 
-  # A line checked again keeps the reasons it was referred with before.
+  # A line checked again keeps the reasons it was referred with before, and loses an engineer's
+  # decision, which was on the line as it stood: a line referred again waits for a new one.
   defp put_line(lines, line) do
     case Enum.find_index(lines, &(&1.line_id == line.line_id)) do
       nil ->
         List.insert_at(lines, -1, line)
 
       index ->
-        List.update_at(lines, index, fn before ->
-          %{
-            line
-            | referred_with: before.referred_with,
-              decision: before.decision,
-              decision_note: before.decision_note,
-              decided_by: before.decided_by,
-              decided_at: before.decided_at
-          }
-        end)
+        List.update_at(lines, index, &%{line | referred_with: &1.referred_with})
     end
   end
 

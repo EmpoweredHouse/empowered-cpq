@@ -19,7 +19,7 @@ defmodule Mix.Tasks.KestrowSales.LoadDemo do
       Ellison, with its role `kestrow-field-service.sales_coordinator`.
 
   **On this computer** the credentials are optional: against an application on `localhost` in
-  the development mode, it signs Ruth Ellison and Tom Hadley in itself, under the development
+  the development mode, it signs Ruth Ellison and Tom Hadley in itself, under each development
   directory's ids, with the token the application printed when it started:
   `EH_OS_CONTRACT_DEV_TOKEN` for `kestrow-sales`, `KESTROW_FIELD_DEV_TOKEN` for field service.
   With no credential for field service at all, KQ-0129's handover is recorded with the story's
@@ -37,6 +37,9 @@ defmodule Mix.Tasks.KestrowSales.LoadDemo do
   # The development directory's Ruth Ellison and Tom Hadley (`config/dev.exs`, docs/people.md).
   @ruth "5e1a7c3b-2f4d-4e6a-9b8c-0d1e2f3a0001"
   @tom "5e1a7c3b-2f4d-4e6a-9b8c-0d1e2f3a0002"
+  # Field service's development directory names Ruth Ellison under an id of its own; on an
+  # installation EHOS gives one person one id.
+  @field_ruth "6f1c2a90-4e7b-4d21-8c3a-5e9d00000003"
 
   @local ["localhost", "127.0.0.1", "::1"]
 
@@ -55,7 +58,7 @@ defmodule Mix.Tasks.KestrowSales.LoadDemo do
         "KESTROW_FIELD_TOKEN",
         field,
         field_dev,
-        @ruth,
+        @field_ruth,
         "kestrow-field-service.sales_coordinator"
       )
 

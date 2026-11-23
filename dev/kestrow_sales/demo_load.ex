@@ -114,12 +114,8 @@ defmodule KestrowSales.DemoLoad do
              quote_id: fields["quote_id"]
            ),
          {:ok, number} <- taken(config, quote, fields["order_id"]),
-         :ok <-
-           command(config, :estimator, key, "record_handover", %{
-             fields
-             | "order_reference" => number
-           }) do
-      {:ok, "#{key}: #{quote["reference"]} handed over as #{number}"}
+         :ok <- command(config, :estimator, key, "record_handover", numbered(fields, number)) do
+      {:ok, "#{key}: #{quote["reference"]} handed over as #{number || "an order with no number"}"}
     end
   end
 
@@ -141,8 +137,12 @@ defmodule KestrowSales.DemoLoad do
   defp number({:ok, body}), do: body |> Wire.order_status() |> recordable()
   defp number(refused), do: refused
 
-  defp recordable({:ok, %{order_reference: number}}) when is_binary(number), do: {:ok, number}
-  defp recordable(_no_number), do: {:error, :no_order_number}
+  # As `hand_over/3` does, a handover is recorded without a number field service does not give.
+  defp recordable({:ok, progress}), do: {:ok, progress.order_reference}
+  defp recordable(refused), do: refused
+
+  defp numbered(fields, nil), do: Map.delete(fields, "order_reference")
+  defp numbered(fields, number), do: Map.put(fields, "order_reference", number)
 
   # Field service takes the same order under its id once, and answers a second send as taken; so
   # no idempotency key, under which it would answer an order changed since as taken too.
