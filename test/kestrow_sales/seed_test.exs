@@ -41,7 +41,7 @@ defmodule KestrowSales.SeedTest do
       quotes = Map.new(quotes, &{&1.reference, &1})
 
       # A week later than the story: KQ-0144 came in 21 hours before now and is still unanswered;
-      # KQ-0136, sent 13 days before now, is valid through tomorrow and lapses the day after.
+      # KQ-0136, sent 13 days before now, is valid through today and lapses tomorrow.
       assert {quotes["KQ-0144"].received_at, quotes["KQ-0144"].priced_at,
               quotes["KQ-0136"].sent_at, quotes["KQ-0136"].valid_until} ==
                {~U[2026-12-01 11:40:00.000000Z], nil, ~U[2026-11-19 15:00:00.000000Z],

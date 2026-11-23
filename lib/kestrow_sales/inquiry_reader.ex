@@ -32,7 +32,8 @@ defmodule KestrowSales.InquiryReader do
           needed_by: Date.t() | nil,
           requested_from: Date.t() | nil,
           requested_to: Date.t() | nil,
-          contact_name: String.t() | nil
+          contact_name: String.t() | nil,
+          contact_role: String.t() | nil
         }
 
   @doc """
@@ -91,6 +92,7 @@ defmodule KestrowSales.InquiryReaderImpl do
       end
 
     {requested_from, requested_to} = window(text, received_on)
+    {contact_name, contact_role} = contact(text)
 
     {:ok,
      %{
@@ -99,7 +101,8 @@ defmodule KestrowSales.InquiryReaderImpl do
        needed_by: needed_by(text, received_on),
        requested_from: requested_from,
        requested_to: requested_to,
-       contact_name: contact(text)
+       contact_name: contact_name,
+       contact_role: contact_role
      }}
   end
 
@@ -112,7 +115,7 @@ defmodule KestrowSales.InquiryReaderImpl do
     first(
       [
         {~r/\babout\s+(\d{1,4})\b/i, &field("quantity", &1, 50, &2)},
-        {~r/(?<!fd )(?<!fd-)\b(\d{1,4})\s*(?:x|×|no\.?|nr\.?)?\s*(?:(?:new|replacement)\s+)?(?=#{doors})/i,
+        {~r/(?<!fd )(?<!fd-)\b(\d{1,4})\s*(?:x|×|no\.|nr\.)?\s*(?:(?:new|replacement)\s+)?(?=#{doors})/i,
          &field("quantity", &1, 95, &2)},
         {~r/\b(?:an?|one)\s+(?=#{doors})/i, fixed("quantity", "1", 80)}
       ],
@@ -163,22 +166,35 @@ defmodule KestrowSales.InquiryReaderImpl do
     )
   end
 
-  # What says there is no glass comes first, so "non-glazed" and "no vision panels" are never read
-  # as glazed; "solid" comes last, since a solid door may still have a panel ("solid core").
+  # What says there is glass, and what says there is none, are read apart: an inquiry that says
+  # both ("some glazed, some non-glazed") is read as some with glass, uncertain, for a person to
+  # settle. "Solid" counts as no glass only where nothing says glass, since a solid door may still
+  # have a panel ("solid core").
   defp glazing(text) do
-    first(
-      [
-        {~r/\bnon[- ]?glazed\b|\bunglazed\b|\bno (?:glass|glazing|vision panels?)\b|\bwithout (?:glass|glazing|vision panels?)\b/i,
-         fixed("glazing", "none", 90)},
-        {~r/\bfire[- ]rated (?:glass|vision panels?)\b|\bfire glass\b/i,
-         fixed("glazing", "vision_panel_fire_rated", 90)},
-        {~r/\b(?:plain|standard|clear) glass\b/i, fixed("glazing", "vision_panel_standard", 85)},
-        {~r/\bsome (?:with glass|glazed)\b/i, fixed("glazing", "vision_panel", 40)},
-        {~r/\bvision panels?\b|\bglazed\b|\bwith glass\b/i, fixed("glazing", "vision_panel", 90)},
-        {~r/\bsolid\b(?! core)/i, fixed("glazing", "none", 80)}
-      ],
-      text
-    )
+    case {first(no_glass(), text), first(glass(), text)} do
+      {nil, nil} -> first([{~r/\bsolid\b(?! core)/i, fixed("glazing", "none", 80)}], text)
+      {none, nil} -> none
+      {nil, glass} -> glass
+      {_none, {"glazing", glass}} -> field("glazing", "vision_panel", 40, glass.source)
+    end
+  end
+
+  defp no_glass do
+    [
+      {~r/\bnon[- ]?glazed\b|\bunglazed\b|\bno (?:glass|glazing|vision panels?)\b|\bwithout (?:glass|glazing|vision panels?)\b/i,
+       fixed("glazing", "none", 90)}
+    ]
+  end
+
+  defp glass do
+    [
+      {~r/\bfire[- ]rated (?:glass|vision panels?)\b|\bfire glass\b/i,
+       fixed("glazing", "vision_panel_fire_rated", 90)},
+      {~r/\b(?:plain|standard|clear) glass\b/i, fixed("glazing", "vision_panel_standard", 85)},
+      {~r/\bsome (?:with glass|glazed)\b/i, fixed("glazing", "vision_panel", 40)},
+      {~r/(?<!non-)(?<!non )(?<!no )\bvision panels?\b|(?<!non-)(?<!non)(?<!un)\bglazed\b|(?<!some )\bwith glass\b/i,
+       fixed("glazing", "vision_panel", 90)}
+    ]
   end
 
   defp hardware(text) do
@@ -193,12 +209,13 @@ defmodule KestrowSales.InquiryReaderImpl do
     )
   end
 
-  # The site is the place a postcode district closes ("Kirkgate Student Residence, Leeds LS2"), or
-  # the town after "site in" or before "site".
+  # The site is the place a postcode district closes, on one line ("Kelham Island Lofts, Alma
+  # Street, Sheffield S3"), a fire rating being no district; or the town after "site in" or before
+  # "site".
   defp site(text) do
     Enum.find_value(
       [
-        ~r/\b((?:[A-Z][\w'’-]*\s+)*[A-Z][\w'’-]*,\s+[A-Z][a-z]+\s+[A-Z]{1,2}\d{1,2}[A-Z]?)\b/,
+        ~r/\b((?:[A-Z][\w'’-]*(?:[ ]+[A-Z][\w'’-]*)*,[ ]+)+[A-Z][a-z]+[ ]+(?!FD\d)[A-Z]{1,2}\d{1,2}[A-Z]?)\b/,
         ~r/\bsite in ([A-Z][A-Za-z-]+)/,
         ~r/\bat our ([A-Z][A-Za-z-]+) site\b/
       ],
@@ -213,20 +230,28 @@ defmodule KestrowSales.InquiryReaderImpl do
     end
   end
 
+  # "between 11 and 29 January", "from 11 January to 29 January", or "1–12 February": a month
+  # written with its capital, so "2 may need" is no window.
   defp window(text, received_on) do
-    months = Enum.join(@months, "|")
+    months = "(" <> Enum.map_join(@months, "|", &String.capitalize/1) <> ")"
+    day = "(\\d{1,2})(?:st|nd|rd|th)?"
+    start = "#{day}(?:\\s+#{months})?(?:\\s+\\d{4})?"
+    finish = "#{day}\\s+#{months}(?:\\s+(\\d{4}))?"
 
-    pattern =
-      ~r/\b(?:(?:between|from)\s+)?(\d{1,2})(?:st|nd|rd|th)?(?:\s+(#{months}))?(?:\s+\d{4})?(?:\s+(?:and|to|until)\s+|\s*(?:-|–)\s*)(\d{1,2})(?:st|nd|rd|th)?\s+(#{months})(?:\s+(\d{4}))?/i
-
-    case Regex.run(pattern, text) do
-      [_match, from_day, from_month, to_day, to_month | year] ->
-        dated_window(from_day, from_month, to_day, to_month, year, received_on)
-
-      nil ->
-        {nil, nil}
-    end
+    [
+      Regex.compile!(
+        "\\b(?:[Bb]etween|[Ff]rom)\\s+#{start}\\s+(?:and|to|until|-|–)\\s+#{finish}"
+      ),
+      Regex.compile!("\\b#{start}\\s*(?:-|–)\\s*#{finish}")
+    ]
+    |> Enum.find_value(&Regex.run(&1, text))
+    |> dated_window(received_on)
   end
+
+  defp dated_window([_match, from_day, from_month, to_day, to_month | year], received_on),
+    do: dated_window(from_day, from_month, to_day, to_month, year, received_on)
+
+  defp dated_window(nil, _received_on), do: {nil, nil}
 
   # The window's end is the first such day on or after `received_on`, or in the year written; its
   # start is the day named before it, in the month named, or else the latest month that puts it
@@ -268,18 +293,29 @@ defmodule KestrowSales.InquiryReaderImpl do
 
   defp month_number(month), do: Enum.find_index(@months, &(&1 == String.downcase(month))) + 1
 
-  # A sign-off is followed by a comma, or ends its line: "Thank you. We need…" names nobody.
+  # A sign-off is followed by a comma or a line break, or by the name alone at the end of its line:
+  # "Thank you. We need…" names nobody. The role is the line under the name, up to a comma
+  # ("Package Manager, Calder Vale Construction Ltd").
   defp contact(text) do
-    name = "[A-Z][A-Za-z'’]*[a-z]"
+    word = "[A-Z][A-Za-z'’]*[a-z]"
+    name = "#{word}(?:[ -]#{word})?"
 
-    pattern =
-      ~r/\b(?i:many thanks|thank you|thanks|kind regards|best regards|regards|best wishes|cheers)\b(?:,\s*|[!.]?[ \t]*\r?\n\s*)(#{name}(?:[ -]#{name})?)/
+    sign_off =
+      "(?i:many thanks|thank you|thanks|kind regards|best regards|regards|best wishes|cheers)"
 
-    case Regex.scan(pattern, text) do
-      [] -> nil
-      matches -> matches |> List.last() |> List.last()
-    end
+    after_sign_off = ",\\s*|[!.]?[ \\t]*\\r?\\n\\s*|[ \\t]+(?=#{name}[ \\t]*(?:\\r?\\n|$))"
+    role = "(?:[ \\t]*\\r?\\n[ \\t]*([A-Z][A-Za-z&'’ -]{1,60}?)[ \\t]*(?:,|\\r?\\n|$))?"
+
+    "\\b#{sign_off}\\b(?:#{after_sign_off})(#{name})#{role}"
+    |> Regex.compile!()
+    |> Regex.scan(text)
+    |> List.last()
+    |> signed()
   end
+
+  defp signed(nil), do: {nil, nil}
+  defp signed([_match, name]), do: {name, nil}
+  defp signed([_match, name, role]), do: {name, String.trim(role)}
 
   # The last day of the month named, the first time it ends on or after `received_on`.
   defp end_of_next(month, received_on) do

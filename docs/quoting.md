@@ -123,6 +123,8 @@ accepted, its handover pending. Another order under an id it took is refused,
 - **In development the seed tells it** (`mix ecto.reset`): every event stamped at its time in the
   story, moved so that the story's 08:40 is when the seed runs. So the pipeline looks as the
   design's does right after a reset, and moves on from there: reset again before showing it.
+  The dates the story's quotes carry, the windows asked for and the estimates, are the design's
+  and do not move: a reset long after 25 November has quotes for dates already past.
 - **In production the load tells it** (`mix kestrow_sales.load_demo`, below), through `/api`, as
   the people the design names; seeds never run there. `/api` stamps the present, so every quote
   of a load is received, priced and sent when the load sends it: the quotes, the references and
