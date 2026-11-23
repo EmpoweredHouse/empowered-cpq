@@ -394,6 +394,5 @@ until it is updated or acknowledged ([TESTING.md](TESTING.md), "Dependency advis
 
 ## This application's notes
 
-<!-- What holds for this application beyond the cycle above: the installation it runs on and its
-addresses, its environments and who deploys there, data a deploy must take care of, steps a
-release needs beyond `ehosctl deploy`. -->
+It runs on the installation `kestrow`, beside `kestrow-field-service`, which development stands
+in for: [docs/quoting.md](docs/quoting.md), "Running it".

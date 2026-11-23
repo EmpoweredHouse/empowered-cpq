@@ -136,6 +136,11 @@ replaces one. The `ehos-app:elixir` skill has the examples.
 
 ## This application's tests
 
-<!-- What holds for this application's tests beyond the above: the ways out it mocks and the
-defaults `setup_mocks/1` gives them, fixtures beyond the factories, tests that are slow or need
-setup. -->
+- `test/kestrow_sales_web/quoting_api_test.exs` is the pattern for a command over `/api`: every
+  capability refused without its credential, and each command taken with one.
+- `setup_mocks/1` stubs `KestrowSales.InquiryReaderMock` with the phrase reader;
+  `KestrowSales.FieldServiceMock` has no default, so a test that reaches field service expects it.
+- A test that dispatches drains once first (`EhOsContract.Testing.drain/0`): the log before the
+  first drain is history, which no policy takes. Draining again runs the reading of an inquiry.
+- The three demonstration inquiries are factories (`:leeds_inquiry`, `:vague_inquiry`,
+  `:plant_room_inquiry`), as a page's form sends them.

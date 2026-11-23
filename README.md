@@ -1,6 +1,7 @@
 # KestrowSales
 
-<!-- One sentence: what this application does, and for whom. VISION.md holds the rest. -->
+Kestrow & Sons' sales desk: an inquiry, in the customer's words, priced by the catalogue's rules
+and handed to field service as an order once the customer accepts.
 
 <!-- ehos_app:readme -->
 This application runs on [EHOS](https://github.com/EmpoweredHouse/eh-os), a platform for the

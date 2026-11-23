@@ -56,5 +56,9 @@ The rules:
 
 ## This application's contracts
 
-<!-- What holds for this application's contracts beyond the rules above: its processes and who
-owns each, the names it publishes, and what another application consumes. -->
+- `quoting.ex` decides a quote, from the inquiry to the handover; `catalogue.ex` holds only the
+  pricing the rules call. The process `inquiry_to_order` is owned by Kestrow's head of sales.
+- Nothing is published: no event crosses to another application on EHOS yet, so field service is
+  called as the person instead ([docs/quoting.md](../../../docs/quoting.md)).
+- A decision may read the catalogue (`KestrowSales.Catalog`): it is a constant of the release.
+  It never reads anything else outside its command and state.
