@@ -33,7 +33,6 @@ defmodule KestrowSales.Seed do
     ConfirmSiteDetails,
     CorrectLine,
     RecordCustomerAcceptance,
-    RecordCustomerDecline,
     RecordInstallationEstimate,
     ReceiveInquiry,
     RequestInformation,
@@ -52,14 +51,16 @@ defmodule KestrowSales.Seed do
     Quoting.Commands.RejectLine =>
       "an engineer's rejection is a person's authority, which the application's own code never holds",
     Quoting.Commands.RecordHandover =>
-      "a handover is recorded only once field service took the order, which only a person's call to it does"
+      "a handover is recorded only once field service took the order, which only a person's call to it does",
+    Quoting.Commands.RecordCustomerDecline =>
+      "the demonstration's pipeline, the Sales design's, holds no declined quote"
   }
 
   # The Sales design's demonstration (25 November 2026), every customer, contact and site made
   # up: the quotes its pipeline shows at 08:40, KQ-0129 to KQ-0152 without the security quotes,
   # which are field service's own orders. Received in reference order, so the reference sequence
-  # (first number 129) gives each its design's number; the numbers the design skips are quotes
-  # the customer declined. Each quote's id is a made-up UUID, the same at every start.
+  # (first number 129, and the numbers it skips) gives each its design's number. Each quote's id is
+  # a made-up UUID, the same at every start.
   @holme_moss "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0129"
   @holme_moss_order "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c9091"
   @kelham "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0136"
@@ -75,20 +76,6 @@ defmodule KestrowSales.Seed do
   @wolds "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0150"
   @trentside "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0151"
   @pennine "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0152"
-
-  # The quotes whose numbers the design skips: each priced, sent and declined.
-  @declined [
-    {130, "Aire Street Properties Ltd", 6, "Went with the landlord's own joiner"},
-    {131, "Barrowfield Homes Ltd", 10, "Project postponed to the spring"},
-    {132, "Colne Bridge Lettings", 4, "Chose a cheaper supplier"},
-    {133, "Dearnside Housing Co-operative", 12, "Funding not approved"},
-    {134, "Elmfield Court Management", 8, "Went with another supplier"},
-    {135, "Fernhill Sports Club", 3, "Doors kept for another year"},
-    {137, "Greystone Business Centre", 16, "Chose a cheaper supplier"},
-    {139, "Hollins Mill Apartments", 20, "Went with the main contractor's supplier"},
-    {141, "Ingleby Fold Lettings", 5, "Project cancelled"},
-    {143, "Kirkby Lane Surgery", 7, "Went with another supplier"}
-  ]
 
   # Refusals that mean a step's fact is already there, under a key of its own: the seed done.
   @already []
@@ -174,15 +161,10 @@ defmodule KestrowSales.Seed do
 
   defp steps("small") do
     holme_moss() ++
-      declined(130..135) ++
       kelham() ++
-      declined([137]) ++
       sefton() ++
-      declined([139]) ++
       wharfedale() ++
-      declined([141]) ++
       brightside() ++
-      declined([143]) ++
       castlegate() ++
       ironbridge() ++ marlowe() ++ calder_vale() ++ brindley() ++ ashcombe() ++ open_today()
   end
@@ -375,30 +357,6 @@ defmodule KestrowSales.Seed do
         "Hi, 6 FD30 doors for the hotel refurb please. Thanks, Gary Lund",
         :whatsapp
       )
-  end
-
-  defp declined(numbers) do
-    for {number, customer, quantity, note} <- @declined,
-        number in numbers,
-        step <- declined_story(number, customer, quantity, note),
-        do: step
-  end
-
-  defp declined_story(number, customer, quantity, note) do
-    key = "kq-0#{number}"
-    id = "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0#{number}"
-
-    inquiry(
-      key,
-      id,
-      customer,
-      "Please quote #{quantity} FD30 single leaf doorsets, 926 wide, no glass."
-    ) ++
-      sold(key, id, "#{customer}, Leeds", "LS1",
-        requested: {~D[2026-12-07], ~D[2026-12-11]},
-        estimate: {~D[2026-12-07], ~D[2026-12-08], :parts, 4}
-      ) ++
-      [{key <> "-declined", Quoting, %RecordCustomerDecline{quote_id: id, note: note}}]
   end
 
   defp inquiry(key, id, customer, text, channel \\ :email) do

@@ -56,9 +56,10 @@ version, so a quote keeps what the rules said when they said it.
   field `reference` is `supplied_by: :host`: `KestrowSales.Quoting.References` takes the next
   number of a row of `kestrow_sales_counters` inside the transaction that appends the inquiry, so
   two inquiries never share one and the decision only copies it. A caller cannot send it.
-- **The first number is configuration** (`first:` in `config/config.exs`, 129), where Kestrow's
-  numbering continues. Raising it moves the sequence up; it never moves down. A refused inquiry
-  leaves a gap.
+- **The numbering is configuration** (`config/config.exs`): `first:`, 129, where Kestrow's
+  numbering continues, and `skip:`, numbers after it Kestrow gave quotes this application does not
+  hold, which the Sales design's pipeline skips. Raising the first number moves the sequence up;
+  it never moves down. A refused inquiry keeps the number it took, so it leaves a gap too.
 - **An order's number, `KO-NNNN`, is field service's**: it numbers an order when it takes it.
   `hand_over/3` reads it back from `order_status` (`order_reference`) and records it with the
   handover; the handover is recorded without it when field service does not say it.
@@ -115,9 +116,9 @@ accepted, its handover pending. Another order under an id it took is refused,
 - **Seeds never run in production**, so the demonstration's data is entered there through the
   commands, as an estimator, in the order of `KestrowSales.Seed`'s `small` profile: the Sales
   design's pipeline of 25 November, KQ-0129 to KQ-0152 without the security quotes, which are
-  field service's own orders. Received in that order from the first number 129, each quote gets
-  its design's number; the numbers the design skips are quotes the customer declined. A live
-  inquiry then gets KQ-0153. Every event is stamped with the time it is entered: the design's
+  field service's own orders. Received in that order, from the first number 129 and without the
+  numbers the sequence skips, each quote gets its design's number. A live inquiry then gets
+  KQ-0153. Every event is stamped with the time it is entered: the design's
   dates (sent 12 November) are not.
 - **Where the seed departs from the design**: KQ-0129 stays accepted with its handover pending,
   since the seed records no handover; KQ-0136 is 2,000 wide, standard, where the design has 2,200,
@@ -131,6 +132,10 @@ accepted, its handover pending. Another order under an id it took is refused,
   decision computes, which would read outside state; a Postgres sequence, whose first number
   cannot change without DDL; the `KS-` and the end of the quote's id, which a non-UUID id at
   `/api` broke and which could repeat.
+- **The design's gaps in the numbering are numbers the sequence skips** (`skip:`). Rejected:
+  quotes the customer declined in their place, which the dashboard counts and the design does
+  not show; inquiries refused on purpose to use up numbers, which the load would send to
+  production.
 - **KQ-0147 is 96 crew hours**, by a `labour` rule for FD60 double doorsets, as Michał chose on
   23 November. Rejected: the design's figures at the catalogue's 79 hours.
 - **The dashboard's history is a fixture**, never imported: production loads through `/api`,

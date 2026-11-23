@@ -21,13 +21,13 @@ defmodule KestrowSales.SeedTest do
 
     # The Sales design's pipeline at 08:40 on 25 November: references, customers, stages and
     # amounts, from the catalogue. KQ-0129 is handed over there, by a person's call to field
-    # service, which the seed leaves out; the numbers between are quotes the customer declined.
+    # service, which the seed leaves out; the numbers between are ones the sequence skips.
     test "reproduces the design's pipeline, without the security quotes" do
       Seed.add("small")
       {:ok, quotes} = EhOsContract.query(Quoting, %Quoting.Queries.Pipeline{}, actor: reader())
 
       shown =
-        for quote <- Enum.sort_by(quotes, & &1.reference), quote.status != :declined do
+        for quote <- Enum.sort_by(quotes, & &1.reference) do
           {quote.reference, quote.customer_name, quote.status, quote.total}
         end
 
@@ -47,12 +47,6 @@ defmodule KestrowSales.SeedTest do
                {"KQ-0151", "Trentside Schools Trust", :priced, 1_610_416},
                {"KQ-0152", "Pennine Hotels Group", :in_review, nil}
              ]
-
-      assert quotes
-             |> Enum.filter(&(&1.status == :declined))
-             |> Enum.map(& &1.reference)
-             |> Enum.sort() ==
-               ~w(KQ-0130 KQ-0131 KQ-0132 KQ-0133 KQ-0134 KQ-0135 KQ-0137 KQ-0139 KQ-0141 KQ-0143)
     end
 
     test "leaves KQ-0147 where the demonstration starts: priced, its site confirmed, with its contact" do

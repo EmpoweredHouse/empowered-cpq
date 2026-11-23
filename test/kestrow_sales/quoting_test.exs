@@ -446,19 +446,16 @@ defmodule KestrowSales.QuotingTest do
   test "inquiries get the next references of the sequence, from its first number", %{
     actor: actor
   } do
-    first = Application.fetch_env!(:kestrow_sales, KestrowSales.Quoting.References)[:first]
-
     references =
       for _inquiry <- 1..2 do
         {:ok, quote} = Quoting.quote_detail(actor, received(actor, build(:leeds_inquiry)))
         quote.reference
       end
 
-    assert references == [References.reference(first), References.reference(first + 1)]
+    assert references == sequence(2)
   end
 
   test "a form sent twice takes one reference", %{actor: actor} do
-    first = Application.fetch_env!(:kestrow_sales, KestrowSales.Quoting.References)[:first]
     quote_id = Ecto.UUID.generate()
 
     for _send <- 1..2,
@@ -467,8 +464,23 @@ defmodule KestrowSales.QuotingTest do
     {:ok, other} = Quoting.quote_detail(actor, received(actor, build(:leeds_inquiry)))
     {:ok, quote} = Quoting.quote_detail(actor, quote_id)
 
-    assert {quote.reference, other.reference} ==
-             {References.reference(first), References.reference(first + 1)}
+    assert [quote.reference, other.reference] == sequence(2)
+  end
+
+  test "a refused inquiry keeps the number it took", %{actor: actor} do
+    quote_id = received(actor, build(:leeds_inquiry))
+
+    assert {:error, %EhOsContract.Rejection{invariant: :received_once}} =
+             EhOsContract.call(
+               {:command, "kestrow-sales.receive_inquiry"},
+               Map.put(build(:leeds_inquiry), "quote_id", quote_id),
+               actor: actor
+             )
+
+    {:ok, quote} = Quoting.quote_detail(actor, quote_id)
+    {:ok, next} = Quoting.quote_detail(actor, received(actor, build(:leeds_inquiry)))
+
+    assert [quote.reference, next.reference] == sequence(3) |> List.delete_at(1)
   end
 
   test "the pipeline lists the quotes of a status", %{actor: actor} do
@@ -532,4 +544,14 @@ defmodule KestrowSales.QuotingTest do
   # The rows of a correction form, as `inputs_for` sends them: a map from each row's index.
   defp form(rows),
     do: %{"corrections" => rows |> Enum.with_index() |> Map.new(fn {row, i} -> {"#{i}", row} end)}
+
+  # The first `count` references the sequence gives under the application's configuration.
+  defp sequence(count) do
+    config = Application.fetch_env!(:kestrow_sales, References)
+
+    0
+    |> Stream.iterate(&References.following(&1, config))
+    |> Enum.slice(1, count)
+    |> Enum.map(&References.reference/1)
+  end
 end
