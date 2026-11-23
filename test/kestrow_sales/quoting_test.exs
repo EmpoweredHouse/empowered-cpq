@@ -143,7 +143,7 @@ defmodule KestrowSales.QuotingTest do
       quote_id = received(actor, build(:vague_inquiry))
       {:ok, quote} = Quoting.quote_detail(actor, quote_id)
 
-      assert {:ok, evaluation} = Quoting.preview_line(quote, "line-1", @vague_answers)
+      assert {:ok, evaluation} = Quoting.preview_line(quote, "line-1", form(@vague_answers))
       assert {evaluation.reasons, evaluation.line_price != nil} == {[], true}
       assert Quoting.quote_detail(actor, quote_id) == {:ok, quote}
     end
@@ -151,19 +151,50 @@ defmodule KestrowSales.QuotingTest do
     test "with a blank value clears the field, as a correction would", %{actor: actor} do
       {:ok, quote} = Quoting.quote_detail(actor, received(actor, build(:leeds_inquiry)))
 
-      assert {:ok, evaluation} =
-               Quoting.preview_line(quote, "line-1", [%{"attribute" => "width_mm", "value" => ""}])
+      previews =
+        for blank <- ["", "  "] do
+          {:ok, evaluation} =
+            Quoting.preview_line(
+              quote,
+              "line-1",
+              form([%{"attribute" => "width_mm", "value" => blank}])
+            )
 
-      assert Enum.map(evaluation.reasons, &{&1.kind, &1.attribute}) == [{:missing, "width_mm"}]
+          Enum.map(evaluation.reasons, &{&1.kind, &1.attribute})
+        end
+
+      assert previews == [[{:missing, "width_mm"}], [{:missing, "width_mm"}]]
+    end
+
+    test "of a value correct_line would not take answers the form with its error", %{actor: actor} do
+      {:ok, quote} = Quoting.quote_detail(actor, received(actor, build(:leeds_inquiry)))
+
+      assert {:error, %Ecto.Changeset{valid?: false}} =
+               Quoting.preview_line(
+                 quote,
+                 "line-1",
+                 form([%{"attribute" => "fire_rating", "value" => "FD 30"}])
+               )
     end
 
     test "of a line the quote does not have, or of a field the product does not have, is refused",
          %{actor: actor} do
       {:ok, quote} = Quoting.quote_detail(actor, received(actor, build(:leeds_inquiry)))
 
-      assert {Quoting.preview_line(quote, "line-9", @vague_answers),
-              Quoting.preview_line(quote, "line-1", [%{"attribute" => "colour", "value" => "red"}])} ==
+      assert {Quoting.preview_line(quote, "line-9", form(@vague_answers)),
+              Quoting.preview_line(
+                quote,
+                "line-1",
+                form([%{"attribute" => "colour", "value" => "red"}])
+              )} ==
                {{:error, :not_found}, {:error, :corrects_known_fields}}
+    end
+
+    test "of a quote already sent is refused, as correct_line refuses it", %{actor: actor} do
+      {:ok, quote} = Quoting.quote_detail(actor, received(actor, build(:leeds_inquiry)))
+
+      assert Quoting.preview_line(%{quote | status: :sent}, "line-1", form(@vague_answers)) ==
+               {:error, :open_until_sent}
     end
   end
 
@@ -497,4 +528,8 @@ defmodule KestrowSales.QuotingTest do
 
   defp sku_quantity(line, sku),
     do: Enum.find_value(line.evaluation.components, &(&1.sku == sku && &1.quantity))
+
+  # The rows of a correction form, as `inputs_for` sends them: a map from each row's index.
+  defp form(rows),
+    do: %{"corrections" => rows |> Enum.with_index() |> Map.new(fn {row, i} -> {"#{i}", row} end)}
 end

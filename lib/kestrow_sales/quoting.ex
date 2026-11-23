@@ -19,13 +19,13 @@ defmodule KestrowSales.Quoting do
     same order id.
   """
 
-  alias EhOsContract.{Actor, Dependency}
+  alias EhOsContract.{Actor, Dependency, Form}
   alias KestrowSales.Catalog
   alias KestrowSales.Catalog.Rules
   alias KestrowSales.Clock
   alias KestrowSales.Contracts.Catalogue.DomainServices.Pricing
   alias KestrowSales.Contracts.Quoting
-  alias KestrowSales.Domain.Values.{Correction, Evaluation}
+  alias KestrowSales.Domain.Values.Evaluation
   alias KestrowSales.FieldService
   alias KestrowSales.Quoting.{Quote, Weeks}
 
@@ -87,20 +87,29 @@ defmodule KestrowSales.Quoting do
   end
 
   @doc """
-  What the catalogue's rules would make of the line `line_id` of `quote` once `corrections`
-  replace what was read, as `correct_line` would record it, without recording anything: for a
-  page that re-checks a line as an estimator types. `corrections` are a form's, each an
-  `attribute` and a `value`, a blank value clearing it. `{:error, :not_found}` for a line the
-  quote does not have, `{:error, :corrects_known_fields}` for corrections `correct_line` refuses.
-  """
-  @spec preview_line(quote_row(), String.t(), [map()]) ::
-          {:ok, Evaluation.t()} | {:error, :not_found | :corrects_known_fields}
-  def preview_line(quote, line_id, corrections) do
-    corrections = Enum.map(corrections, &correction/1)
+  What the catalogue's rules would make of the line `line_id` of `quote` once the corrections of
+  `params` replace what was read, as `correct_line` would record it, without recording anything:
+  for a page that re-checks a line as an estimator types. `params` are the correction form's,
+  read as `correct_line` reads them (`EhOsContract.Form`), so a blank value clears its field.
 
-    with {:ok, line} <- line_of(quote, line_id),
-         :ok <- correctable(line.evaluation.family, corrections) do
-      fields = Quote.corrected_fields(line.fields, corrections)
+  `{:error, changeset}` for a form `correct_line` would not take, `{:error, :not_found}` for a
+  line the quote does not have, `{:error, :open_until_sent}` for a quote no longer corrected, and
+  `{:error, :corrects_known_fields}` for corrections `correct_line` refuses.
+  """
+  @spec preview_line(quote_row(), String.t(), map()) ::
+          {:ok, Evaluation.t()}
+          | {:error, Ecto.Changeset.t() | :not_found | :open_until_sent | :corrects_known_fields}
+  def preview_line(quote, line_id, params) do
+    changeset =
+      Form.changeset({:command, "kestrow-sales.correct_line"}, params,
+        data: %{quote_id: quote.quote_id, line_id: line_id}
+      )
+
+    with {:ok, command} <- Form.to_struct(changeset),
+         :ok <- open_until_sent(quote),
+         {:ok, line} <- line_of(quote, line_id),
+         :ok <- correctable(line.evaluation.family, command.corrections) do
+      fields = Quote.corrected_fields(line.fields, command.corrections)
       {:ok, Rules.evaluate(line.evaluation.family, fields)}
     end
   end
@@ -253,23 +262,15 @@ defmodule KestrowSales.Quoting do
     if Date.compare(from, earliest) == :lt, do: {:error, :too_far_back}, else: :ok
   end
 
+  # The lifecycle `correct_line` runs in: a quote is corrected while in review or priced.
+  defp open_until_sent(%{status: status}) when status in [:in_review, :priced], do: :ok
+  defp open_until_sent(_sent), do: {:error, :open_until_sent}
+
   defp correctable(family, corrections) do
     if Quote.corrects_known_fields?(family, corrections),
       do: :ok,
       else: {:error, :corrects_known_fields}
   end
-
-  defp correction(%Correction{} = correction), do: correction
-
-  defp correction(fields) do
-    %Correction{
-      attribute: to_string(fields["attribute"] || fields[:attribute]),
-      value: blank_as_nil(fields["value"] || fields[:value])
-    }
-  end
-
-  defp blank_as_nil(value) when value in [nil, ""], do: nil
-  defp blank_as_nil(value), do: to_string(value)
 
   defp estimate_fields(quote_id, estimate) do
     %{
