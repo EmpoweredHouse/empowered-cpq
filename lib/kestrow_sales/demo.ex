@@ -35,7 +35,8 @@ defmodule KestrowSales.Demo do
   @tom_hadley "5e1a7c3b-2f4d-4e6a-9b8c-0d1e2f3a0002"
 
   @holme_moss "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0129"
-  @holme_moss_order "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c9091"
+  # Field service's own id of KO-0091, under which its demonstration's data takes the order.
+  @holme_moss_order "8d3c2f60-1a5b-4e7c-b0d9-2c6a00000091"
   @kelham "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0136"
   @sefton "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0138"
   @wharfedale "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0140"
