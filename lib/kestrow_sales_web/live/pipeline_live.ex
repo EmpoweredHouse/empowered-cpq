@@ -191,6 +191,7 @@ defmodule KestrowSalesWeb.PipelineLive do
                   class={["k-qcard", if(q.moved?, do: "k-moved", else: "k-rise")]}
                   title={q.title}
                   style={"--i: #{q.i}"}
+                  phx-remove={JS.transition("k-leave-fade", time: 200)}
                 >
                   <span style="display: flex; align-items: center; justify-content: space-between; gap: 6px">
                     <span class="k-ref">{q.ref}</span>

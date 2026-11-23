@@ -467,6 +467,8 @@ defmodule KestrowSalesWeb.EstimatorComponents do
           <ul style="display: flex; flex-direction: column; gap: 2px">
             <li
               :for={q <- @questions}
+              id={"question-#{q.attribute}"}
+              phx-remove={JS.transition("k-leave", time: 200)}
               class="k-rise"
               style="display: flex; gap: 10px; align-items: flex-start; padding: 5px 0"
             >

@@ -249,6 +249,7 @@ button.k-qcard, a.k-qcard { width: 100%; text-align: left; cursor: pointer; font
 @keyframes k-moved { 0% { background-color: var(--accent-soft); border-color: var(--accent-border); } 100% { background-color: var(--surface-1); border-color: var(--border-faint); } }
 @keyframes k-flash-row { 0% { background-color: var(--accent-soft); } 100% { background-color: transparent; } }
 @keyframes k-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(8px); } }
+@keyframes k-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes k-progress { from { transform: scaleX(0.04); } to { transform: scaleX(0.92); } }
 
 .k-rise { animation: k-rise var(--dur-reveal) var(--ease) both; animation-delay: calc(var(--i, 0) * var(--step)); }
@@ -262,6 +263,9 @@ button.k-qcard, a.k-qcard { width: 100%; text-align: left; cursor: pointer; font
 .k-flash { animation: k-flash-row 1600ms var(--ease) both; }
 .k-progress { transform-origin: left center; animation: k-progress 1400ms var(--ease) both; }
 .k-page { animation: k-fade var(--dur-reveal) var(--ease) both; }
+/* What leaves as the page changes: a card out of its column, a question that no longer applies. */
+.k-leave-fade { animation: k-fade-out var(--dur-hover) var(--ease) both; }
+.k-leave { animation: k-out var(--dur-hover) var(--ease) both; }
 /* An entrance that hands back to the element's own styles once it has played (hover dimming, highlights). */
 .k-appear { animation: k-fade var(--dur-reveal) var(--ease) backwards; animation-delay: calc(var(--i, 0) * 45ms + 250ms); }
 
