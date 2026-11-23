@@ -87,6 +87,43 @@ defmodule KestrowSales.InquiryReaderTest do
     assert read == ["none", "none", "none", "none", "vision_panel"]
   end
 
+  test "an email that says everything is read whole: its line, its site, its window, who wrote it" do
+    text = """
+    Hello,
+
+    We need 16 new FD30 classroom doors at Derby Road Academy, Derby DE1: single leaf, 926 wide, \
+    standard height, each with a fire-rated vision panel and lever handles.
+
+    Could they go in over February half term, 15–19 February?
+
+    Thanks,
+    Nadia Brooks
+    Estates Manager, Trentside Schools Trust
+    """
+
+    {:ok, reading} = read(text, @received_on)
+
+    assert {Map.new(values(reading), fn {attribute, {value, _, _}} -> {attribute, value} end),
+            reading.site_hint, reading.requested_from, reading.requested_to, reading.contact_name} ==
+             {%{
+                "quantity" => "16",
+                "fire_rating" => "FD30",
+                "leaves" => "single",
+                "width_mm" => "926",
+                "height_mm" => nil,
+                "glazing" => "vision_panel_fire_rated",
+                "hardware" => "lever"
+              }, "Derby Road Academy, Derby DE1", ~D[2027-02-15], ~D[2027-02-19], "Nadia Brooks"}
+  end
+
+  test "single doorsets are single leaves, and 1–12 February is a window" do
+    {:ok, reading} =
+      read("Please quote 6 x FD60 single doorsets, fitted 1–12 February 2027.", @received_on)
+
+    assert {elem(values(reading)["leaves"], 0), reading.requested_from, reading.requested_to} ==
+             {"single", ~D[2027-02-01], ~D[2027-02-12]}
+  end
+
   test "the window asked for, and who wrote the inquiry, are read where it says them" do
     {:ok, reading} =
       read(

@@ -56,7 +56,8 @@ defmodule KestrowSales.InquiryReaderImpl do
   "4no. FD 30 doors", "1800 wide", "some with glass", "non-glazed"), deterministically, until the language model's adapter
   replaces it. A phrase that hedges ("about", "some") is read with low confidence. Whatever the
   text, it answers one doorset line, with empty fields for what it did not recognise. The window
-  asked for is read from "between 11 and 29 January" or "from 11 January to 29 January", and the
+  asked for is read from "between 11 and 29 January", "from 11 January to 29 January" or
+  "1–12 February", the site from the place before a postcode district, and the
   contact from the name after a sign-off ("Thanks, Joanne Pryce", or the name on the next line).
   """
 
@@ -103,14 +104,15 @@ defmodule KestrowSales.InquiryReaderImpl do
   end
 
   # A count stands before the doors it counts, with "x" or "no." between them or nothing ("4no.
-  # FD30", "4 x FD60", "4 FD 30 doors"); the 30 of "FD 30" is a rating, never a count.
+  # FD30", "4 x FD60", "4 FD 30 doors", "16 new FD30 doors"); the 30 of "FD 30" is a rating, never
+  # a count.
   defp quantity(text) do
     doors = "(?:fd[\\s-]?\\d{2}|fire|doorsets?|doors?|single|double|internal)"
 
     first(
       [
         {~r/\babout\s+(\d{1,4})\b/i, &field("quantity", &1, 50, &2)},
-        {~r/(?<!fd )(?<!fd-)\b(\d{1,4})\s*(?:x|×|no\.?|nr\.?)?\s*(?=#{doors})/i,
+        {~r/(?<!fd )(?<!fd-)\b(\d{1,4})\s*(?:x|×|no\.?|nr\.?)?\s*(?:(?:new|replacement)\s+)?(?=#{doors})/i,
          &field("quantity", &1, 95, &2)},
         {~r/\b(?:an?|one)\s+(?=#{doors})/i, fixed("quantity", "1", 80)}
       ],
@@ -132,9 +134,9 @@ defmodule KestrowSales.InquiryReaderImpl do
   defp leaves(text) do
     first(
       [
-        {~r/\bdouble[- ]leaf\b|\bdouble doors?\b|\bpairs? of doors\b/i,
+        {~r/\bdouble[- ]leaf\b|\bdouble door(?:set)?s?\b|\bpairs? of doors\b/i,
          fixed("leaves", "double", 95)},
-        {~r/\bsingle[- ]leaf\b|\bsingle doors?\b/i, fixed("leaves", "single", 95)}
+        {~r/\bsingle[- ]leaf\b|\bsingle door(?:set)?s?\b/i, fixed("leaves", "single", 95)}
       ],
       text
     )
@@ -168,7 +170,7 @@ defmodule KestrowSales.InquiryReaderImpl do
       [
         {~r/\bnon[- ]?glazed\b|\bunglazed\b|\bno (?:glass|glazing|vision panels?)\b|\bwithout (?:glass|glazing|vision panels?)\b/i,
          fixed("glazing", "none", 90)},
-        {~r/\bfire[- ]rated glass\b|\bfire glass\b/i,
+        {~r/\bfire[- ]rated (?:glass|vision panels?)\b|\bfire glass\b/i,
          fixed("glazing", "vision_panel_fire_rated", 90)},
         {~r/\b(?:plain|standard|clear) glass\b/i, fixed("glazing", "vision_panel_standard", 85)},
         {~r/\bsome (?:with glass|glazed)\b/i, fixed("glazing", "vision_panel", 40)},
@@ -191,10 +193,17 @@ defmodule KestrowSales.InquiryReaderImpl do
     )
   end
 
+  # The site is the place a postcode district closes ("Kirkgate Student Residence, Leeds LS2"), or
+  # the town after "site in" or before "site".
   defp site(text) do
-    Enum.find_value([~r/\bsite in ([A-Z][A-Za-z-]+)/, ~r/\bat our ([A-Z][A-Za-z-]+) site\b/], fn
-      pattern -> with [_match, town] <- Regex.run(pattern, text), do: town
-    end)
+    Enum.find_value(
+      [
+        ~r/\b((?:[A-Z][\w'’-]*\s+)*[A-Z][\w'’-]*,\s+[A-Z][a-z]+\s+[A-Z]{1,2}\d{1,2}[A-Z]?)\b/,
+        ~r/\bsite in ([A-Z][A-Za-z-]+)/,
+        ~r/\bat our ([A-Z][A-Za-z-]+) site\b/
+      ],
+      fn pattern -> with [_match, site] <- Regex.run(pattern, text), do: site end
+    )
   end
 
   defp needed_by(text, received_on) do
@@ -208,7 +217,7 @@ defmodule KestrowSales.InquiryReaderImpl do
     months = Enum.join(@months, "|")
 
     pattern =
-      ~r/\b(?:between|from)\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s+(#{months}))?(?:\s+\d{4})?\s+(?:and|to|until|-|–)\s+(\d{1,2})(?:st|nd|rd|th)?\s+(#{months})(?:\s+(\d{4}))?/i
+      ~r/\b(?:(?:between|from)\s+)?(\d{1,2})(?:st|nd|rd|th)?(?:\s+(#{months}))?(?:\s+\d{4})?(?:\s+(?:and|to|until)\s+|\s*(?:-|–)\s*)(\d{1,2})(?:st|nd|rd|th)?\s+(#{months})(?:\s+(\d{4}))?/i
 
     case Regex.run(pattern, text) do
       [_match, from_day, from_month, to_day, to_month | year] ->
