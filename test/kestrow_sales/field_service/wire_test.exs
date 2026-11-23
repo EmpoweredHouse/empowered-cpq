@@ -108,6 +108,16 @@ defmodule KestrowSales.FieldService.WireTest do
     assert Wire.order_status(body) == {:ok, build(:order_status)}
   end
 
+  test "an order's number that is not one word is left out" do
+    numbers =
+      for reference <- ["KO 0093", "", 93] do
+        {:ok, progress} = Wire.order_status(%{"row" => %{"order_reference" => reference}})
+        progress.order_reference
+      end
+
+    assert numbers == [nil, nil, nil]
+  end
+
   test "an order field service does not have is not found" do
     assert Wire.order_status(%{"row" => nil}) == {:error, :not_found}
   end

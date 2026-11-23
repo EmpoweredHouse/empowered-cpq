@@ -297,7 +297,7 @@ defmodule KestrowSales.FieldService.Wire do
          {:ok, kit_ready_by} <- optional_date(row["kit_ready_by"]) do
       {:ok,
        %{
-         order_reference: row["order_reference"],
+         order_reference: order_reference(row["order_reference"]),
          stage: row["stage"],
          status: row["status"],
          confirmed_from: confirmed_from,
@@ -311,6 +311,13 @@ defmodule KestrowSales.FieldService.Wire do
        }}
     end
   end
+
+  # The order's number, kept only when it is one word a quote can record (`code`): sales records
+  # the handover without one rather than have every retry refused after the order was taken.
+  defp order_reference(reference) when is_binary(reference),
+    do: if(KestrowSales.Values.Code.one_word(reference), do: reference)
+
+  defp order_reference(_none), do: nil
 
   # When each stage was first reached: every field named `<stage>_at` that holds a timestamp.
   defp reached(row),
