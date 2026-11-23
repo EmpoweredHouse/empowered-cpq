@@ -53,6 +53,7 @@ defmodule KestrowSalesWeb.Router do
       live "/inquiries/:quote_id", InquiryLive, :show
       live "/quotes/:quote_id", QuoteLive, :show
       live "/quotes/:quote_id/send", QuoteLive, :send
+      live "/story", StoryLive
     end
   end
 
