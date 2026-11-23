@@ -479,9 +479,12 @@ defmodule KestrowSalesWeb.InquiryLive do
   defp status_line(:unavailable, quote),
     do: "Received #{Format.time(quote.received_at)} · the reader was unavailable"
 
-  defp status_line(:done, %{priced_at: %DateTime{} = priced, route: :auto} = quote),
+  defp status_line(:done, %{read_by: :estimator} = quote),
+    do: "Received #{Format.time(quote.received_at)} · filled by hand"
+
+  defp status_line(:done, %{read_at: %DateTime{} = read} = quote),
     do:
-      "Received #{Format.time(quote.received_at)} · read and checked in #{max(DateTime.diff(priced, quote.received_at), 1)} s"
+      "Received #{Format.time(quote.received_at)} · read and checked in #{max(DateTime.diff(read, quote.received_at), 1)} s"
 
   defp status_line(:done, quote),
     do: "Received #{Format.time(quote.received_at)} · read and checked"

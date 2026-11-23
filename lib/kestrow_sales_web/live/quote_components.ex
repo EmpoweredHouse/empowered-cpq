@@ -56,7 +56,7 @@ defmodule KestrowSalesWeb.QuoteComponents do
       </li>
       <li class="k-stage-line is-done" aria-hidden="true"></li>
       <li class="k-stage is-done">
-        <span class="k-stage-dot"></span>Prefilled<span class="eh-record" style="font-size: 11px">{@s.received}</span>
+        <span class="k-stage-dot"></span>Prefilled<span class="eh-record" style="font-size: 11px">{@s.read}</span>
       </li>
       <li class="k-stage-line is-done" aria-hidden="true"></li>
       <li class={["k-stage", elem(@s.review, 0)]}>
@@ -259,7 +259,9 @@ defmodule KestrowSalesWeb.QuoteComponents do
             <div style="display: flex; justify-content: space-between; align-items: center">
               <h2 class="k-h3">Site and dates</h2>
               <span :if={@confirmed?} style="display: flex; align-items: center; gap: 8px">
-                <span class="badge">Confirmed</span>
+                <span class="badge" id="site-confirmed">
+                  Confirmed{confirmed_at(@quote.site_confirmed_at, @now)}
+                </span>
                 <button
                   :if={@open? and @estimator? and !@site_form}
                   id="edit-site"
@@ -317,7 +319,10 @@ defmodule KestrowSalesWeb.QuoteComponents do
                 <p class="k-h2 k-rise" style="--i: 1" id="estimate-range">{@est.range}</p>
                 <p class="eh-caption k-rise" style="--i: 2; font-size: 12px">
                   Limited by {@est.by} · <span class="k-mono">{@est.installers}</span>
-                  qualified installers
+                  qualified installers<span :if={@quote.estimated_at}> · recorded <span class="k-mono">{Format.when_(
+                    @quote.estimated_at,
+                    @now
+                  )}</span></span>
                 </p>
                 <figure
                   class="k-fade"
@@ -495,6 +500,11 @@ defmodule KestrowSalesWeb.QuoteComponents do
     </.form>
     """
   end
+
+  @doc "` 08:36`, ` 24 Nov`: when the site was confirmed, after the word Confirmed."
+  @spec confirmed_at(DateTime.t() | nil, DateTime.t()) :: String.t()
+  def confirmed_at(nil, _now), do: ""
+  def confirmed_at(at, now), do: " " <> Format.when_(at, now)
 
   defp iso(%Date{} = date), do: Date.to_iso8601(date)
   defp iso(text) when is_binary(text), do: text

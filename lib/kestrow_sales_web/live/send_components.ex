@@ -105,7 +105,12 @@ defmodule KestrowSalesWeb.SendComponents do
             </div>
             <div style="display: flex; flex-direction: column; gap: 2px; font-size: 13px">
               <span class="k-ink">For {@quote.customer_name}</span>
-              <span :if={@quote.contact_name} class="k-ink-2">Attention: {@quote.contact_name}</span>
+              <span :if={@quote.contact_name} class="k-ink-2">
+                Attention: {Enum.join(
+                  Enum.reject([@quote.contact_name, @quote.contact_role], &is_nil/1),
+                  ", "
+                )}
+              </span>
               <span class="k-ink-2">Site: {QuoteView.site(@quote)}</span>
             </div>
             <div class="k-line"></div>
@@ -432,7 +437,7 @@ defmodule KestrowSalesWeb.SendComponents do
        do: "#{contact} accepted #{at(quote.answered_at, now)}"
 
   defp answer_line(%{status: :declined} = quote, _contact, now),
-    do: "Declined #{at(quote.answered_at, now)}"
+    do: "Declined #{at(quote.answered_at, now)}: #{quote.decline_note || "no reason given"}"
 
   defp answer_line(%{status: :expired}, _contact, _now), do: "Lapsed unanswered"
   defp answer_line(%{status: :sent}, contact, _now), do: "Record what #{contact} answered"
@@ -445,6 +450,9 @@ defmodule KestrowSalesWeb.SendComponents do
       do: "at " <> Format.time(time),
       else: "on " <> Format.day(time)
   end
+
+  defp handover_line(%{handed?: true, quote: %{handed_over_at: %DateTime{} = at}, now: now}),
+    do: "Field service accepted it #{at(at, now)}"
 
   defp handover_line(%{handed?: true}), do: "Field service accepted it"
   defp handover_line(%{handing?: true}), do: "Calling field service…"
@@ -491,6 +499,7 @@ defmodule KestrowSalesWeb.SendComponents do
   defp kit_note(%{kit_status: nil}), do: "field service orders the parts"
   defp kit_note(_status), do: ""
 
+  defp crew(%{crew: [_ | _] = names}), do: Enum.join(names, ", ")
   defp crew(%{crew_assigned: true}), do: "Booked"
   defp crew(_status), do: "Not booked yet"
 

@@ -210,6 +210,7 @@ defmodule KestrowSalesWeb.QuoteView do
 
     %{
       received: Format.when_(quote.received_at, now),
+      read: read(quote, now),
       review: review(quote.route),
       priced: priced(quote, now),
       priced_cls: cls.(3),
@@ -220,6 +221,10 @@ defmodule KestrowSalesWeb.QuoteView do
       lines: Enum.map([3, 4, 5], &if(current > &1, do: "is-done", else: ""))
     }
   end
+
+  defp read(%{read_by: :estimator}, _now), do: "by hand"
+  defp read(%{read_at: %DateTime{} = at}, now), do: Format.when_(at, now)
+  defp read(quote, now), do: Format.when_(quote.received_at, now)
 
   defp stage_class(i, current) when i < current, do: "is-done"
   defp stage_class(current, current), do: "is-current"
