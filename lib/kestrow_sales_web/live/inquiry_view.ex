@@ -56,7 +56,7 @@ defmodule KestrowSalesWeb.InquiryView do
               value: nil,
               conf: nil,
               mono?: false,
-              absent: "Not in the message"
+              absent: "Not read"
             }
 
           field ->

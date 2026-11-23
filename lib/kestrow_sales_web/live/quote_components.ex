@@ -25,6 +25,7 @@ defmodule KestrowSalesWeb.QuoteComponents do
   attr :label, :string, required: true
   attr :pill, :map, required: true
   attr :class, :string, default: nil
+  attr :grow, :boolean, default: false, doc: "the bar grows in, as send and decide draws it"
 
   def promise_pill(assigns) do
     ~H"""
@@ -33,7 +34,10 @@ defmodule KestrowSalesWeb.QuoteComponents do
         <span>{@label}, due <span class="k-mono">{@pill.due}</span></span>
         <span class={@pill.text_cls}>{@pill.text}</span>
       </div>
-      <span class={["k-meter", @pill.meter]}><i class="k-grow" style={"width: #{@pill.pct}%"}></i></span>
+      <span class={["k-meter", @pill.meter]}><i
+        class={@grow && "k-grow"}
+        style={"width: #{@pill.pct}%"}
+      ></i></span>
     </div>
     """
   end
@@ -387,6 +391,7 @@ defmodule KestrowSalesWeb.QuoteComponents do
   attr :columns, :string, default: "1fr 1fr 1fr"
   attr :button, :string, default: "btn btn-primary btn-sm"
   attr :hint, :string, default: nil
+  attr :mono, :boolean, default: true, doc: "the dates in mono, as the quote's screen has them"
 
   def site_form(assigns) do
     ~H"""
@@ -421,7 +426,7 @@ defmodule KestrowSalesWeb.QuoteComponents do
         <div>
           <label class="k-label" for="site-from">From</label>
           <input
-            class="input input-sm k-mono"
+            class={["input input-sm", @mono && "k-mono"]}
             id="site-from"
             placeholder="dd/mm/yyyy"
             value={Format.dmy(@form[:requested_from].value)}
@@ -440,7 +445,7 @@ defmodule KestrowSalesWeb.QuoteComponents do
         <div>
           <label class="k-label" for="site-to">To</label>
           <input
-            class="input input-sm k-mono"
+            class={["input input-sm", @mono && "k-mono"]}
             id="site-to"
             placeholder="dd/mm/yyyy"
             value={Format.dmy(@form[:requested_to].value)}

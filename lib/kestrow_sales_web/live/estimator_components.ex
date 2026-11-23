@@ -285,15 +285,12 @@ defmodule KestrowSalesWeb.EstimatorComponents do
             id="words"
           >
             <h2 class="k-h3">The customer's words</h2>
+            <%!-- The text keeps its own line breaks: no whitespace of the template may enter it. --%>
             <div
               class="k-well"
               style="padding: 12px 14px; font-size: 14px; line-height: 1.7; color: var(--text-primary); white-space: pre-wrap"
-            >
-              <span
-                :for={s <- @segments}
-                class={s.fields != [] && ["k-src", if(s.unsure?, do: "is-unsure", else: "is-read")]}
-              >{s.text}</span>
-            </div>
+              phx-no-format
+            ><span :for={s <- @segments} class={s.fields != [] && ["k-src", if(s.unsure?, do: "is-unsure", else: "is-read")]}>{s.text}</span></div>
             <p :if={@unread?} class="eh-caption" style="font-size: 12px">
               The reader was unavailable at {Format.time(@quote.received_at)}: nothing was read. Fill the line from the message.
             </p>
@@ -314,6 +311,7 @@ defmodule KestrowSalesWeb.EstimatorComponents do
               error={@site_error}
               estimator?={@person.estimator? and !@confirmed?}
               button="btn btn-sm"
+              mono={false}
             />
           </section>
         </div>

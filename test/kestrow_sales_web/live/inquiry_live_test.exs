@@ -27,7 +27,7 @@ defmodule KestrowSalesWeb.InquiryLiveTest do
   end
 
   test "a new inquiry waits for the customer's words", %{conn: conn} do
-    {:ok, view, _html} = conn |> signed_in("ruth", :estimator) |> live(~p"/inquiries/new")
+    {:ok, view, _html} = conn |> signed_in("u-ruth", :estimator) |> live(~p"/inquiries/new")
 
     assert has_element?(view, "#status-line", "Not received yet")
     assert has_element?(view, "#read-inquiry")
@@ -38,7 +38,7 @@ defmodule KestrowSalesWeb.InquiryLiveTest do
   test "an inquiry received is read, checked by the rules, and priced without a person", %{
     conn: conn
   } do
-    {:ok, view, _html} = conn |> signed_in("ruth", :estimator) |> live(~p"/inquiries/new")
+    {:ok, view, _html} = conn |> signed_in("u-ruth", :estimator) |> live(~p"/inquiries/new")
 
     view |> element("#channel-email") |> render_click()
 
@@ -69,7 +69,7 @@ defmodule KestrowSalesWeb.InquiryLiveTest do
   end
 
   test "an inquiry without the customer's words is refused under the button", %{conn: conn} do
-    {:ok, view, _html} = conn |> signed_in("ruth", :estimator) |> live(~p"/inquiries/new")
+    {:ok, view, _html} = conn |> signed_in("u-ruth", :estimator) |> live(~p"/inquiries/new")
 
     view |> form("#inquiry-form", inquiry: %{customer_name: "", raw_text: ""}) |> render_submit()
 
@@ -82,10 +82,11 @@ defmodule KestrowSalesWeb.InquiryLiveTest do
     seeded()
     now(~U[2026-11-25 08:40:00Z])
 
-    {:ok, view, _html} = conn |> signed_in("ruth", :estimator) |> live(~p"/inquiries/#{@pennine}")
+    {:ok, view, _html} =
+      conn |> signed_in("u-ruth", :estimator) |> live(~p"/inquiries/#{@pennine}")
 
     assert view |> render() =~ "Goes to an estimator"
-    assert has_element?(view, "#fields", "Not in the message")
+    assert has_element?(view, "#field-static-0-leaves", "Not read")
     assert has_element?(view, "#field-static-0-window", "Not read")
     assert has_element?(view, "#next", "Open the estimator task")
   end
@@ -97,7 +98,7 @@ defmodule KestrowSalesWeb.InquiryLiveTest do
       {:error, :unavailable}
     end)
 
-    {:ok, view, _html} = conn |> signed_in("ruth", :estimator) |> live(~p"/inquiries/new")
+    {:ok, view, _html} = conn |> signed_in("u-ruth", :estimator) |> live(~p"/inquiries/new")
 
     view
     |> form("#inquiry-form",
@@ -113,7 +114,7 @@ defmodule KestrowSalesWeb.InquiryLiveTest do
   end
 
   test "an engineer is not offered to receive an inquiry", %{conn: conn} do
-    {:ok, view, _html} = conn |> signed_in("tom", :engineer) |> live(~p"/inquiries/new")
+    {:ok, view, _html} = conn |> signed_in("u-tom", :engineer) |> live(~p"/inquiries/new")
 
     view
     |> form("#inquiry-form", inquiry: %{customer_name: "Someone", raw_text: "A door"})

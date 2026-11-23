@@ -197,20 +197,14 @@ defmodule KestrowSalesWeb.InquiryLive do
                 />
               </div>
               <%= if @quote do %>
+                <%!-- The text keeps its own line breaks: no whitespace of the template may enter it. --%>
                 <div
                   class="k-well"
                   id="inq-text"
                   aria-label="The inquiry, as the customer wrote it"
                   style="flex: 1; min-height: 0; padding: 14px 16px; font-size: 14px; line-height: 1.7; color: var(--text-primary); white-space: pre-wrap; overflow: hidden"
-                >
-                  <span
-                    :for={s <- @segments}
-                    id={s.fields != [] && "src-#{@key}-#{s.i}"}
-                    data-field={s.fields != [] && Enum.join(s.fields, " ")}
-                    class={s.fields != [] && ["k-src is-read", @live? && "is-lit"]}
-                    style={s.fields != [] && delayed("", @live?, s.at)}
-                  >{s.text}</span>
-                </div>
+                  phx-no-format
+                ><span :for={s <- @segments} id={s.fields != [] && "src-#{@key}-#{s.i}"} data-field={s.fields != [] && Enum.join(s.fields, " ")} class={s.fields != [] && ["k-src is-read", @live? && "is-lit"]} style={s.fields != [] && delayed("", @live?, s.at)}>{s.text}</span></div>
               <% else %>
                 <textarea
                   class="k-well"

@@ -38,7 +38,6 @@ defmodule KestrowSalesWeb.SendComponents do
         failed?: match?({:failed, _}, assigns.handover),
         handing?: handing?,
         contact: quote.contact_name || "the customer",
-        short: short(quote.customer_name),
         ko: quote.order_reference,
         pill: QuoteView.fourteen_day_pill(quote, assigns.now),
         valid: Format.date(quote.valid_until || Date.add(DateTime.to_date(assigns.now), 14)),
@@ -82,6 +81,7 @@ defmodule KestrowSalesWeb.SendComponents do
           class="k-rise"
           label="14-day promise"
           pill={@pill}
+          grow
         />
       </div>
 
@@ -92,7 +92,7 @@ defmodule KestrowSalesWeb.SendComponents do
           aria-label="The quote, as the customer receives it"
           id="document"
         >
-          <h2 class="k-h3" style="padding: 4px 6px 12px">The quote, as {@short} gets it</h2>
+          <h2 class="k-h3" style="padding: 4px 6px 12px">The quote, as the customer gets it</h2>
           <article
             class="k-well"
             style="flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; background: var(--surface-3)"
@@ -418,9 +418,6 @@ defmodule KestrowSalesWeb.SendComponents do
     </span>
     """
   end
-
-  # The customer's name as the document's heading says it: the first two words.
-  defp short(name), do: name |> String.split(" ") |> Enum.take(2) |> Enum.join(" ")
 
   defp status_label(:priced), do: "Priced"
   defp status_label(:sent), do: "Sent"

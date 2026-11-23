@@ -247,15 +247,12 @@ defmodule KestrowSalesWeb.EngineerComponents do
             </div>
             <div style="display: flex; flex-direction: column; gap: 10px">
               <h3 class="k-h3" style="font-size: 13px">The customer's words</h3>
+              <%!-- The text keeps its own line breaks: no whitespace of the template may enter it. --%>
               <p
                 class="k-well"
                 style="padding: 12px 14px; font-size: 13px; line-height: 1.6; color: var(--text-primary); white-space: pre-wrap"
-              >
-                <span
-                  :for={s <- @segments}
-                  class={@reason && @reason.attribute in s.fields && "k-src is-read"}
-                >{s.text}</span>
-              </p>
+                phx-no-format
+              ><span :for={s <- @segments} class={@reason && @reason.attribute in s.fields && "k-src is-read"}>{s.text}</span></p>
             </div>
           </div>
         </section>
