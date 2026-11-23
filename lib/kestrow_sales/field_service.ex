@@ -90,6 +90,7 @@ defmodule KestrowSales.FieldService do
           | :no_crew_free
           | {:rejected, String.t()}
           | {:invalid, map()}
+          | {:unexpected, non_neg_integer() | :answer}
 
   @doc """
   Asks field service when an installation needing `request` could start and end, unconfirmed.
@@ -168,7 +169,15 @@ defmodule KestrowSales.FieldServiceImpl do
       address =
         SignIn.config().applications |> Map.fetch!(@application) |> String.trim_trailing("/")
 
-      [method: method, url: "#{address}/api/#{path}", auth: {:bearer, token}, retry: false]
+      # A person waits on a page for the answer: a few seconds, never Req's default minutes.
+      [
+        method: method,
+        url: "#{address}/api/#{path}",
+        auth: {:bearer, token},
+        retry: false,
+        connect_options: [timeout: 5_000],
+        receive_timeout: 10_000
+      ]
       |> Keyword.merge(options)
       |> Req.request()
       |> reached()
@@ -224,56 +233,67 @@ defmodule KestrowSales.FieldService.Wire do
   def answer({422, %{"rejected" => invariant}}), do: {:error, {:rejected, invariant}}
   def answer({422, %{"invalid" => fields}}), do: {:error, {:invalid, fields}}
   def answer({status, _body}) when status in [401, 403], do: {:error, :refused}
-  def answer({_status, _body}), do: {:error, :unavailable}
+  def answer({status, _body}) when status >= 500, do: {:error, :unavailable}
+  def answer({status, _body}), do: {:error, {:unexpected, status}}
 
   @doc """
   The estimate a query answered, in its one row: `{:error, :no_crew_free}` when the row has no
   start, no qualified crew being free within a year.
   """
   @spec estimate(map()) ::
-          {:ok, KestrowSales.FieldService.estimate()} | {:error, :unavailable | :no_crew_free}
+          {:ok, KestrowSales.FieldService.estimate()}
+          | {:error, :no_crew_free | {:unexpected, :answer}}
   def estimate(body) do
     case row(body) do
-      %{"earliest_start" => start, "estimated_end" => finish} = row
-      when is_binary(start) and is_binary(finish) ->
-        {:ok,
-         %{
-           earliest_start: Date.from_iso8601!(start),
-           estimated_end: Date.from_iso8601!(finish),
-           limited_by: limited_by(row["limited_by"]),
-           qualified_installers: row["qualified_installers"] || 0
-         }}
-
-      %{"earliest_start" => nil} ->
-        {:error, :no_crew_free}
-
-      _no_estimate ->
-        {:error, :unavailable}
+      %{"earliest_start" => nil} -> {:error, :no_crew_free}
+      %{} = row -> estimated(row)
+      nil -> {:error, {:unexpected, :answer}}
     end
   end
 
   @doc "An order's progress, from the query's one row."
   @spec order_status(map()) ::
-          {:ok, KestrowSales.FieldService.order_status()} | {:error, :not_found}
+          {:ok, KestrowSales.FieldService.order_status()}
+          | {:error, :not_found | {:unexpected, :answer}}
   def order_status(body) do
     case row(body) do
-      nil ->
-        {:error, :not_found}
+      nil -> {:error, :not_found}
+      row -> progress(row)
+    end
+  end
 
-      row ->
-        {:ok,
-         %{
-           stage: row["stage"],
-           status: row["status"],
-           confirmed_from: date(row["confirmed_from"]),
-           confirmed_to: date(row["confirmed_to"]),
-           proposed_from: date(row["proposed_from"]),
-           proposed_to: date(row["proposed_to"]),
-           kit_status: row["kit_status"],
-           kit_ready_by: date(row["kit_ready_by"]),
-           crew_assigned: row["crew_assigned"] == true,
-           reached: reached(row)
-         }}
+  defp estimated(row) do
+    with {:ok, start} <- date(row["earliest_start"]),
+         {:ok, finish} <- date(row["estimated_end"]) do
+      {:ok,
+       %{
+         earliest_start: start,
+         estimated_end: finish,
+         limited_by: limited_by(row["limited_by"]),
+         qualified_installers: row["qualified_installers"] || 0
+       }}
+    end
+  end
+
+  defp progress(row) do
+    with {:ok, confirmed_from} <- optional_date(row["confirmed_from"]),
+         {:ok, confirmed_to} <- optional_date(row["confirmed_to"]),
+         {:ok, proposed_from} <- optional_date(row["proposed_from"]),
+         {:ok, proposed_to} <- optional_date(row["proposed_to"]),
+         {:ok, kit_ready_by} <- optional_date(row["kit_ready_by"]) do
+      {:ok,
+       %{
+         stage: row["stage"],
+         status: row["status"],
+         confirmed_from: confirmed_from,
+         confirmed_to: confirmed_to,
+         proposed_from: proposed_from,
+         proposed_to: proposed_to,
+         kit_status: row["kit_status"],
+         kit_ready_by: kit_ready_by,
+         crew_assigned: row["crew_assigned"] == true,
+         reached: reached(row)
+       }}
     end
   end
 
@@ -287,6 +307,15 @@ defmodule KestrowSales.FieldService.Wire do
   defp limited_by("parts"), do: :parts
   defp limited_by(_crew), do: :crew
 
-  defp date(nil), do: nil
-  defp date(iso), do: Date.from_iso8601!(iso)
+  defp optional_date(nil), do: {:ok, nil}
+  defp optional_date(iso), do: date(iso)
+
+  defp date(iso) when is_binary(iso) do
+    case Date.from_iso8601(iso) do
+      {:ok, date} -> {:ok, date}
+      {:error, _format} -> {:error, {:unexpected, :answer}}
+    end
+  end
+
+  defp date(_not_a_date), do: {:error, {:unexpected, :answer}}
 end

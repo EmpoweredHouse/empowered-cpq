@@ -49,6 +49,17 @@ defmodule KestrowSales.FieldService.WireTest do
     assert Wire.estimate(body) == {:error, :no_crew_free}
   end
 
+  test "an estimate whose date sales cannot read is unexpected, not a crash" do
+    body = %{"row" => %{"earliest_start" => "18/01/2027", "estimated_end" => "2027-01-26"}}
+
+    assert Wire.estimate(body) == {:error, {:unexpected, :answer}}
+  end
+
+  test "an order's progress whose date sales cannot read is unexpected, not a crash" do
+    assert Wire.order_status(%{"row" => %{"stage" => "kitting", "kit_ready_by" => "soon"}}) ==
+             {:error, {:unexpected, :answer}}
+  end
+
   test "an order goes with its dates in ISO 8601, and its configuration as pairs" do
     order = build(:order)
     sent = Wire.order(order)
@@ -111,8 +122,13 @@ defmodule KestrowSales.FieldService.WireTest do
       assert Wire.answer({403, %{"error" => "missing_capability"}}) == {:error, :refused}
     end
 
-    test "of anything else means field service is not there" do
-      assert Wire.answer({404, %{"error" => "not_found"}}) == {:error, :unavailable}
+    test "of a server failing means field service is not there" do
+      assert Wire.answer({503, %{"error" => "not_supplied"}}) == {:error, :unavailable}
+    end
+
+    test "of anything else is unexpected, and no outage" do
+      assert Wire.answer({404, %{"error" => "not_found"}}) == {:error, {:unexpected, 404}}
+      assert Wire.answer({409, %{"error" => "conflict"}}) == {:error, {:unexpected, 409}}
     end
   end
 end
