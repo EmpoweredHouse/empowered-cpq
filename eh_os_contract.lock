@@ -92,6 +92,7 @@
           {:fields,
            [
              catalogue_version: [type: :string],
+             component_cost: [type: :integer, optional: true],
              components: [
                type:
                  {:list,
@@ -99,6 +100,7 @@
                    [
                      lead_days: [type: :integer],
                      quantity: [type: :integer],
+                     rule: [type: :string, optional: true],
                      sku: [type: :string],
                      unit_price: [type: :integer]
                    ]}}
@@ -110,12 +112,16 @@
                    [
                      attribute: [type: :string],
                      origin: [type: {:enum, [:default, :estimator, :read, :rule]}],
+                     rule: [type: :string, optional: true],
                      value: [type: :string]
                    ]}}
              ],
+             crew_hours: [type: :integer, optional: true],
              family: [type: :string],
              install_minutes_per_unit: [type: :integer, optional: true],
+             labour_cost: [type: :integer, optional: true],
              line_price: [type: :integer, optional: true],
+             margin: [type: :integer, optional: true],
              parts_lead_days: [type: :integer, optional: true],
              quantity: [type: :integer, optional: true],
              reasons: [
@@ -156,6 +162,7 @@
           {:fields,
            [
              catalogue_version: [type: :string],
+             component_cost: [type: :integer, optional: true],
              components: [
                type:
                  {:list,
@@ -163,6 +170,7 @@
                    [
                      lead_days: [type: :integer],
                      quantity: [type: :integer],
+                     rule: [type: :string, optional: true],
                      sku: [type: :string],
                      unit_price: [type: :integer]
                    ]}}
@@ -174,12 +182,16 @@
                    [
                      attribute: [type: :string],
                      origin: [type: {:enum, [:default, :estimator, :read, :rule]}],
+                     rule: [type: :string, optional: true],
                      value: [type: :string]
                    ]}}
              ],
+             crew_hours: [type: :integer, optional: true],
              family: [type: :string],
              install_minutes_per_unit: [type: :integer, optional: true],
+             labour_cost: [type: :integer, optional: true],
              line_price: [type: :integer, optional: true],
+             margin: [type: :integer, optional: true],
              parts_lead_days: [type: :integer, optional: true],
              quantity: [type: :integer, optional: true],
              reasons: [

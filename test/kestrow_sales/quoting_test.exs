@@ -134,7 +134,7 @@ defmodule KestrowSales.QuotingTest do
       estimate = build(:installation_estimate)
 
       expect(KestrowSales.FieldServiceMock, :estimate_installation_window, fn ^session, request ->
-        # 12 doorsets of 395 minutes each is 79 crew hours; the FD60 core's 21 days are the longest.
+        # 12 doorsets of 480 minutes each is 96 crew hours; the FD60 core's 21 days are the longest.
         assert request == build(:estimate_request)
 
         {:ok, estimate}

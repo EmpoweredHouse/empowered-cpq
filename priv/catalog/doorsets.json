@@ -186,6 +186,13 @@
           "engineering_max": 2700
         },
         {
+          "id": "fd60_double_setting_out",
+          "type": "labour",
+          "label": "An FD60 double-leaf doorset takes 85 minutes more to set out, fix and fire-stop than its parts alone",
+          "when": {"fire_rating": ["FD60"], "leaves": ["double"]},
+          "minutes": 85
+        },
+        {
           "id": "fire_door_installer",
           "type": "qualification",
           "label": "A fire-rated doorset is installed by a qualified fire door installer",

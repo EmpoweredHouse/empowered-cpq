@@ -11,7 +11,7 @@ defmodule KestrowSales.CatalogTest do
              ~w(quantity fire_rating leaves width_mm height_mm glazing hardware)
 
     assert Catalog.family("doorset").label == "Doorset"
-    assert length(Catalog.family("doorset").rules) == 12
+    assert Enum.count(Catalog.family("doorset").rules) == 13
   end
 
   test "the catalogue says every number in it is fictional" do
@@ -44,6 +44,21 @@ defmodule KestrowSales.CatalogTest do
           })
         )
       end
+    end
+
+    test "a labour rule without its minutes", %{tmp_dir: dir} do
+      assert_raise ArgumentError,
+                   "the catalogue has no valid minutes of fd60_double_setting_out",
+                   fn ->
+                     load(dir, fn json ->
+                       update_in(json, ["families", Access.at(0), "rules"], fn rules ->
+                         Enum.map(
+                           rules,
+                           &if(&1["type"] == "labour", do: Map.delete(&1, "minutes"), else: &1)
+                         )
+                       end)
+                     end)
+                   end
     end
 
     test "a default that is no option", %{tmp_dir: dir} do

@@ -22,9 +22,24 @@ defmodule KestrowSales.Catalog.RulesTest do
       assert evaluation.reasons == []
       assert evaluation.quantity == 12
       assert evaluation.unit_price * 12 == evaluation.line_price
-      assert evaluation.install_minutes_per_unit == 395
       assert evaluation.parts_lead_days == 21
       assert evaluation.required_qualifications == ["fire_door_installer"]
+    end
+
+    # KQ-0147 of the design: £1,586.00 of parts a doorset, 395 minutes of the parts' own labour
+    # and 85 of setting out, fixing and fire-stopping.
+    test "says what its price is made of: components, labour in crew hours, and the margin" do
+      evaluation = evaluate(@fd60_double)
+
+      assert {evaluation.install_minutes_per_unit, evaluation.crew_hours,
+              evaluation.component_cost, evaluation.labour_cost, evaluation.margin,
+              evaluation.line_price} == {480, 96, 1_903_200, 499_200, 672_672, 3_075_072}
+    end
+
+    test "of another configuration takes only its parts' labour" do
+      evaluation = evaluate(changed(@fd60_double, fire_rating: "FD30"))
+
+      assert {evaluation.install_minutes_per_unit, evaluation.line_price} == {395, 2_725_380}
     end
 
     test "has the parts of each option it chose, counted per leaf where the catalogue says so" do
@@ -47,6 +62,17 @@ defmodule KestrowSales.Catalog.RulesTest do
   describe "requires" do
     test "a vision panel in a fire-rated doorset is fire-rated glass" do
       assert setting(evaluate(@fd60_double), "glazing") == {"vision_panel_fire_rated", :rule}
+    end
+
+    test "a value or a part a rule brings names the rule" do
+      evaluation = evaluate(@fd60_double)
+      rules = Map.new(evaluation.components, &{&1.sku, &1.rule})
+
+      assert Enum.find(evaluation.configuration, &(&1.attribute == "glazing")).rule ==
+               "fire_doors_take_fire_rated_glass"
+
+      assert {rules["DS-SEAL-INT"], rules["DS-CLOSER-CERT"], rules["DS-LEAF"]} ==
+               {"fire_rated_needs_seals_and_closer", "fire_rated_needs_seals_and_closer", nil}
     end
 
     test "a vision panel in a doorset that is not fire-rated is standard glass" do
@@ -106,6 +132,13 @@ defmodule KestrowSales.Catalog.RulesTest do
              ]
 
       assert {evaluation.components, evaluation.line_price} == {[], nil}
+    end
+
+    test "that stops a price leaves the price's parts empty" do
+      evaluation = evaluate(Enum.reject(@fd60_double, &(elem(&1, 0) == "leaves")))
+
+      assert {evaluation.component_cost, evaluation.labour_cost, evaluation.margin,
+              evaluation.crew_hours} == {nil, nil, nil, nil}
     end
 
     test "nobody gave, with a default, takes the catalogue's default" do

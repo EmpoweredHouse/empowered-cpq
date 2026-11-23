@@ -72,6 +72,11 @@ defmodule KestrowSales.Domain do
 
     term "Handover", definition: "Passing an accepted quote to field service as an order"
     term "Pipeline", definition: "The quotes, by where each stands"
+
+    term "Route",
+      definition: "Who a quote needed before it was priced: nobody, an estimator or an engineer"
+
+    term "Contact", definition: "The person at the customer who wrote the inquiry"
     term "Status", definition: "Where a quote stands in the pipeline"
 
     term "Price",
@@ -100,6 +105,9 @@ defmodule KestrowSales.Domain do
         "What the catalogue requires, excludes or limits, and the qualifications it asks"
 
     term "Labour", definition: "The minutes it takes to install one unit of a product"
+
+    term "Margin",
+      definition: "Kestrow's part of a price, on top of its components and its labour"
 
     term "Qualification",
       definition: "What an installer must hold to install a configuration, such as fire doors"
@@ -210,6 +218,15 @@ defmodule KestrowSales.Domain do
         {:enum, [not_due: "Not due", pending: "Pending", handed_over: "Handed over"]},
         label: "Handover"
 
+  value :route,
+        {:enum,
+         [
+           auto: "Priced without a person",
+           estimator: "Through an estimator",
+           engineer: "Through an engineer"
+         ]},
+        label: "Who a quote needed before it was priced"
+
   value :line_field, label: "A field of a line, as read or given" do
     field :attribute, :code, label: "Attribute, or quantity"
     field :value, :code, optional: true, label: "Value, empty when unknown"
@@ -233,6 +250,7 @@ defmodule KestrowSales.Domain do
     field :attribute, :code
     field :value, :code
     field :origin, :origin
+    field :rule, :code, optional: true, label: "The catalogue rule that set it"
   end
 
   value :reason, label: "Why a line cannot be priced without a person" do
@@ -247,6 +265,7 @@ defmodule KestrowSales.Domain do
     field :quantity, :integer, label: "Per unit of the line"
     field :unit_price, :money
     field :lead_days, :integer
+    field :rule, :code, optional: true, label: "The catalogue rule that added it"
   end
 
   value :evaluation, label: "What the catalogue's rules make of a line" do
@@ -261,6 +280,10 @@ defmodule KestrowSales.Domain do
     field :parts_lead_days, :integer, optional: true
     field :unit_price, :money, optional: true
     field :line_price, :money, optional: true
+    field :component_cost, :money, optional: true, label: "The line's components, at list price"
+    field :labour_cost, :money, optional: true, label: "The line's labour, at the labour rate"
+    field :margin, :money, optional: true, label: "The rest of the line's price"
+    field :crew_hours, :integer, optional: true, label: "The line's labour, in whole hours"
   end
 
   value :quote_line, label: "A line of a quote, as it stands" do
@@ -268,5 +291,9 @@ defmodule KestrowSales.Domain do
     field :fields, {:list, :line_field}
     field :evaluation, :evaluation
     field :progress, :line_progress
+
+    field :referred_with, {:list, :reason},
+      optional: true,
+      label: "The reasons the line was referred to a person with, each once"
   end
 end

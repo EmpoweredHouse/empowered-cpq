@@ -19,6 +19,10 @@ defmodule KestrowSales.Catalog.Pricing do
   end
 
   @impl true
+  def labour_cost(install_minutes, quantity),
+    do: rounded(install_minutes * quantity * Catalog.current().labour_pence_per_hour, 60)
+
+  @impl true
   def crew_hours(install_minutes), do: div(install_minutes + 59, 60)
 
   defp rounded(numerator, divisor), do: div(numerator * 2 + divisor, divisor * 2)

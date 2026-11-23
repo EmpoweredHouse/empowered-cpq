@@ -18,7 +18,7 @@ defmodule KestrowSales.FieldServiceStubTest do
              {:ok,
               %{
                 earliest_start: ~D[2026-12-15],
-                estimated_end: ~D[2026-12-19],
+                estimated_end: ~D[2026-12-20],
                 limited_by: :parts,
                 qualified_installers: 4
               }}

@@ -63,7 +63,7 @@ defmodule KestrowSales.Factories do
   def estimate_request_factory do
     %{
       required_qualifications: ["fire_door_installer"],
-      install_hours: 79,
+      install_hours: 96,
       parts_lead_days: 21,
       requested_from: ~D[2027-01-11],
       postcode: "LS4 2QB"
@@ -82,7 +82,7 @@ defmodule KestrowSales.Factories do
   def accepted_quote_factory do
     %Row{
       quote_id: "3f6c1a2e-0a4b-4c8e-9a51-1d2e3f4a5b01",
-      reference: "KS-3F4A5B01",
+      reference: "KQ-0147",
       status: :accepted,
       channel: :email,
       customer_name: "Harrowgate Construction Ltd",
@@ -112,7 +112,7 @@ defmodule KestrowSales.Factories do
         reasons: [],
         components: [build(:component_need)],
         required_qualifications: ["fire_door_installer"],
-        install_minutes_per_unit: 395
+        install_minutes_per_unit: 480
       }
     }
   end
@@ -124,7 +124,7 @@ defmodule KestrowSales.Factories do
   def order_factory do
     %{
       order_id: "9a7d2c40-5e1b-4f3a-8c6d-2b1e0f9a8c04",
-      quote_reference: "KS-3F4A5B01",
+      quote_reference: "KQ-0147",
       customer_name: "Harrowgate Construction Ltd",
       site_address: "Kirkstall Works, Unit 4, Leeds",
       postcode: "LS4 2QB",
@@ -148,7 +148,7 @@ defmodule KestrowSales.Factories do
             }
           ],
           required_qualifications: ["fire_door_installer"],
-          install_minutes_per_unit: 395
+          install_minutes_per_unit: 480
         }
       ]
     }

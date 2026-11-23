@@ -1,15 +1,17 @@
 defmodule KestrowSales.Catalog.Loader do
   @moduledoc """
   Reads the catalogue's JSON into plain data, and refuses one that contradicts itself: a part
-  naming no component, a rule naming no attribute or no option, a default that is no option. It
-  raises, naming what is wrong, so a broken catalogue fails the build rather than a quote.
+  naming no component, a rule naming no attribute or no option, a default that is no option, a
+  labour rule without its minutes. It raises, naming what is wrong, so a broken catalogue fails
+  the build rather than a quote.
   """
 
   @rule_types %{
     "requires" => :requires,
     "excludes" => :excludes,
     "range" => :range,
-    "qualification" => :qualification
+    "qualification" => :qualification,
+    "labour" => :labour
   }
 
   @doc "The catalogue the JSON at `path` describes."
@@ -110,7 +112,8 @@ defmodule KestrowSales.Catalog.Loader do
       attribute: json["attribute"],
       standard_max: json["standard_max"],
       engineering_max: json["engineering_max"],
-      qualification: json["qualification"]
+      qualification: json["qualification"],
+      minutes: json["minutes"]
     }
 
     rule!(rule, attributes)
@@ -145,6 +148,11 @@ defmodule KestrowSales.Catalog.Loader do
 
   defp rule!(%{type: :qualification} = rule, _attributes) do
     known!(is_binary(rule.qualification), "qualification of #{rule.id}")
+    rule
+  end
+
+  defp rule!(%{type: :labour} = rule, _attributes) do
+    known!(is_integer(rule.minutes) and rule.minutes > 0, "minutes of #{rule.id}")
     rule
   end
 
