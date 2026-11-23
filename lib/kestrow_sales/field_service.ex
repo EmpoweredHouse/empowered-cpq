@@ -78,14 +78,17 @@ defmodule KestrowSales.FieldService do
 
   @typedoc """
   Why a call failed: `:refused`, EHOS gives the person no credential there; `:signed_out`;
-  `:unavailable`, field service or EHOS cannot be reached; `:no_crew_free`, no qualified crew is
-  free within a year; `{:rejected, invariant}` and `{:invalid, fields}`, field service refused
-  the call, `{:rejected, "accepted_order_unchanged"}` among them for another order under an id it
-  already took.
+  `:ehos_unavailable`, EHOS could not give a credential now; `:unavailable`, field service did
+  not answer or failed (a 5xx), the one failure recorded as its outage; `:no_crew_free`, no
+  qualified crew is free within a year; `{:rejected, invariant}` and `{:invalid, fields}`, field
+  service refused the call, `{:rejected, "accepted_order_unchanged"}` among them for another
+  order under an id it already took; `{:unexpected, status}` and `{:unexpected, :answer}`, an
+  answer sales does not understand.
   """
   @type failure ::
           :refused
           | :signed_out
+          | :ehos_unavailable
           | :unavailable
           | :no_crew_free
           | {:rejected, String.t()}
@@ -169,7 +172,8 @@ defmodule KestrowSales.FieldServiceImpl do
       address =
         SignIn.config().applications |> Map.fetch!(@application) |> String.trim_trailing("/")
 
-      # A person waits on a page for the answer: a few seconds, never Req's default minutes.
+      # A person waits on a page for the answer: shorter than Req's 30 seconds to connect and
+      # 15 to each read.
       [
         method: method,
         url: "#{address}/api/#{path}",
@@ -187,8 +191,7 @@ defmodule KestrowSales.FieldServiceImpl do
   defp credential(session) do
     case Session.credential(session, @application) do
       {:ok, token} -> {:ok, token}
-      {:error, refusal} when refusal in [:refused, :signed_out] -> {:error, refusal}
-      {:error, _ehos_busy_or_down} -> {:error, :unavailable}
+      {:error, refusal} -> {:error, Wire.credential_refusal(refusal)}
     end
   end
 
@@ -226,6 +229,14 @@ defmodule KestrowSales.FieldService.Wire do
     }
   end
 
+  @doc """
+  Why the person has no credential for field service: refused it, signed out, or EHOS could not
+  give one now, which is no outage of field service.
+  """
+  @spec credential_refusal(atom()) :: :refused | :signed_out | :ehos_unavailable
+  def credential_refusal(refusal) when refusal in [:refused, :signed_out], do: refusal
+  def credential_refusal(_ehos_busy_or_down), do: :ehos_unavailable
+
   @doc "What an answer of field service means: its body when it took the call, or why not."
   @spec answer({non_neg_integer(), term()}) ::
           {:ok, map()} | {:error, KestrowSales.FieldService.failure()}
@@ -247,7 +258,7 @@ defmodule KestrowSales.FieldService.Wire do
     case row(body) do
       %{"earliest_start" => nil} -> {:error, :no_crew_free}
       %{} = row -> estimated(row)
-      nil -> {:error, {:unexpected, :answer}}
+      _no_row -> {:error, {:unexpected, :answer}}
     end
   end
 
@@ -258,7 +269,8 @@ defmodule KestrowSales.FieldService.Wire do
   def order_status(body) do
     case row(body) do
       nil -> {:error, :not_found}
-      row -> progress(row)
+      %{} = row -> progress(row)
+      :malformed -> {:error, {:unexpected, :answer}}
     end
   end
 
@@ -301,8 +313,8 @@ defmodule KestrowSales.FieldService.Wire do
   defp reached(row),
     do: for({key, at} <- row, String.ends_with?(key, "_at"), at != nil, into: %{}, do: {key, at})
 
-  defp row(%{"row" => row}), do: row
-  defp row(_body), do: nil
+  defp row(%{"row" => row}) when is_map(row) or is_nil(row), do: row
+  defp row(_body), do: :malformed
 
   defp limited_by("parts"), do: :parts
   defp limited_by(_crew), do: :crew

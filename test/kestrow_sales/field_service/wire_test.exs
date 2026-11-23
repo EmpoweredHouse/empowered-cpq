@@ -55,6 +55,19 @@ defmodule KestrowSales.FieldService.WireTest do
              {:error, {:unexpected, :answer}}
   end
 
+  test "an answer whose row is no row is unexpected, not a crash" do
+    assert Wire.estimate(%{"row" => []}) == {:error, {:unexpected, :answer}}
+    assert Wire.order_status(%{"row" => "kitting"}) == {:error, {:unexpected, :answer}}
+  end
+
+  test "EHOS not giving a credential now is not field service's outage" do
+    assert Enum.map(
+             [:refused, :signed_out, :ehos_unavailable, :renewal_busy],
+             &Wire.credential_refusal/1
+           ) ==
+             [:refused, :signed_out, :ehos_unavailable, :ehos_unavailable]
+  end
+
   test "an order goes with its dates in ISO 8601, and its configuration as pairs" do
     order = build(:order)
     sent = Wire.order(order)
