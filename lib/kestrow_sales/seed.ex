@@ -26,6 +26,7 @@ defmodule KestrowSales.Seed do
   alias EhOsContract.{Actor, Receipt, Rejection}
   alias KestrowSales.Contracts.Quoting
   alias KestrowSales.Contracts.Quoting.Events.InquiryRead
+  alias KestrowSales.Domain.Values.Correction
   alias KestrowSales.Quoting.ReadInquiry
 
   alias KestrowSales.Contracts.Quoting.Commands.{
@@ -54,15 +55,40 @@ defmodule KestrowSales.Seed do
       "a handover is recorded only once field service took the order, which only a person's call to it does"
   }
 
-  # Five made-up customers and their inquiries, none of them anyone's. The first three are the
-  # inquiries the demonstration reads: priced without a person, sent to an estimator, sent to an
-  # engineer. The last two are further along, so every screen has something to show.
-  @leeds "3f6c1a2e-0a4b-4c8e-9a51-1d2e3f4a5b01"
-  @schools "8d21c0f4-6b3a-4e17-a2c9-5e0b7d4f1a02"
-  @plant_room "b47e9a16-2c58-4d0f-9e13-7a6c2b8d0f03"
-  @changing_rooms "51c9e3a7-8f02-4b6d-b7e4-0d3a9c1e5b04"
-  @offices "e0a4f7b2-3d91-4c5e-8a06-9b2f1c7d4e05"
-  @changing_rooms_order "9a7d2c40-5e1b-4f3a-8c6d-2b1e0f9a8c04"
+  # The Sales design's demonstration (25 November 2026), every customer, contact and site made
+  # up: the quotes its pipeline shows at 08:40, KQ-0129 to KQ-0152 without the security quotes,
+  # which are field service's own orders. Received in reference order, so the reference sequence
+  # (first number 129) gives each its design's number; the numbers the design skips are quotes
+  # the customer declined. Each quote's id is a made-up UUID, the same at every start.
+  @holme_moss "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0129"
+  @holme_moss_order "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c9091"
+  @kelham "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0136"
+  @sefton "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0138"
+  @wharfedale "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0140"
+  @brightside "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0142"
+  @castlegate "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0144"
+  @ironbridge "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0145"
+  @marlowe "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0146"
+  @calder_vale "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0147"
+  @brindley "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0148"
+  @ashcombe "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0149"
+  @wolds "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0150"
+  @trentside "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0151"
+  @pennine "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0152"
+
+  # The quotes whose numbers the design skips: each priced, sent and declined.
+  @declined [
+    {130, "Aire Street Properties Ltd", 6, "Went with the landlord's own joiner"},
+    {131, "Barrowfield Homes Ltd", 10, "Project postponed to the spring"},
+    {132, "Colne Bridge Lettings", 4, "Chose a cheaper supplier"},
+    {133, "Dearnside Housing Co-operative", 12, "Funding not approved"},
+    {134, "Elmfield Court Management", 8, "Went with another supplier"},
+    {135, "Fernhill Sports Club", 3, "Doors kept for another year"},
+    {137, "Greystone Business Centre", 16, "Chose a cheaper supplier"},
+    {139, "Hollins Mill Apartments", 20, "Went with the main contractor's supplier"},
+    {141, "Ingleby Fold Lettings", 5, "Project cancelled"},
+    {143, "Kirkby Lane Surgery", 7, "Went with another supplier"}
+  ]
 
   # Refusals that mean a step's fact is already there, under a key of its own: the seed done.
   @already []
@@ -147,124 +173,294 @@ defmodule KestrowSales.Seed do
   defp steps("empty"), do: []
 
   defp steps("small") do
+    holme_moss() ++
+      declined(130..135) ++
+      kelham() ++
+      declined([137]) ++
+      sefton() ++
+      declined([139]) ++
+      wharfedale() ++
+      declined([141]) ++
+      brightside() ++
+      declined([143]) ++
+      castlegate() ++
+      ironbridge() ++ marlowe() ++ calder_vale() ++ brindley() ++ ashcombe() ++ open_today()
+  end
+
+  # Handed over as KO-0091 in the design; the seed records the acceptance, and leaves the
+  # handover to a person's call to field service (`@not_seeded`). Its inquiry left out the width.
+  defp holme_moss do
+    inquiry(
+      "kq-0129",
+      @holme_moss,
+      "Holme Moss Developments",
+      "Please quote 24 FD30 single leaf doorsets, no glass, lever handles, for the Thornbury " <>
+        "Lane care home at our Bradford site, fitted between 30 November and 4 December 2026. " <>
+        "Regards, Rob Ellis"
+    ) ++
+      [
+        asked("kq-0129", @holme_moss, ["How wide is each doorset, in millimetres?"]),
+        answered("kq-0129", @holme_moss, width_mm: "926"),
+        site("kq-0129", @holme_moss, "Thornbury Lane Care Home, Thornbury Lane, Bradford", "BD3",
+          from: ~D[2026-11-30],
+          to: ~D[2026-12-04]
+        ),
+        estimate("kq-0129", @holme_moss, ~D[2026-11-30], ~D[2026-12-04], :crew, 4),
+        sent("kq-0129", @holme_moss),
+        {"kq-0129-accepted", Quoting,
+         %RecordCustomerAcceptance{quote_id: @holme_moss, order_id: @holme_moss_order}}
+      ]
+  end
+
+  # Sent, awaiting an answer. The design has KQ-0136 2,200 wide, which an engineer must approve,
+  # and the seed never approves (`@not_seeded`): at 2,000 it is standard, at the same price.
+  defp kelham do
+    inquiry(
+      "kq-0136",
+      @kelham,
+      "Kelham Island Lofts",
+      "Please quote 9 FD60 double-leaf doorsets, 2000 wide, with vision panels and panic bars, " <>
+        "for Kelham Island Lofts at our Sheffield site. Thanks, Martin Doyle"
+    ) ++
+      sold("kq-0136", @kelham, "Kelham Island Lofts, Alma Street, Sheffield", "S3",
+        requested: {~D[2027-01-04], ~D[2027-01-15]},
+        estimate: {~D[2027-01-11], ~D[2027-01-15], :parts, 3}
+      )
+  end
+
+  defp sefton do
+    inquiry(
+      "kq-0138",
+      @sefton,
+      "Sefton Care Homes",
+      "Could you quote 5 FD30 single leaf doorsets, 926 wide, with vision panels, for the " <>
+        "Southport home? Many thanks, Claire Moss"
+    ) ++
+      sold("kq-0138", @sefton, "Sefton Lodge Care Home, Lord Street, Southport", "PR8",
+        requested: {~D[2026-12-07], ~D[2026-12-11]},
+        estimate: {~D[2026-12-09], ~D[2026-12-09], :crew, 4}
+      )
+  end
+
+  # Becomes KO-0094 at 11:10 on the day, handed over by a person.
+  defp wharfedale do
+    inquiry(
+      "kq-0140",
+      @wharfedale,
+      "Wharfedale Schools Partnership",
+      "Please quote 15 FD30 single leaf doorsets, 926 wide, no glass, for Otley Road Primary, " <>
+        "fitted between 14 and 18 December 2026. Kind regards, Helen Marsh"
+    ) ++
+      sold("kq-0140", @wharfedale, "Otley Road Primary School, Otley Road, Leeds", "LS16",
+        requested: {~D[2026-12-14], ~D[2026-12-18]},
+        estimate: {~D[2026-12-14], ~D[2026-12-16], :parts, 3}
+      )
+  end
+
+  # Becomes KO-0095 at 13:50 on the day; field service fits it on Thursday 17 December.
+  defp brightside do
+    inquiry(
+      "kq-0142",
+      @brightside,
+      "Brightside Regeneration Ltd",
+      "Please quote 8 FD30 single leaf doorsets, 926 x 2040, no glass, lever handles, for " <>
+        "Sheaf Street Lofts, fitted between 14 and 18 December 2026. Regards, Owen Price"
+    ) ++
+      sold("kq-0142", @brightside, "Sheaf Street Lofts, Sheaf Street, Sheffield", "S1",
+        requested: {~D[2026-12-14], ~D[2026-12-18]},
+        estimate: {~D[2026-12-17], ~D[2026-12-18], :crew, 3}
+      )
+  end
+
+  # Standard glass in a fire door: incompatible, with an estimator.
+  defp castlegate do
+    inquiry(
+      "kq-0144",
+      @castlegate,
+      "Castlegate Retail Park",
+      "We need 20 FD30 single leaf doorsets, 926 wide, with standard glass, for the Castlegate " <>
+        "retail units. Thanks, Mark Fenton"
+    )
+  end
+
+  # Priced without a person; its site not confirmed yet.
+  defp ironbridge do
+    inquiry(
+      "kq-0145",
+      @ironbridge,
+      "Ironbridge Logistics",
+      "Please quote 4 FD30 double-leaf doorsets, 1800 wide, with fire-rated glass and panic " <>
+        "bars, for the Ironbridge warehouse. Regards, Neil Barker"
+    )
+  end
+
+  # The customer was asked what the line is missing.
+  defp marlowe do
+    inquiry(
+      "kq-0146",
+      @marlowe,
+      "Marlowe Street Medical Centre",
+      "Could you price 8 fire doors for the new consulting rooms? Kind regards, Alison Kerr"
+    ) ++
+      [
+        asked("kq-0146", @marlowe, [
+          "What fire rating do the doors need: none, FD30 or FD60?",
+          "Are the doors single-leaf or double-leaf?",
+          "How wide is each doorset, in millimetres?"
+        ])
+      ]
+  end
+
+  # The demonstration's own: priced without a person, its site confirmed; the estimate, the
+  # sending and the acceptance happen on the day.
+  defp calder_vale do
+    inquiry(
+      "kq-0147",
+      @calder_vale,
+      "Calder Vale Construction Ltd",
+      "We need 12 FD60 double-leaf doorsets, 1800 wide, with vision panels and panic bars, for " <>
+        "the Kirkgate student residence, site in Leeds, installed between 11 and 29 January " <>
+        "2027. Kind regards, Joanne Pryce"
+    ) ++
+      [
+        site("kq-0147", @calder_vale, "Kirkgate Student Residence, Kirkgate, Leeds", "LS2",
+          from: ~D[2027-01-11],
+          to: ~D[2027-01-29]
+        )
+      ]
+  end
+
+  # Vague, by WhatsApp: with an estimator.
+  defp brindley do
+    inquiry(
+      "kq-0148",
+      @brindley,
+      "Brindley & Hart Builders",
+      "Hi, can you price about 10 fire doors, standard size, some with glass? Cheers, Dean Whitlow",
+      :whatsapp
+    )
+  end
+
+  # Non-standard only: with an engineer, who approves it on the day.
+  defp ashcombe do
+    inquiry(
+      "kq-0149",
+      @ashcombe,
+      "Ashcombe Homes",
+      "Please quote 6 FD60 single leaf doorsets, 1150 x 2040, for the plant rooms at our " <>
+        "Wetherby site."
+    )
+  end
+
+  # The morning's last inquiries. The design has KQ-0151's reader unavailable and the form
+  # filled by hand; no command makes the reader unavailable, so the reader reads it here.
+  defp open_today do
+    inquiry(
+      "kq-0150",
+      @wolds,
+      "Wolds Living Ltd",
+      "Please quote 14 FD30 single leaf doorsets, 926 wide, no glass. Thanks, Simon Carr"
+    ) ++
+      inquiry(
+        "kq-0151",
+        @trentside,
+        "Trentside Schools Trust",
+        "Please quote 16 FD30 single leaf doorsets, 926 wide, with fire-rated glass. " <>
+          "Regards, Nadia Brooks"
+      ) ++
+      inquiry(
+        "kq-0152",
+        @pennine,
+        "Pennine Hotels Group",
+        "Hi, 6 FD30 doors for the hotel refurb please. Thanks, Gary Lund",
+        :whatsapp
+      )
+  end
+
+  defp declined(numbers) do
+    for {number, customer, quantity, note} <- @declined,
+        number in numbers,
+        step <- declined_story(number, customer, quantity, note),
+        do: step
+  end
+
+  defp declined_story(number, customer, quantity, note) do
+    key = "kq-0#{number}"
+    id = "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0#{number}"
+
+    inquiry(
+      key,
+      id,
+      customer,
+      "Please quote #{quantity} FD30 single leaf doorsets, 926 wide, no glass."
+    ) ++
+      sold(key, id, "#{customer}, Leeds", "LS1",
+        requested: {~D[2026-12-07], ~D[2026-12-11]},
+        estimate: {~D[2026-12-07], ~D[2026-12-08], :parts, 4}
+      ) ++
+      [{key <> "-declined", Quoting, %RecordCustomerDecline{quote_id: id, note: note}}]
+  end
+
+  defp inquiry(key, id, customer, text, channel \\ :email) do
     [
-      {"leeds-received", Quoting,
+      {key <> "-received", Quoting,
        %ReceiveInquiry{
-         reference: nil,
-         quote_id: @leeds,
-         channel: :email,
-         customer_name: "Harrowgate Construction Ltd",
-         raw_text:
-           "Hello, we need 12 FD60 double-leaf doorsets, 1800 wide, with vision panels and " <>
-             "panic bars, site in Leeds, needed by the end of January. Thanks, Dan"
+         quote_id: id,
+         channel: channel,
+         customer_name: customer,
+         raw_text: text,
+         reference: nil
        }},
-      {"leeds-read", :read, "leeds-received"},
-      {"leeds-site", Quoting,
-       %ConfirmSiteDetails{
-         quote_id: @leeds,
-         site_address: "Kirkstall Works, Unit 4, Leeds",
-         postcode: "LS4 2QB",
-         requested_from: ~D[2027-01-11],
-         requested_to: ~D[2027-01-29]
-       }},
-      {"schools-received", Quoting,
-       %ReceiveInquiry{
-         reference: nil,
-         quote_id: @schools,
-         channel: :whatsapp,
-         customer_name: "Calder Valley Schools Trust",
-         raw_text: "Hi, can you price about 10 fire doors, standard size, some with glass? Ta"
-       }},
-      {"schools-read", :read, "schools-received"},
-      {"plant-room-received", Quoting,
-       %ReceiveInquiry{
-         reference: nil,
-         quote_id: @plant_room,
-         channel: :email,
-         customer_name: "Don Valley Engineering Ltd",
-         raw_text:
-           "Could you quote for an FD60 single leaf doorset, 1150 wide, for the plant room " <>
-             "at our Sheffield site? Regards, Priya"
-       }},
-      {"plant-room-read", :read, "plant-room-received"},
-      {"changing-rooms-received", Quoting,
-       %ReceiveInquiry{
-         reference: nil,
-         quote_id: @changing_rooms,
-         channel: :email,
-         customer_name: "Pennine Leisure Ltd",
-         raw_text:
-           "Please quote 8 FD30 single leaf doorsets, 926 x 2040, with vision panels and " <>
-             "lever handles, for the changing rooms at our Halifax site."
-       }},
-      {"changing-rooms-read", :read, "changing-rooms-received"},
-      {"changing-rooms-site", Quoting,
-       %ConfirmSiteDetails{
-         quote_id: @changing_rooms,
-         site_address: "Pennine Leisure Centre, Hall Lane, Halifax",
-         postcode: "HX1 2QF",
-         requested_from: ~D[2027-02-01],
-         requested_to: ~D[2027-02-19]
-       }},
-      {"changing-rooms-estimate", Quoting,
-       %RecordInstallationEstimate{
-         quote_id: @changing_rooms,
-         earliest_start: ~D[2027-02-01],
-         estimated_end: ~D[2027-02-03],
-         limited_by: :crew,
-         qualified_installers: 4
-       }},
-      {"changing-rooms-sent", Quoting, %SendQuote{quote_id: @changing_rooms}},
-      {"changing-rooms-accepted", Quoting,
-       %RecordCustomerAcceptance{quote_id: @changing_rooms, order_id: @changing_rooms_order}},
-      {"offices-received", Quoting,
-       %ReceiveInquiry{
-         reference: nil,
-         quote_id: @offices,
-         channel: :email,
-         customer_name: "Aire Street Properties Ltd",
-         raw_text: "Hi, could you price 6 internal doorsets for our new offices, maybe double?"
-       }},
-      {"offices-read", :read, "offices-received"},
-      {"offices-asked", Quoting,
-       %RequestInformation{
-         quote_id: @offices,
-         questions: [
-           "What fire rating do the doors need: none, FD30 or FD60?",
-           "Are the doors single-leaf or double-leaf?",
-           "How wide is each doorset, in millimetres?"
-         ]
-       }},
-      {"offices-answered", Quoting,
-       %CorrectLine{
-         quote_id: @offices,
-         line_id: "line-1",
-         corrections: [
-           %KestrowSales.Domain.Values.Correction{attribute: "fire_rating", value: "none"},
-           %KestrowSales.Domain.Values.Correction{attribute: "leaves", value: "double"},
-           %KestrowSales.Domain.Values.Correction{attribute: "width_mm", value: "1600"}
-         ]
-       }},
-      {"offices-site", Quoting,
-       %ConfirmSiteDetails{
-         quote_id: @offices,
-         site_address: "14 Aire Street, Leeds",
-         postcode: "LS1 4PR",
-         requested_from: ~D[2027-03-01],
-         requested_to: ~D[2027-03-12]
-       }},
-      {"offices-estimate", Quoting,
-       %RecordInstallationEstimate{
-         quote_id: @offices,
-         earliest_start: ~D[2027-03-01],
-         estimated_end: ~D[2027-03-02],
-         limited_by: :crew,
-         qualified_installers: 4
-       }},
-      {"offices-sent", Quoting, %SendQuote{quote_id: @offices}},
-      {"offices-declined", Quoting,
-       %RecordCustomerDecline{quote_id: @offices, note: "Went with the landlord's own joiner"}}
+      {key <> "-read", :read, key <> "-received"}
     ]
+  end
+
+  # A priced quote's site, its installation estimate, and the quote sent.
+  defp sold(key, id, address, postcode, dates) do
+    {from, to} = dates[:requested]
+    {start, finish, limited_by, installers} = dates[:estimate]
+
+    [
+      site(key, id, address, postcode, from: from, to: to),
+      estimate(key, id, start, finish, limited_by, installers),
+      sent(key, id)
+    ]
+  end
+
+  defp site(key, id, address, postcode, requested) do
+    {key <> "-site", Quoting,
+     %ConfirmSiteDetails{
+       quote_id: id,
+       site_address: address,
+       postcode: postcode,
+       requested_from: requested[:from],
+       requested_to: requested[:to]
+     }}
+  end
+
+  defp estimate(key, id, start, finish, limited_by, installers) do
+    {key <> "-estimate", Quoting,
+     %RecordInstallationEstimate{
+       quote_id: id,
+       earliest_start: start,
+       estimated_end: finish,
+       limited_by: limited_by,
+       qualified_installers: installers
+     }}
+  end
+
+  defp sent(key, id), do: {key <> "-sent", Quoting, %SendQuote{quote_id: id}}
+
+  defp asked(key, id, questions),
+    do: {key <> "-asked", Quoting, %RequestInformation{quote_id: id, questions: questions}}
+
+  defp answered(key, id, values) do
+    corrections =
+      for {attribute, value} <- values,
+          do: %Correction{attribute: Atom.to_string(attribute), value: value}
+
+    {key <> "-answered", Quoting,
+     %CorrectLine{quote_id: id, line_id: "line-1", corrections: corrections}}
   end
 
   defp step({key, :read, received}, receipts) do

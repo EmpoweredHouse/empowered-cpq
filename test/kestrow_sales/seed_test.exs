@@ -4,18 +4,6 @@ defmodule KestrowSales.SeedTest do
 
   alias EhOsContract.{Actor, Model, Registry}
   alias KestrowSales.Contracts.Quoting
-  alias KestrowSales.Contracts.Quoting.Events.InquiryRead
-
-  alias KestrowSales.Contracts.Quoting.Commands.{
-    ConfirmSiteDetails,
-    CorrectLine,
-    ReceiveInquiry,
-    RecordCustomerAcceptance,
-    RecordCustomerDecline,
-    RecordInstallationEstimate,
-    RequestInformation,
-    SendQuote
-  }
 
   alias KestrowSales.Seed
 
@@ -24,51 +12,58 @@ defmodule KestrowSales.SeedTest do
   @unnamed "EHOS_ENVIRONMENT names no environment, so the seed does not run"
 
   describe "add/2" do
-    test "adds the small profile's facts to a database with none" do
-      assert Seed.add("small") == [
-               {"leeds-received", ReceiveInquiry, :added},
-               {"leeds-read", InquiryRead, :added},
-               {"leeds-site", ConfirmSiteDetails, :added},
-               {"schools-received", ReceiveInquiry, :added},
-               {"schools-read", InquiryRead, :added},
-               {"plant-room-received", ReceiveInquiry, :added},
-               {"plant-room-read", InquiryRead, :added},
-               {"changing-rooms-received", ReceiveInquiry, :added},
-               {"changing-rooms-read", InquiryRead, :added},
-               {"changing-rooms-site", ConfirmSiteDetails, :added},
-               {"changing-rooms-estimate", RecordInstallationEstimate, :added},
-               {"changing-rooms-sent", SendQuote, :added},
-               {"changing-rooms-accepted", RecordCustomerAcceptance, :added},
-               {"offices-received", ReceiveInquiry, :added},
-               {"offices-read", InquiryRead, :added},
-               {"offices-asked", RequestInformation, :added},
-               {"offices-answered", CorrectLine, :added},
-               {"offices-site", ConfirmSiteDetails, :added},
-               {"offices-estimate", RecordInstallationEstimate, :added},
-               {"offices-sent", SendQuote, :added},
-               {"offices-declined", RecordCustomerDecline, :added}
-             ]
+    test "adds the small profile's facts to a database with none, each step once" do
+      added = Seed.add("small")
+      keys = Enum.map(added, &elem(&1, 0))
+
+      assert {Enum.uniq(Enum.map(added, &elem(&1, 2))), Enum.uniq(keys)} == {[:added], keys}
     end
 
-    test "gives each sample quote a reference of its own" do
-      Seed.add("small")
-      {:ok, quotes} = EhOsContract.query(Quoting, %Quoting.Queries.Pipeline{}, actor: reader())
-      references = Enum.map(quotes, & &1.reference)
-
-      assert Enum.uniq(references) == references
-    end
-
-    test "leaves each demonstration inquiry where its rules send it" do
+    # The Sales design's pipeline at 08:40 on 25 November: references, customers, stages and
+    # amounts, from the catalogue. KQ-0129 is handed over there, by a person's call to field
+    # service, which the seed leaves out; the numbers between are quotes the customer declined.
+    test "reproduces the design's pipeline, without the security quotes" do
       Seed.add("small")
       {:ok, quotes} = EhOsContract.query(Quoting, %Quoting.Queries.Pipeline{}, actor: reader())
 
-      assert quotes |> Enum.map(&{&1.customer_name, &1.status}) |> Enum.sort() == [
-               {"Aire Street Properties Ltd", :declined},
-               {"Calder Valley Schools Trust", :in_review},
-               {"Don Valley Engineering Ltd", :in_review},
-               {"Harrowgate Construction Ltd", :priced},
-               {"Pennine Leisure Ltd", :accepted}
+      shown =
+        for quote <- Enum.sort_by(quotes, & &1.reference), quote.status != :declined do
+          {quote.reference, quote.customer_name, quote.status, quote.total}
+        end
+
+      assert shown == [
+               {"KQ-0129", "Holme Moss Developments", :accepted, 1_819_656},
+               {"KQ-0136", "Kelham Island Lofts", :sent, 2_306_304},
+               {"KQ-0138", "Sefton Care Homes", :sent, 503_255},
+               {"KQ-0140", "Wharfedale Schools Partnership", :sent, 1_137_285},
+               {"KQ-0142", "Brightside Regeneration Ltd", :sent, 606_552},
+               {"KQ-0144", "Castlegate Retail Park", :in_review, nil},
+               {"KQ-0145", "Ironbridge Logistics", :priced, 908_460},
+               {"KQ-0146", "Marlowe Street Medical Centre", :in_review, nil},
+               {"KQ-0147", "Calder Vale Construction Ltd", :priced, 3_075_072},
+               {"KQ-0148", "Brindley & Hart Builders", :in_review, nil},
+               {"KQ-0149", "Ashcombe Homes", :in_review, nil},
+               {"KQ-0150", "Wolds Living Ltd", :priced, 1_061_466},
+               {"KQ-0151", "Trentside Schools Trust", :priced, 1_610_416},
+               {"KQ-0152", "Pennine Hotels Group", :in_review, nil}
              ]
+
+      assert quotes
+             |> Enum.filter(&(&1.status == :declined))
+             |> Enum.map(& &1.reference)
+             |> Enum.sort() ==
+               ~w(KQ-0130 KQ-0131 KQ-0132 KQ-0133 KQ-0134 KQ-0135 KQ-0137 KQ-0139 KQ-0141 KQ-0143)
+    end
+
+    test "leaves KQ-0147 where the demonstration starts: priced, its site confirmed, with its contact" do
+      Seed.add("small")
+      {:ok, quotes} = EhOsContract.query(Quoting, %Quoting.Queries.Pipeline{}, actor: reader())
+      quote = Enum.find(quotes, &(&1.reference == "KQ-0147"))
+      [line] = quote.lines
+
+      assert {quote.postcode, quote.contact_name, quote.requested_from_hint, quote.route,
+              line.evaluation.crew_hours} ==
+               {"LS2", "Joanne Pryce", ~D[2027-01-11], :auto, 96}
     end
 
     test "adds nothing the second time, in every profile" do
