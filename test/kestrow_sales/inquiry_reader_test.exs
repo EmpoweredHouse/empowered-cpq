@@ -54,6 +54,8 @@ defmodule KestrowSales.InquiryReaderTest do
             "4 FD-30 doors",
             "4 FD30 doors",
             "4no. FD30 doorsets",
+            "4no FD30 doorsets",
+            "4nr FD30 doors",
             "4 x FD60 doors",
             "an FD 30 door"
           ] do
@@ -62,6 +64,8 @@ defmodule KestrowSales.InquiryReaderTest do
       end
 
     assert read == [
+             {"4", "FD30"},
+             {"4", "FD30"},
              {"4", "FD30"},
              {"4", "FD30"},
              {"4", "FD30"},
@@ -76,6 +80,8 @@ defmodule KestrowSales.InquiryReaderTest do
       for text <- [
             "4 FD30 doors, non-glazed",
             "4 FD30 doors, unglazed",
+            "4 FD30 doors, non glazed",
+            "6 FD30 doorsets without vision panels",
             "4 FD30 doors, no vision panel",
             "4 FD30 doors, solid",
             "4 FD30 doors, solid core, with vision panels"
@@ -84,7 +90,7 @@ defmodule KestrowSales.InquiryReaderTest do
         elem(values(reading)["glazing"], 0)
       end
 
-    assert read == ["none", "none", "none", "none", "vision_panel"]
+    assert read == ["none", "none", "none", "none", "none", "none", "vision_panel"]
   end
 
   test "an email that says everything is read whole: its line, its site, its window, who wrote it" do
@@ -180,7 +186,9 @@ defmodule KestrowSales.InquiryReaderTest do
       for text <- [
             "12 FD30 doors in Feb if poss. Cheers Dean",
             "12 FD30 doors.\nThanks Joanne Pryce",
-            "12 FD30 doors.\n\nThanks,\nJoanne Pryce\nPackage Manager, Calder Vale Construction Ltd"
+            "12 FD30 doors.\n\nThanks,\nJoanne Pryce\nPackage Manager, Calder Vale Construction Ltd",
+            "12 FD30 doors.\nThanks In Advance\nJohn Smith",
+            "12 FD30 doors.\nThanks,\nJoanne Pryce\nSent from my iPhone"
           ] do
         {:ok, reading} = read(text, @received_on)
         {reading.contact_name, reading.contact_role}
@@ -189,7 +197,9 @@ defmodule KestrowSales.InquiryReaderTest do
     assert contacts == [
              {"Dean", nil},
              {"Joanne Pryce", nil},
-             {"Joanne Pryce", "Package Manager"}
+             {"Joanne Pryce", "Package Manager"},
+             {nil, nil},
+             {"Joanne Pryce", nil}
            ]
   end
 

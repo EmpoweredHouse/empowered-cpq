@@ -106,16 +106,16 @@ defmodule KestrowSales.InquiryReaderImpl do
      }}
   end
 
-  # A count stands before the doors it counts, with "x" or "no." between them or nothing ("4no.
-  # FD30", "4 x FD60", "4 FD 30 doors", "16 new FD30 doors"); the 30 of "FD 30" is a rating, never
-  # a count.
+  # A count stands before the doors it counts, with "x" or "no." between them, "no" or "nr" on
+  # the number, or nothing ("4no FD30", "4 no. FD30", "4 x FD60", "4 FD 30 doors", "16 new FD30
+  # doors"); a "no" apart from the number is a word, and the 30 of "FD 30" is a rating.
   defp quantity(text) do
     doors = "(?:fd[\\s-]?\\d{2}|fire|doorsets?|doors?|single|double|internal)"
 
     first(
       [
         {~r/\babout\s+(\d{1,4})\b/i, &field("quantity", &1, 50, &2)},
-        {~r/(?<!fd )(?<!fd-)\b(\d{1,4})\s*(?:x|×|no\.|nr\.)?\s*(?:(?:new|replacement)\s+)?(?=#{doors})/i,
+        {~r/(?<!fd )(?<!fd-)\b(\d{1,4})(?:(?:no|nr)\.?|\s*(?:x|×|no\.|nr\.))?\s*(?:(?:new|replacement)\s+)?(?=#{doors})/i,
          &field("quantity", &1, 95, &2)},
         {~r/\b(?:an?|one)\s+(?=#{doors})/i, fixed("quantity", "1", 80)}
       ],
@@ -166,12 +166,14 @@ defmodule KestrowSales.InquiryReaderImpl do
     )
   end
 
-  # What says there is glass, and what says there is none, are read apart: an inquiry that says
-  # both ("some glazed, some non-glazed") is read as some with glass, uncertain, for a person to
-  # settle. "Solid" counts as no glass only where nothing says glass, since a solid door may still
+  # What says there is glass is looked for once what says there is none is taken out ("without
+  # vision panels" says none): an inquiry that says both ("some glazed, some non-glazed") is read as
+  # some with glass, uncertain, for a person to settle. "Solid" counts as no glass only where nothing says glass, since a solid door may still
   # have a panel ("solid core").
   defp glazing(text) do
-    case {first(no_glass(), text), first(glass(), text)} do
+    [{no_glass, _none}] = no_glass()
+
+    case {first(no_glass(), text), first(glass(), Regex.replace(no_glass, text, " "))} do
       {nil, nil} -> first([{~r/\bsolid\b(?! core)/i, fixed("glazing", "none", 80)}], text)
       {none, nil} -> none
       {nil, glass} -> glass
@@ -192,8 +194,7 @@ defmodule KestrowSales.InquiryReaderImpl do
        fixed("glazing", "vision_panel_fire_rated", 90)},
       {~r/\b(?:plain|standard|clear) glass\b/i, fixed("glazing", "vision_panel_standard", 85)},
       {~r/\bsome (?:with glass|glazed)\b/i, fixed("glazing", "vision_panel", 40)},
-      {~r/(?<!non-)(?<!non )(?<!no )\bvision panels?\b|(?<!non-)(?<!non)(?<!un)\bglazed\b|(?<!some )\bwith glass\b/i,
-       fixed("glazing", "vision_panel", 90)}
+      {~r/\bvision panels?\b|\bglazed\b|\bwith glass\b/i, fixed("glazing", "vision_panel", 90)}
     ]
   end
 
@@ -301,10 +302,12 @@ defmodule KestrowSales.InquiryReaderImpl do
     name = "#{word}(?:[ -]#{word})?"
 
     sign_off =
-      "(?i:many thanks|thank you|thanks|kind regards|best regards|regards|best wishes|cheers)"
+      "(?i:many thanks|thank you|thanks|kind regards|best regards|regards|best wishes|cheers)(?! (?i:in advance))"
 
     after_sign_off = ",\\s*|[!.]?[ \\t]*\\r?\\n\\s*|[ \\t]+(?=#{name}[ \\t]*(?:\\r?\\n|$))"
-    role = "(?:[ \\t]*\\r?\\n[ \\t]*([A-Z][A-Za-z&'’ -]{1,60}?)[ \\t]*(?:,|\\r?\\n|$))?"
+
+    role =
+      "(?:[ \\t]*\\r?\\n[ \\t]*(?!Sent from)([A-Z][A-Za-z&'’ -]{1,60}?)[ \\t]*(?:,|\\r?\\n|$))?"
 
     "\\b#{sign_off}\\b(?:#{after_sign_off})(#{name})#{role}"
     |> Regex.compile!()
