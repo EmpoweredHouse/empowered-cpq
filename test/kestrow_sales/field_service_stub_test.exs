@@ -11,7 +11,10 @@ defmodule KestrowSales.FieldServiceStubTest do
   end
 
   test "the start is the later of the parts being in and the day asked for" do
-    assert estimate_installation_window(%{}, request(requested_from: ~D[2026-12-01])) ==
+    assert estimate_installation_window(
+             %{},
+             build(:estimate_request, requested_from: ~D[2026-12-01])
+           ) ==
              {:ok,
               %{
                 earliest_start: ~D[2026-12-15],
@@ -25,30 +28,20 @@ defmodule KestrowSales.FieldServiceStubTest do
     assert {:ok, %{limited_by: :crew, qualified_installers: 2, earliest_start: ~D[2027-01-18]}} =
              estimate_installation_window(
                %{},
-               request(required_qualifications: ["electrician"], parts_lead_days: 5)
+               build(:estimate_request,
+                 required_qualifications: ["electrician"],
+                 parts_lead_days: 5
+               )
              )
   end
 
   test "the day asked for, after the parts are in, is the start" do
     assert {:ok, %{earliest_start: ~D[2027-01-11], limited_by: :parts}} =
-             estimate_installation_window(%{}, request([]))
+             estimate_installation_window(%{}, build(:estimate_request))
   end
 
   test "an order is taken, and reads as received" do
     assert accept_order(%{}, build(:order)) == :ok
     assert {:ok, %{stage: "received", crew_assigned: false}} = order_status(%{}, "o-1")
-  end
-
-  defp request(changes) do
-    Map.merge(
-      %{
-        required_qualifications: ["fire_door_installer"],
-        install_hours: 79,
-        parts_lead_days: 21,
-        requested_from: ~D[2027-01-11],
-        postcode: "LS4 2QB"
-      },
-      Map.new(changes)
-    )
   end
 end

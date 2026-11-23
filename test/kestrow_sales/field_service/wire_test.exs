@@ -6,20 +6,15 @@ defmodule KestrowSales.FieldService.WireTest do
   alias KestrowSales.FieldService.Wire
 
   test "an estimate is asked with the qualifications comma-separated and the date in ISO 8601" do
-    request = %{
-      required_qualifications: ["fire_door_installer", "electrician"],
-      install_hours: 79,
-      parts_lead_days: 21,
-      requested_from: ~D[2027-01-11],
-      postcode: "LS4 2QB"
-    }
+    request =
+      build(:estimate_request, required_qualifications: ["fire_door_installer", "electrician"])
 
     assert Wire.estimate_params(request) == [
              required_qualifications: "fire_door_installer,electrician",
-             install_hours: 79,
-             parts_lead_days: 21,
+             install_hours: request.install_hours,
+             parts_lead_days: request.parts_lead_days,
              requested_from: "2027-01-11",
-             postcode: "LS4 2QB"
+             postcode: request.postcode
            ]
   end
 

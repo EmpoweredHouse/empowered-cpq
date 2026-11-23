@@ -44,9 +44,14 @@ defmodule KestrowSalesWeb.QuotingApiTest do
       "kestrow-sales.approve_line" => &command(conn, &1, "approve_line", line),
       "kestrow-sales.reject_line" => &command(conn, &1, "reject_line", line),
       "kestrow-sales.confirm_site_details" =>
-        &command(conn, &1, "confirm_site_details", Map.merge(quote, site())),
+        &command(conn, &1, "confirm_site_details", Map.merge(quote, build(:site_details))),
       "kestrow-sales.record_installation_estimate" =>
-        &command(conn, &1, "record_installation_estimate", Map.merge(quote, estimate())),
+        &command(
+          conn,
+          &1,
+          "record_installation_estimate",
+          Map.merge(quote, build(:installation_estimate))
+        ),
       "kestrow-sales.send_quote" => &command(conn, &1, "send_quote", quote),
       "kestrow-sales.record_customer_acceptance" =>
         &command(conn, &1, "record_customer_acceptance", Map.put(quote, :order_id, "o-1")),
@@ -63,8 +68,8 @@ defmodule KestrowSalesWeb.QuotingApiTest do
     id = received(conn, token, build(:leeds_inquiry))
 
     for {name, fields} <- [
-          {"confirm_site_details", site()},
-          {"record_installation_estimate", estimate()},
+          {"confirm_site_details", build(:site_details)},
+          {"record_installation_estimate", build(:installation_estimate)},
           {"send_quote", %{}},
           {"record_customer_acceptance", %{order_id: "9a7d2c40-5e1b-4f3a-8c6d-2b1e0f9a8c01"}},
           {"record_handover", %{order_id: "9a7d2c40-5e1b-4f3a-8c6d-2b1e0f9a8c01"}}
@@ -96,8 +101,8 @@ defmodule KestrowSalesWeb.QuotingApiTest do
     for {name, fields} <- [
           {"request_information", %{questions: ["What fire rating do the doors need?"]}},
           {"correct_line", %{line_id: "line-1", corrections: corrections}},
-          {"confirm_site_details", site()},
-          {"record_installation_estimate", estimate()},
+          {"confirm_site_details", build(:site_details)},
+          {"record_installation_estimate", build(:installation_estimate)},
           {"send_quote", %{}},
           {"record_customer_decline", %{note: "Went elsewhere"}}
         ] do
@@ -150,24 +155,6 @@ defmodule KestrowSalesWeb.QuotingApiTest do
     assert command(conn, token, "receive_inquiry", Map.put(inquiry, :quote_id, id)).status == 200
     Testing.drain()
     id
-  end
-
-  defp site do
-    %{
-      site_address: "Kirkstall Works, Unit 4, Leeds",
-      postcode: "LS4 2QB",
-      requested_from: "2027-01-11",
-      requested_to: "2027-01-29"
-    }
-  end
-
-  defp estimate do
-    %{
-      earliest_start: "2027-01-18",
-      estimated_end: "2027-01-26",
-      limited_by: "parts",
-      qualified_installers: 3
-    }
   end
 
   defp command(conn, token, name, fields),

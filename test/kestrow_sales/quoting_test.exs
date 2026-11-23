@@ -134,14 +134,8 @@ defmodule KestrowSales.QuotingTest do
       estimate = build(:installation_estimate)
 
       expect(KestrowSales.FieldServiceMock, :estimate_installation_window, fn ^session, request ->
-        # 12 doorsets of 395 minutes each, in whole hours; the FD60 core's 21 days are the longest.
-        assert request == %{
-                 required_qualifications: ["fire_door_installer"],
-                 install_hours: 79,
-                 parts_lead_days: 21,
-                 requested_from: ~D[2027-01-11],
-                 postcode: "LS4 2QB"
-               }
+        # 12 doorsets of 395 minutes each is 79 crew hours; the FD60 core's 21 days are the longest.
+        assert request == build(:estimate_request)
 
         {:ok, estimate}
       end)
@@ -235,12 +229,16 @@ defmodule KestrowSales.QuotingTest do
   } do
     quote_id = sent(actor, session)
     expect(KestrowSales.FieldServiceMock, :accept_order, fn _, _ -> {:error, :unavailable} end)
-    {:error, {:handover_pending, :unavailable}} = Quoting.record_acceptance(actor, session, quote_id)
+
+    {:error, {:handover_pending, :unavailable}} =
+      Quoting.record_acceptance(actor, session, quote_id)
+
     engineer_session = signed_in("u-engineer", @engineer)
     {:ok, engineer} = Session.actor(engineer_session)
     expect(KestrowSales.FieldServiceMock, :accept_order, 0, fn _, _ -> :ok end)
 
-    assert Quoting.hand_over(engineer, engineer_session, quote_id) == {:error, :missing_capability}
+    assert Quoting.hand_over(engineer, engineer_session, quote_id) ==
+             {:error, :missing_capability}
   end
 
   test "a quote sent is valid for 14 days, the day it is sent the first, before it lapses", %{

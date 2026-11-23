@@ -59,6 +59,16 @@ defmodule KestrowSales.Factories do
     }
   end
 
+  def estimate_request_factory do
+    %{
+      required_qualifications: ["fire_door_installer"],
+      install_hours: 79,
+      parts_lead_days: 21,
+      requested_from: ~D[2027-01-11],
+      postcode: "LS4 2QB"
+    }
+  end
+
   def installation_estimate_factory do
     %{
       earliest_start: ~D[2027-01-18],
