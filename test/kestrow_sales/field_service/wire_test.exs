@@ -112,10 +112,20 @@ defmodule KestrowSales.FieldService.WireTest do
     body = %{
       "row" => %{
         "confirmed_from" => "2027-01-18",
+        "confirmed_to" => "2027-01-25",
         "crew" => [
-          %{"name" => "Dan Whitfield", "window_from" => "2027-01-18"},
-          %{"name" => "Joe Barraclough", "window_from" => "2027-01-18"},
-          %{"name" => "Priya Nair", "window_from" => "2027-01-11"}
+          %{
+            "name" => "Dan Whitfield",
+            "window_from" => "2027-01-18",
+            "window_to" => "2027-01-25"
+          },
+          %{
+            "name" => "Joe Barraclough",
+            "window_from" => "2027-01-18",
+            "window_to" => "2027-01-25"
+          },
+          %{"name" => "Priya Nair", "window_from" => "2027-01-11", "window_to" => "2027-01-15"},
+          %{"name" => "Tom Ashworth", "window_from" => "2027-01-18", "window_to" => "2027-01-22"}
         ]
       }
     }

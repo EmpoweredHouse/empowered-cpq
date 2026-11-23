@@ -116,6 +116,21 @@ defmodule KestrowSales.QuotingTest do
       assert total == line.evaluation.line_price
     end
 
+    test "an approval goes when the line goes to an engineer again", %{actor: actor} do
+      quote_id = received(actor, build(:plant_room_inquiry))
+      {:ok, engineer} = Session.actor(signed_in("u-engineer", @engineer))
+      command(engineer, "approve_line", %{"quote_id" => quote_id, "line_id" => "line-1"})
+
+      command(actor, "correct_line", %{
+        "quote_id" => quote_id,
+        "line_id" => "line-1",
+        "corrections" => [%{"attribute" => "width_mm", "value" => "1160"}]
+      })
+
+      {:ok, %{lines: [line]}} = Quoting.quote_detail(actor, quote_id)
+      assert {line.progress, line.decision, line.decided_by} == {:with_engineer, nil, nil}
+    end
+
     test "an estimator's answer is checked by the same rules, and prices the line", %{
       actor: actor
     } do
@@ -197,6 +212,23 @@ defmodule KestrowSales.QuotingTest do
       assert Quoting.preview_line(%{quote | status: :sent}, "line-1", form(@vague_answers)) ==
                {:error, :open_until_sent}
     end
+  end
+
+  test "an estimate's time goes with the estimate when the site is confirmed again", %{
+    actor: actor,
+    session: session
+  } do
+    quote_id = priced_with_site(actor)
+
+    stub(KestrowSales.FieldServiceMock, :estimate_installation_window, fn _, _ ->
+      {:ok, build(:installation_estimate)}
+    end)
+
+    {:ok, _estimate} = Quoting.estimate_installation(actor, session, quote_id)
+    command(actor, "confirm_site_details", Map.put(build(:site_details), "quote_id", quote_id))
+
+    {:ok, quote} = Quoting.quote_detail(actor, quote_id)
+    assert {quote.earliest_start, quote.estimated_at} == {nil, nil}
   end
 
   test "an estimator records a reading by hand, which the quote checks as any", %{actor: actor} do

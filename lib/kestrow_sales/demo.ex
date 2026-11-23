@@ -134,9 +134,9 @@ defmodule KestrowSales.Demo do
           requested: {"2027-01-11", "2027-01-22"}
         ),
         estimate("kq-0136", @kelham, ~U[2026-11-12 14:10:00Z],
-          from: "2027-01-11",
-          to: "2027-01-15",
-          limited_by: "parts",
+          from: "2027-01-18",
+          to: "2027-01-22",
+          limited_by: "crew",
           installers: 3
         ),
         sent("kq-0136", @kelham, ~U[2026-11-12 15:00:00Z])
@@ -228,7 +228,7 @@ defmodule KestrowSales.Demo do
           from: "2026-12-17",
           to: "2026-12-18",
           limited_by: "crew",
-          installers: 2
+          installers: 3
         ),
         sent("kq-0142", @brightside, ~U[2026-11-23 10:30:00Z])
       ]

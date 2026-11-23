@@ -81,7 +81,8 @@ The read model `quotes` keeps what the pipeline and the dashboard ask without re
   hand), `site_confirmed_at`, `estimated_at` and `handed_over_at`; and a decline's
   `decline_note`.
 - on each line, an engineer's `decision`, with its `decision_note`, `decided_by` (the engineer's
-  id, which `KestrowSales.People.names/1` names) and `decided_at`, kept through corrections.
+  id, which `KestrowSales.People.names/1` names) and `decided_at`, until the line is corrected
+  or referred again, which asks for a new one.
 
 `KestrowSales.Quoting.record_reading/3` records a reading by hand as the estimator, for an
 inquiry the reader did not read. `KestrowSales.Quoting.preview_line/3` evaluates a line with an estimator's corrections as
@@ -124,10 +125,11 @@ accepted, its handover pending. Another order under an id it took is refused,
 - **In development the reader can be down**: `KESTROW_READER=down mix phx.server` reads with
   `KestrowSales.InquiryReaderDown`, which never answers, so an inquiry waits unread for an
   estimator to fill it by hand (`record_reading/3`). Started again without it, the waiting
-  readings are read.
+  readings are read. The reader is chosen when the code compiles: after switching the variable,
+  `mix compile --force`, or `mix phx.server` refuses to start on a value that differs.
 - **The demonstration is one story, `KestrowSales.Demo`**: the Sales design's pipeline at 08:40
   on 25 November, KQ-0129 to KQ-0152 without the security quotes, which are field service's own
-  orders, and the people it names. Received in reference order, from the first number 129 and
+  orders. Received in reference order, from the first number 129 and
   without the numbers the sequence skips, each quote gets its design's number, and a live
   inquiry then gets KQ-0153.
 - **In development the seed tells it** (`mix ecto.reset`): every event stamped at its time in the
@@ -172,11 +174,15 @@ so take the three just before the load, which takes a minute or two:
 
 - **On an installation**, signed in as each person in turn, `ehosctl credential kestrow-sales`
   (and `ehosctl credential kestrow-field-service` as Ruth Ellison) prints theirs.
-- **On this computer**, with `mix phx.server` running and its `EH_OS_CONTRACT_DEV_TOKEN`
-  exported, `mix eh_os_contract.dev.credential --subject <id> --actor kestrow-sales.<role>` for
-  each, with the ids of [docs/people.md](people.md); field service's own task, with
-  `--url http://localhost:4100`, for its credential. The names come from the development
-  directory, which lists those ids.
+- **On this computer** the load signs the people in itself, against applications on `localhost`
+  in the development mode: export the token `mix phx.server` printed, `EH_OS_CONTRACT_DEV_TOKEN`
+  for `kestrow-sales` and `KESTROW_FIELD_DEV_TOKEN` for field service, and it takes Ruth
+  Ellison's and Tom Hadley's credentials under each development directory's ids
+  ([docs/people.md](people.md)). With no credential for field service, KQ-0129's handover is
+  recorded with the story's number, KO-0091, as an estimator may at `/api`.
+
+An address other than this computer's must be `https://`, so no credential crosses a network
+in the clear.
 
 KQ-0129's order has field service's own id for KO-0091 (`8d3c2f60-1a5b-4e7c-b0d9-2c6a00000091`),
 which field service's demonstration load (`mix kestrow_field_service.load`) takes as Ruth

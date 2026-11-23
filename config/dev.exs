@@ -27,6 +27,7 @@ config :eh_os_contract_auth, EhOsContract.Auth.People.Directory.Static,
 # The inquiry reader is the local one, which reads phrases and calls nothing outside. With
 # KESTROW_READER=down it is a stand-in that is never reachable, to see an inquiry wait unread for
 # an estimator to fill it by hand; the reading waits for a retry, and reads once it is local again.
+# The reader is chosen when the code compiles, so switching it needs `mix compile --force`.
 config :kestrow_sales, KestrowSales.InquiryReader,
   impl:
     if(System.get_env("KESTROW_READER") == "down",
