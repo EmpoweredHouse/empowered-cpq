@@ -190,7 +190,7 @@ defmodule KestrowSales.QuotingTest do
       assert_received {:order, order}
 
       assert {order.order_id, order.quote_reference, order.postcode} ==
-               {order_id, "KS-" <> String.upcase(String.slice(quote_id, 0, 8)), "LS4 2QB"}
+               {order_id, "KS-" <> String.upcase(String.slice(quote_id, -8, 8)), "LS4 2QB"}
 
       [line] = order.lines
 
@@ -299,6 +299,19 @@ defmodule KestrowSales.QuotingTest do
     end)
 
     assert Quoting.order_status(actor, session, quote_id) == {:ok, status}
+  end
+
+  test "quotes received within a minute under time-ordered ids get references of their own", %{
+    actor: actor
+  } do
+    references =
+      for id <- ["019ab2c4-7e10-7a3b-9c4d-5e6f7a8b9c01", "019ab2c4-7e10-7f2e-8d1c-0b9a8f7e6d02"] do
+        {:ok, ^id} = Quoting.receive_inquiry(actor, id, build(:leeds_inquiry))
+        {:ok, quote} = Quoting.quote_detail(actor, id)
+        quote.reference
+      end
+
+    assert Enum.uniq(references) == references
   end
 
   test "the pipeline lists the quotes of a status", %{actor: actor} do
