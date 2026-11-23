@@ -10,21 +10,25 @@ defmodule KestrowSales.People do
   alias EhOsContract.Auth.People
 
   @doc """
-  Every name EHOS holds, as a map from each person's id to their name, for the person `actor`
-  to read: who is signed in, and who acted on a quote. A person EHOS holds no name for is not in
-  it; the page shows the role instead. `{:error, reason}` when EHOS does not answer the people
-  (`EhOsContract.Auth.People`'s reasons, `:not_agreed` until someone who manages people agrees).
+  Every name EHOS holds, as a map from each person's id to their name, for someone who works the
+  pipeline (`kestrow-sales.pipeline`): who acted on the quotes a page shows. A person EHOS holds
+  no name for is not in it; the page shows the role instead. It reads every page of EHOS's people
+  (`EhOsContract.Auth.People.all/1`), so a page asks it once, not on each render; for the person
+  signed in alone, `EhOsContract.Auth.People.directory().get/1` reads one.
+
+  `{:error, :missing_capability}` to anyone else, and EHOS's reason when it does not answer:
+  `:not_agreed` until someone who manages people agrees, `:too_many` past 10,000 people.
   """
   @spec names(Actor.t()) :: {:ok, %{String.t() => String.t()}} | {:error, term()}
-  def names(%Actor{}), do: names(People.directory(), nil, %{})
-
-  defp names(directory, after_id, names) do
-    with {:ok, %{people: people, next: next}} <- directory.list(page(after_id)) do
-      names = for %{id: id, name: name} <- people, name != nil, into: names, do: {id, name}
-      if next, do: names(directory, next, names), else: {:ok, names}
-    end
+  def names(%Actor{} = actor) do
+    with :ok <- may_read(actor),
+         {:ok, people} <- People.all(),
+         do: {:ok, for(%{id: id, name: name} <- people, name != nil, into: %{}, do: {id, name})}
   end
 
-  defp page(nil), do: []
-  defp page(after_id), do: [after: after_id]
+  defp may_read(actor) do
+    if MapSet.member?(actor.capabilities, "kestrow-sales.pipeline"),
+      do: :ok,
+      else: {:error, :missing_capability}
+  end
 end

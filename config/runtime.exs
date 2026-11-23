@@ -105,6 +105,10 @@ if config_env() == :prod do
         client_id: ehos_client_id,
         client_key_file: System.fetch_env!("EHOS_CLIENT_KEY_FILE")
       ]
+
+    if ehos_ca_file = System.get_env("EHOS_CA_FILE") do
+      config :kestrow_sales, EhOsContract.Auth.Workload, cacertfile: ehos_ca_file
+    end
   end
 
   # Set when EHOS's address is certified by the installation's own authority.

@@ -120,8 +120,15 @@ defmodule KestrowSales.FieldService.WireTest do
       }
     }
 
-    assert {:ok, %{crew: crew}} = Wire.order_status(body)
-    assert crew == ["Dan Whitfield", "Joe Barraclough"]
+    assert {:ok, progress} = Wire.order_status(body)
+
+    assert {progress.crew, progress.confirmed_from} ==
+             {["Dan Whitfield", "Joe Barraclough"], ~D[2027-01-18]}
+
+    {:ok, unconfirmed} =
+      Wire.order_status(%{"row" => %{"crew" => [%{"name" => "Dan Whitfield"}]}})
+
+    assert unconfirmed.crew == []
   end
 
   test "an order's number that is not one word is left out" do
