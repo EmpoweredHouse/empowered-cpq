@@ -104,9 +104,18 @@ accepted, its handover pending. Another order under an id it took is refused,
 
 ## Gotchas
 
+- **A handover can be recorded without field service.** Every command is served at `/api` too,
+  and `record_handover` is an estimator's, so a call there records it with no order sent. Only
+  `KestrowSales.Quoting.hand_over/3` sends the order first. Narrowing its `by:` to the
+  application's own actor needs the process owner's agreement.
+- **Two estimators at once** can record an installation estimate for the lines one of them read
+  before the other corrected them: the estimate is not tied to the lines it was asked for.
+- **The pipeline answers every quote of a status**, with its text and lines: enough for the
+  demonstration, not for years of quotes.
 - The inquiry reader's mock is stubbed with the phrase reader in every test (`setup_mocks/1`): a
   test that needs another reading expects it.
 - A test that dispatches drains once before it starts (`EhOsContract.Testing.drain/0`): what the
   log holds before the first drain is history, which no policy takes.
-- Nothing in an inquiry is marked personal yet, so the check's `free-text-not-personal` notices
-  stand until it is decided, before real email arrives.
+- `mix eh_os_contract.check` gives notices: `free-text-not-personal`, since nothing in an inquiry
+  is marked personal until that is decided, before real email arrives; and `word-without-term`,
+  for field names such as `questions_asked` whose words the glossary has no term for.

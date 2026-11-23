@@ -64,7 +64,7 @@ defmodule KestrowSalesWeb.QuotingApiTest do
     })
   end
 
-  test "an estimator takes an inquiry from receipt to handover", %{conn: conn, estimator: token} do
+  test "an estimator takes an inquiry from receipt to a handover recorded by hand", %{conn: conn, estimator: token} do
     id = received(conn, token, build(:leeds_inquiry))
 
     for {name, fields} <- [

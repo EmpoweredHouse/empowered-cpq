@@ -89,4 +89,8 @@ rewrites it. Write this application's own rules below it.
 
 ## This application's web layer
 
-<!-- What holds for this application's pages and API beyond the rules above. -->
+- No pages yet: the template's example page and its context are removed. Pages call
+  `KestrowSales.Quoting`, which reaches field service as the person signed in.
+- `/api` serves every command and query of `KestrowSales.Contracts.Quoting`, a handover's
+  recording included, which skips field service ([docs/quoting.md](../../docs/quoting.md),
+  "Gotchas").
