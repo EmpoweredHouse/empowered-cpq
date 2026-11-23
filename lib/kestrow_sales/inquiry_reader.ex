@@ -22,8 +22,18 @@ defmodule KestrowSales.InquiryReader do
   @typedoc "One product of the inquiry."
   @type line :: %{family: String.t(), fields: [field()]}
 
-  @typedoc "What the reader read: at least one line, and where and when, if the inquiry says."
-  @type reading :: %{lines: [line(), ...], site_hint: String.t() | nil, needed_by: Date.t() | nil}
+  @typedoc """
+  What the reader read: at least one line, and, where the inquiry says them, the site, the day it
+  is needed by, the window the installation is asked for, and who wrote it.
+  """
+  @type reading :: %{
+          lines: [line(), ...],
+          site_hint: String.t() | nil,
+          needed_by: Date.t() | nil,
+          requested_from: Date.t() | nil,
+          requested_to: Date.t() | nil,
+          contact_name: String.t() | nil
+        }
 
   @doc """
   Reads `text`, an inquiry received on `received_on`, which dates what the customer wrote
@@ -45,7 +55,9 @@ defmodule KestrowSales.InquiryReaderImpl do
   Reads a doorset inquiry by the phrases customers use ("12 FD60 double-leaf doorsets",
   "1800 wide", "some with glass"), deterministically, until the language model's adapter
   replaces it. A phrase that hedges ("about", "some") is read with low confidence. Whatever the
-  text, it answers one doorset line, with empty fields for what it did not recognise.
+  text, it answers one doorset line, with empty fields for what it did not recognise. The window
+  asked for is read from "between 11 and 29 January" or "from 11 January to 29 January", and the
+  contact from the name after a sign-off ("Thanks, Joanne Pryce").
   """
 
   @behaviour KestrowSales.InquiryReader
@@ -77,11 +89,16 @@ defmodule KestrowSales.InquiryReaderImpl do
         Map.get(found, attribute, %{attribute: attribute, value: nil, confidence: 0, source: nil})
       end
 
+    {requested_from, requested_to} = window(text, received_on)
+
     {:ok,
      %{
        lines: [%{family: @family, fields: fields}],
        site_hint: site(text),
-       needed_by: needed_by(text, received_on)
+       needed_by: needed_by(text, received_on),
+       requested_from: requested_from,
+       requested_to: requested_to,
+       contact_name: contact(text)
      }}
   end
 
@@ -180,9 +197,70 @@ defmodule KestrowSales.InquiryReaderImpl do
     end
   end
 
+  defp window(text, received_on) do
+    pattern =
+      ~r/\b(?:between|from)\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s+(january|february|march|april|may|june|july|august|september|october|november|december))?\s+(?:and|to|until|-|–)\s+(\d{1,2})(?:st|nd|rd|th)?\s+(january|february|march|april|may|june|july|august|september|october|november|december)(?:\s+(\d{4}))?/i
+
+    case Regex.run(pattern, text) do
+      [_match, from_day, from_month, to_day, to_month | year] ->
+        dated_window(from_day, from_month, to_day, to_month, year, received_on)
+
+      nil ->
+        {nil, nil}
+    end
+  end
+
+  # The window's end is the first such day on or after `received_on`, or in the year written;
+  # its start is the day named before it, in the end's month when it names none.
+  defp dated_window(from_day, from_month, to_day, to_month, year, received_on) do
+    with {:ok, to} <- day_of(to_day, to_month, year, received_on),
+         {:ok, from} <-
+           Date.new(
+             to.year,
+             month_number(from_month(from_month, to_month)),
+             String.to_integer(from_day)
+           ) do
+      {earlier(from, to), to}
+    else
+      _no_such_day -> {nil, nil}
+    end
+  end
+
+  defp from_month("", to_month), do: to_month
+  defp from_month(from_month, _to_month), do: from_month
+
+  defp day_of(day, month, [year], _received_on),
+    do: Date.new(String.to_integer(year), month_number(month), String.to_integer(day))
+
+  defp day_of(day, month, [], received_on) do
+    with {:ok, date} <-
+           Date.new(received_on.year, month_number(month), String.to_integer(day)) do
+      if Date.compare(date, received_on) == :lt,
+        do: Date.new(date.year + 1, date.month, date.day),
+        else: {:ok, date}
+    end
+  end
+
+  # A start after its end was written for the year before: "from 28 December to 8 January".
+  defp earlier(from, to) do
+    if Date.compare(from, to) == :gt, do: Date.shift(from, year: -1), else: from
+  end
+
+  defp month_number(month), do: Enum.find_index(@months, &(&1 == String.downcase(month))) + 1
+
+  defp contact(text) do
+    pattern =
+      ~r/\b(?i:many thanks|thank you|thanks|kind regards|best regards|regards|best wishes|cheers)\b[,.!]?\s+([A-Z][a-z]+(?:[ -][A-Z][a-z'-]+)?)/
+
+    case Regex.scan(pattern, text) do
+      [] -> nil
+      matches -> matches |> List.last() |> List.last()
+    end
+  end
+
   # The last day of the month named, the first time it ends on or after `received_on`.
   defp end_of_next(month, received_on) do
-    number = Enum.find_index(@months, &(&1 == String.downcase(month))) + 1
+    number = month_number(month)
     this_year = Date.end_of_month(Date.new!(received_on.year, number, 1))
 
     if Date.compare(this_year, received_on) == :lt,

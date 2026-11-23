@@ -4,6 +4,12 @@ defmodule KestrowSales.Quoting.Quotes do
   evaluations and progress, its price, its site, field service's estimate and the handover. In
   the transaction of each event, so a page reads what a command decided as soon as it returns.
 
+  It also keeps what the pipeline and the dashboard ask of a quote without reading its events:
+  its `route`, the most senior person any line needed (an engineer, else an estimator, else
+  nobody: `auto`); when it was first priced, first asked about and answered, which the promise
+  to price or ask within four hours is measured by; and, on each line, every reason it was
+  referred to a person with, which a correction does not erase.
+
   A second reading of an inquiry, which the quote does not check, changes nothing here either.
   """
 
@@ -43,7 +49,14 @@ defmodule KestrowSales.Quoting.Quotes do
   def inquiry_read(%InquiryRead{} = event) do
     change(event.quote_id, fn
       %Row{status: :received} ->
-        [status: :read, site_hint: event.site_hint, needed_by: event.needed_by]
+        [
+          status: :read,
+          site_hint: event.site_hint,
+          needed_by: event.needed_by,
+          requested_from_hint: event.requested_from_hint,
+          requested_to_hint: event.requested_to_hint,
+          contact_name: event.contact_name
+        ]
 
       _read_before ->
         []
@@ -63,15 +76,21 @@ defmodule KestrowSales.Quoting.Quotes do
 
   @impl true
   def line_referred_to_estimator(%LineReferredToEstimator{} = event),
-    do: progressed(event, :with_estimator, status: :in_review)
+    do: referred(event, :with_estimator, :estimator)
 
   @impl true
   def line_referred_to_engineer(%LineReferredToEngineer{} = event),
-    do: progressed(event, :with_engineer, status: :in_review)
+    do: referred(event, :with_engineer, :engineer)
 
   @impl true
-  def information_requested(%InformationRequested{} = event),
-    do: change(event.quote_id, &[questions_asked: &1.questions_asked ++ event.questions])
+  def information_requested(%InformationRequested{} = event) do
+    change(event.quote_id, fn row ->
+      [
+        questions_asked: row.questions_asked ++ event.questions,
+        information_requested_at: row.information_requested_at || event.__meta__.occurred_at
+      ]
+    end)
+  end
 
   @impl true
   def line_approved_by_engineer(%LineApprovedByEngineer{} = event),
@@ -85,8 +104,16 @@ defmodule KestrowSales.Quoting.Quotes do
   def line_priced(%LinePriced{} = event), do: progressed(event, :priced, [])
 
   @impl true
-  def all_lines_priced(%AllLinesPriced{} = event),
-    do: set(event.quote_id, status: :priced, total: event.total)
+  def all_lines_priced(%AllLinesPriced{} = event) do
+    change(event.quote_id, fn row ->
+      [
+        status: :priced,
+        total: event.total,
+        route: row.route || :auto,
+        priced_at: row.priced_at || event.__meta__.occurred_at
+      ]
+    end)
+  end
 
   @impl true
   def site_details_confirmed(%SiteDetailsConfirmed{} = event) do
@@ -121,12 +148,18 @@ defmodule KestrowSales.Quoting.Quotes do
   end
 
   @impl true
-  def customer_accepted(%CustomerAccepted{} = event),
-    do: set(event.quote_id, status: :accepted, order_id: event.order_id, handover: :pending)
+  def customer_accepted(%CustomerAccepted{} = event) do
+    set(event.quote_id,
+      status: :accepted,
+      order_id: event.order_id,
+      handover: :pending,
+      answered_at: event.__meta__.occurred_at
+    )
+  end
 
   @impl true
   def customer_declined(%CustomerDeclined{} = event),
-    do: set(event.quote_id, status: :declined)
+    do: set(event.quote_id, status: :declined, answered_at: event.__meta__.occurred_at)
 
   @impl true
   def lapsed(%Lapsed{} = event), do: set(event.quote_id, status: :expired)
@@ -155,6 +188,26 @@ defmodule KestrowSales.Quoting.Quotes do
     }
   end
 
+  defp referred(event, progress, route) do
+    change(event.quote_id, fn row ->
+      lines =
+        Enum.map(row.lines, fn
+          %QuoteLine{line_id: id} = line when id == event.line_id ->
+            %{line | progress: progress, referred_with: with_reasons(line, event.reasons)}
+
+          line ->
+            line
+        end)
+
+      [lines: lines, status: :in_review, route: senior(row.route, route)]
+    end)
+  end
+
+  defp with_reasons(line, reasons), do: Enum.uniq((line.referred_with || []) ++ reasons)
+
+  defp senior(:engineer, _route), do: :engineer
+  defp senior(_route, route), do: route
+
   defp progressed(event, progress, changes) do
     change(event.quote_id, fn row ->
       lines =
@@ -167,10 +220,14 @@ defmodule KestrowSales.Quoting.Quotes do
     end)
   end
 
+  # A line checked again keeps the reasons it was referred with before.
   defp put_line(lines, line) do
     case Enum.find_index(lines, &(&1.line_id == line.line_id)) do
-      nil -> List.insert_at(lines, -1, line)
-      index -> List.replace_at(lines, index, line)
+      nil ->
+        List.insert_at(lines, -1, line)
+
+      index ->
+        List.update_at(lines, index, &%{line | referred_with: &1.referred_with})
     end
   end
 

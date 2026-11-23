@@ -47,6 +47,31 @@ defmodule KestrowSales.InquiryReaderTest do
              {{"1", 80, "an"}, {"1150", 90, "1150 wide"}, "Sheffield"}
   end
 
+  test "the window asked for, and who wrote the inquiry, are read where it says them" do
+    {:ok, reading} =
+      read(
+        "12 FD30 single doorsets, installed between 11 and 29 January 2027 please. " <>
+          "Kind regards, Joanne Pryce",
+        @received_on
+      )
+
+    assert {reading.requested_from, reading.requested_to, reading.contact_name} ==
+             {~D[2027-01-11], ~D[2027-01-29], "Joanne Pryce"}
+  end
+
+  test "a window across the new year starts in the year before it ends" do
+    {:ok, reading} = read("Fitting from 28 December to 8 January. Thanks, Dan", @received_on)
+
+    assert {reading.requested_from, reading.requested_to, reading.contact_name} ==
+             {~D[2026-12-28], ~D[2027-01-08], "Dan"}
+  end
+
+  test "a day that does not exist is no window" do
+    {:ok, reading} = read("Between 30 and 31 February, please.", @received_on)
+
+    assert {reading.requested_from, reading.requested_to} == {nil, nil}
+  end
+
   test "a month already past is next year's" do
     {:ok, reading} = read("Needed by the end of March, please.", ~D[2026-11-24])
 
@@ -54,8 +79,15 @@ defmodule KestrowSales.InquiryReaderTest do
   end
 
   test "an inquiry with nothing it recognises is still one doorset line, every field empty" do
-    {:ok, %{lines: [line], site_hint: nil, needed_by: nil}} =
-      read("Please call me back.", @received_on)
+    {:ok,
+     %{
+       lines: [line],
+       site_hint: nil,
+       needed_by: nil,
+       requested_from: nil,
+       requested_to: nil,
+       contact_name: nil
+     }} = read("Please call me back.", @received_on)
 
     assert line.family == "doorset"
     assert Enum.all?(line.fields, &(&1.value == nil))

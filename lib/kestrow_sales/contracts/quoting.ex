@@ -331,6 +331,16 @@ defmodule KestrowSales.Contracts.Quoting do
       field :lines, {:list, :line_read}
       field :site_hint, :string, optional: true
       field :needed_by, :date, optional: true
+
+      field :requested_from_hint, :date,
+        optional: true,
+        label: "The first day the inquiry asks for"
+
+      field :requested_to_hint, :date, optional: true, label: "The last day the inquiry asks for"
+
+      field :contact_name, :string,
+        optional: true,
+        label: "Who wrote the inquiry, as they signed it"
     end
 
     event :line_evaluated, "Line checked against the catalogue" do
@@ -495,9 +505,23 @@ defmodule KestrowSales.Contracts.Quoting do
     field :received_at, :timestamp
     field :site_hint, :string, optional: true
     field :needed_by, :date, optional: true
+    field :requested_from_hint, :date, optional: true
+    field :requested_to_hint, :date, optional: true
+    field :contact_name, :string, optional: true
     field :lines, {:list, :quote_line}
+    field :route, :route, optional: true
     field :questions_asked, {:list, :string}
     field :total, :money, optional: true
+    field :priced_at, :timestamp, optional: true, label: "When it was first priced"
+
+    field :information_requested_at, :timestamp,
+      optional: true,
+      label: "When the customer was first asked for information"
+
+    field :answered_at, :timestamp,
+      optional: true,
+      label: "When the customer accepted or declined"
+
     field :site_address, :string, optional: true
     field :postcode, :string, optional: true
     field :requested_from, :date, optional: true
@@ -553,7 +577,16 @@ defmodule KestrowSales.Contracts.Quoting do
   scenario "the reading assistant records what it read" do
     actor :reading_assistant
     given :inquiry_received, @received
-    record :inquiry_read, Map.merge(@read, %{site_hint: "Leeds", needed_by: "2027-01-31"})
+
+    record :inquiry_read,
+           Map.merge(@read, %{
+             site_hint: "Leeds",
+             needed_by: "2027-01-31",
+             requested_from_hint: "2027-01-11",
+             requested_to_hint: "2027-01-29",
+             contact_name: "Joanne Pryce"
+           })
+
     expect :inquiry_read
   end
 

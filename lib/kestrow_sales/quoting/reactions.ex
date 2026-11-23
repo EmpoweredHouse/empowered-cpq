@@ -107,7 +107,10 @@ defmodule KestrowSales.Quoting.ReadInquiry do
       quote_id: event.quote_id,
       lines: lines,
       site_hint: reading.site_hint,
-      needed_by: reading.needed_by
+      needed_by: reading.needed_by,
+      requested_from_hint: reading.requested_from,
+      requested_to_hint: reading.requested_to,
+      contact_name: reading.contact_name
     }
   end
 

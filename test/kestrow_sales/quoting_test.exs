@@ -44,8 +44,10 @@ defmodule KestrowSales.QuotingTest do
       {:ok, quote} = Quoting.quote_detail(actor, quote_id)
       [line] = quote.lines
 
-      assert {quote.status, quote.site_hint, quote.needed_by} ==
-               {:priced, "Leeds", ~D[2027-01-31]}
+      assert {quote.status, quote.site_hint, quote.needed_by, quote.route} ==
+               {:priced, "Leeds", ~D[2027-01-31], :auto}
+
+      assert {is_struct(quote.priced_at, DateTime), quote.information_requested_at} == {true, nil}
 
       assert line.progress == :priced
       assert line.evaluation.reasons == []
@@ -65,7 +67,10 @@ defmodule KestrowSales.QuotingTest do
       {:ok, quote} = Quoting.quote_detail(actor, quote_id)
       [line] = quote.lines
 
-      assert {quote.status, line.progress} == {:in_review, :with_estimator}
+      assert {quote.status, line.progress, quote.route, quote.priced_at} ==
+               {:in_review, :with_estimator, :estimator, nil}
+
+      assert line.referred_with == line.evaluation.reasons
 
       assert Enum.map(line.evaluation.reasons, &{&1.kind, &1.attribute}) == [
                {:uncertain, "quantity"},
@@ -95,7 +100,9 @@ defmodule KestrowSales.QuotingTest do
       {:ok, engineer} = Session.actor(signed_in("u-engineer", @engineer))
       command(engineer, "approve_line", %{"quote_id" => quote_id, "line_id" => line.line_id})
 
-      assert {:ok, %{status: :priced, total: total}} = Quoting.quote_detail(actor, quote_id)
+      assert {:ok, %{status: :priced, total: total, route: :engineer}} =
+               Quoting.quote_detail(actor, quote_id)
+
       assert total == line.evaluation.line_price
     end
 
@@ -120,7 +127,11 @@ defmodule KestrowSales.QuotingTest do
 
       {:ok, %{lines: [line]} = quote} = Quoting.quote_detail(actor, quote_id)
 
-      assert {quote.status, line.progress} == {:priced, :priced}
+      assert {quote.status, line.progress, quote.route} == {:priced, :priced, :estimator}
+
+      assert Enum.map(line.referred_with, & &1.kind) ==
+               [:uncertain, :missing, :missing, :missing, :uncertain]
+
       assert setting(line, "glazing") == {"vision_panel_fire_rated", :rule}
       assert setting(line, "fire_rating") == {"FD30", :estimator}
     end

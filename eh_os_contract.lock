@@ -29,6 +29,7 @@
   },
   "kestrow-sales.quoting.inquiry_read" => %{
     1 => [
+      contact_name: [type: :string, optional: true],
       lines: [
         type:
           {:list,
@@ -52,6 +53,8 @@
       ],
       needed_by: [type: :date, optional: true],
       quote_id: [type: :id],
+      requested_from_hint: [type: :date, optional: true],
+      requested_to_hint: [type: :date, optional: true],
       site_hint: [type: :string, optional: true]
     ]
   },
