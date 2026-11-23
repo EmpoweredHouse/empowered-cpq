@@ -31,6 +31,7 @@ defmodule KestrowSalesWeb.Refusal do
   def message(:signed_out), do: "Your sign-in ended. Sign in again."
   def message(:not_found), do: "That quote could not be found."
   def message(:not_priced), do: "The quote is not priced yet."
+  def message(:already_read), do: "The inquiry was read meanwhile. Open it again to see the line."
   def message(:site_not_confirmed), do: "Confirm the site and dates first."
   def message({:invalid, _fields}), do: "Something in the form is missing or wrong."
   def message(%{errors: _errors}), do: "Something in the form is missing or wrong."
