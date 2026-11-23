@@ -28,6 +28,18 @@ defmodule KestrowSalesWeb.SendLiveTest do
     assert has_element?(view, "#open-decline")
   end
 
+  test "the top bar's clock moves on as the minute turns, while the page stays open", %{
+    conn: conn
+  } do
+    {:ok, view, _html} = send_page(conn, @kelham)
+    assert has_element?(view, "#clock", "08:40")
+
+    now(~U[2026-11-25 08:41:00Z])
+    send(view.pid, KestrowSalesWeb.SignedIn.minute())
+
+    assert has_element?(view, "#clock", "08:41")
+  end
+
   test "an acceptance hands the order over as the person, and reads its progress back", %{
     conn: conn
   } do

@@ -99,8 +99,9 @@ rewrites it. Write this application's own rules below it.
   `InquiryView`, `Dashboard`); `KestrowSalesWeb.SignedIn` gives each page the actor, the person
   (named by `KestrowSales.People`) and the session field service is called with.
 - **Nothing pushes a change to a page**: a page that waits on the contract reads again on a timer
-  (the pipeline every two seconds, an inquiry being read every 400 ms), and a call to field
-  service runs in the background and shows its progress bar for one pass at least.
+  (the pipeline every two seconds, an inquiry being read every 400 ms), every page's `now` moves
+  on at each minute (`SignedIn`), and a call to field service runs in the background and shows
+  its progress bar for one pass at least.
 - **The way out is in the person's menu** of the top bar, since the design's top bar takes the
   place of the root layout's bar on these pages (`assigns[:shell]` hides it there). This narrows
   "The way in and out is at the top of the root layout" above: pages outside the shell keep it.
