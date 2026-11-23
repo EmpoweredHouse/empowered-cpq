@@ -36,7 +36,20 @@ config :kestrow_sales, KestrowSales.InquiryReader,
     )
 
 # Nobody signs in through EHOS here, so no credential for field service exists: its stand-in.
-config :kestrow_sales, KestrowSales.FieldService, impl: KestrowSales.FieldServiceStub
+# With KESTROW_FIELD_URL, the address of field service running on this computer in its own
+# development mode, and KESTROW_FIELD_DEV_TOKEN, the token it printed at start, the pages call
+# it for real, with a credential it signs (KestrowSales.FieldServiceLocal). Chosen when the code
+# compiles, so switching needs `mix compile --force`.
+config :kestrow_sales, KestrowSales.FieldService,
+  impl:
+    if(System.get_env("KESTROW_FIELD_URL"),
+      do: KestrowSales.FieldServiceLocal,
+      else: KestrowSales.FieldServiceStub
+    )
+
+config :kestrow_sales, KestrowSales.FieldServiceLocal,
+  url: System.get_env("KESTROW_FIELD_URL"),
+  dev_token: System.get_env("KESTROW_FIELD_DEV_TOKEN")
 
 # Configure your database
 config :kestrow_sales, KestrowSales.Repo,
