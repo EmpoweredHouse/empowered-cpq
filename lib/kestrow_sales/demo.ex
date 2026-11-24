@@ -57,6 +57,25 @@ defmodule KestrowSales.Demo do
   @spec now() :: DateTime.t()
   def now, do: @now
 
+  @doc """
+  Calder Vale's inquiry, which the presenter types: the demonstration itself, so not a step of
+  the story.
+  """
+  @spec typed_inquiry() :: String.t()
+  def typed_inquiry do
+    """
+    Hi Kestrow team,
+
+    We're the main contractor on the Kirkgate Student Residence, Leeds LS2. Could you quote for 12 FD60 double-leaf doorsets, 1800 x 2100, with fire-rated vision panels and panic bars on all of them?
+
+    We'd need them installed between 11 and 29 January 2027.
+
+    Thanks,
+    Joanne Pryce
+    Package Manager, Calder Vale Construction Ltd
+    """
+  end
+
   @doc "Every step, in the order it is taken."
   @spec steps() :: [step()]
   def steps do

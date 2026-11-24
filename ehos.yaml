@@ -17,6 +17,15 @@ needs:
   # by an id only, and the pages show their name. EHOS answers only once someone who manages
   # people agrees, for each environment.
   people: read
+  # The inquiry reader's key at Anthropic, given as ANTHROPIC_API_KEY (KestrowSales.InquiryReaderLLM).
+  # A deployment is refused while an environment has no value for it: set one in each environment,
+  # and as the template's default for the ephemeral ones, before deploying.
+  secrets:
+    - name: anthropic_api_key
+  # Anthropic's Messages API, which the inquiry reader calls through the application's proxy
+  # (EhOsContract.Auth.Egress). Adding a host needs ehos.application.register.
+  egress:
+    - host: api.anthropic.com
   # The CPU and memory its containers ask for. Without it each takes its environment's defaults;
   # a workload that needs more says so, and a deployment its environment's quota has no room for
   # is refused. `memory` is also the most a container may use.

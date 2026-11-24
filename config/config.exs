@@ -12,7 +12,9 @@ config :kestrow_sales, KestrowSales.Clock, impl: KestrowSales.ClockImpl
 config :elixir, :time_zone_database, Tz.TimeZoneDatabase
 config :kestrow_sales, KestrowSales.Seed, production_environments: ["production"]
 config :kestrow_sales, KestrowSales.Access, impl: KestrowSales.AccessImpl
-config :kestrow_sales, KestrowSales.InquiryReader, impl: KestrowSales.InquiryReaderImpl
+# The inquiry reader is Claude where `ANTHROPIC_API_KEY` is set (`config/runtime.exs`), and the
+# phrase reader where it is not, or where Claude gives no reading (`KestrowSales.InquiryReaderLLM`).
+config :kestrow_sales, KestrowSales.InquiryReader, impl: KestrowSales.InquiryReaderLLM
 config :kestrow_sales, KestrowSales.People, impl: KestrowSales.PeopleImpl
 config :kestrow_sales, KestrowSales.FieldService, impl: KestrowSales.FieldServiceImpl
 

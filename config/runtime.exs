@@ -4,6 +4,14 @@ config :kestrow_sales, KestrowSales.Seed,
   profile: System.get_env("EHOS_SEED_PROFILE"),
   environment: System.get_env("EHOS_ENVIRONMENT")
 
+# The inquiry reader's key at Anthropic, which EHOS gives as the secret `anthropic_api_key`
+# (`needs.secrets` in `ehos.yaml`); without it the reader reads phrases
+# (`KestrowSales.InquiryReaderLLM`). Never in tests, which call no one outside.
+if config_env() != :test do
+  config :kestrow_sales, KestrowSales.InquiryReaderLLM,
+    api_key: System.get_env("ANTHROPIC_API_KEY")
+end
+
 # config/runtime.exs is executed for all environments, including
 # during releases. It is executed after compilation and before the
 # system starts, so it is typically used to load production configuration

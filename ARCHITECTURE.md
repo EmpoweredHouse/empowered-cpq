@@ -337,6 +337,12 @@ them. -->
 <!-- Each system it calls (an `effect` and the `external` it names) or that calls it, the library
 that reaches it, a link to its official documentation, and what happens when it is down. -->
 
+- **Anthropic's Messages API** (<https://docs.claude.com/en/api/messages>), which the effect
+  `read_inquiry` calls through the external `inquiry_reader`: `KestrowSales.InquiryReaderLLM`,
+  with Req, through the egress proxy, with the key EHOS gives as the secret `anthropic_api_key`.
+  When it is down, or the key is not set, the phrase reader reads instead, so the inquiry is read
+  all the same ([docs/quoting.md](docs/quoting.md), "The reader").
+
 ### Decisions
 
 <!-- One entry per decision that is not obvious from the code: what was chosen, why, and what was
