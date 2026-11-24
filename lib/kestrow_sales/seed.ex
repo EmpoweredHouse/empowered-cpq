@@ -29,7 +29,7 @@ defmodule KestrowSales.Seed do
   alias EhOsContract.{Actor, Form, Receipt, Rejection}
   alias KestrowSales.Contracts.Quoting
   alias KestrowSales.Contracts.Quoting.Events.InquiryRead
-  alias KestrowSales.{Clock, Demo}
+  alias KestrowSales.{Clock, Demo, InquiryReaderImpl}
   alias KestrowSales.Quoting.ReadInquiry
 
   @app :kestrow_sales
@@ -132,10 +132,12 @@ defmodule KestrowSales.Seed do
     {{step.key, module, outcome}, Map.put(receipts, step.key, receipt)}
   end
 
-  # A reading, as the quote's effect `read_inquiry` makes it once a queue runs, under its key.
+  # A reading, as the quote's effect `read_inquiry` makes it once a queue runs, under its key, by
+  # phrases: the story's readings are the design's, and the seed, run at every start, calls no
+  # language model.
   defp issue(%{key: key, read: received}, receipts) do
     [event | _] = Map.fetch!(receipts, received).events
-    {outcome, receipt} = event |> ReadInquiry.read() |> outcome(key)
+    {outcome, receipt} = event |> ReadInquiry.read(InquiryReaderImpl) |> outcome(key)
     {InquiryRead, outcome, receipt}
   end
 

@@ -77,16 +77,17 @@ defmodule KestrowSales.Quoting.ReadInquiry do
   end
 
   @doc """
-  Reads the inquiry `event` received and records the reading, as the effect does: the seed reads
-  its sample inquiries with it, under the same key, so the effect's later run records nothing.
+  Reads the inquiry `event` received with `reader`, the configured one unless given, and records
+  the reading, as the effect does: the seed reads its sample inquiries with it, under the same
+  key, so the effect's later run records nothing.
   """
-  @spec read(InquiryReceived.t()) :: {:ok, EhOsContract.Receipt.t()} | {:error, term()}
-  def read(%InquiryReceived{} = event) do
+  @spec read(InquiryReceived.t(), module()) :: {:ok, EhOsContract.Receipt.t()} | {:error, term()}
+  def read(%InquiryReceived{} = event, reader \\ InquiryReader.current()) do
     received_on = KestrowSales.Clock.date(event.__meta__.occurred_at)
 
     with {:ok, reading} <-
            Dependency.observe(Quoting, :inquiry_reader, fn ->
-             InquiryReader.current().read(event.raw_text, received_on)
+             reader.read(event.raw_text, received_on)
            end) do
       EhOsContract.record(Quoting, reading(event, reading),
         actor: Actor.system(:reading_assistant),
