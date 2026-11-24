@@ -12,6 +12,9 @@ defmodule KestrowSales.Seed do
     command: `add/2` issues each step of a profile as the system actor `:sample_data`, which the
     command's `by:` names. `/ehos-app:sample-data` drafts the steps and keeps them in step with
     every change to a contract.
+  - **`small` is the Sales design's demonstration** (`KestrowSales.Demo`): each step's params
+    read as `/api` reads them (`EhOsContract.Form`), and each event stamped at its time in the
+    story, moved so that the story's 08:40 is when the seed runs (`KestrowSales.Clock`).
   - **A row the application owns itself** is written by the script, with an upsert or
     `on_conflict: :nothing`, never into the engine's tables.
   - **It runs at every start of the workload**, so each step is keyed `sample:<step>` and a
@@ -23,9 +26,11 @@ defmodule KestrowSales.Seed do
   - **`EHOS_SEED_PROFILE` chooses what `add/2` adds**: `empty`, or `small`, the default.
   """
 
-  alias EhOsContract.{Actor, Receipt, Rejection}
-  alias KestrowSales.Contracts.Entries
-  alias KestrowSales.Contracts.Entries.Commands.{FlagEntry, RecordEntry}
+  alias EhOsContract.{Actor, Form, Receipt, Rejection}
+  alias KestrowSales.Contracts.Quoting
+  alias KestrowSales.Contracts.Quoting.Events.InquiryRead
+  alias KestrowSales.{Clock, Demo}
+  alias KestrowSales.Quoting.ReadInquiry
 
   @app :kestrow_sales
   @profiles ["empty", "small"]
@@ -33,13 +38,15 @@ defmodule KestrowSales.Seed do
   # The commands a person may issue that no profile issues, with why: for example
   # `AddCustomer => "its event holds a personal field, which the seed cannot seal yet"`
   # (ehos-tools#646).
-  @not_seeded %{}
+  @not_seeded %{
+    Quoting.Commands.RejectLine =>
+      "the demonstration's pipeline, the Sales design's, holds no line an engineer rejected",
+    Quoting.Commands.RecordCustomerDecline =>
+      "the demonstration's pipeline, the Sales design's, holds no declined quote"
+  }
 
   # Refusals that mean a step's fact is already there, under a key of its own: the seed done.
   @already []
-
-  @rent "6f1c2a52-5d1e-4c3b-9a7e-0e6b1f9c2d01"
-  @fuel "6f1c2a52-5d1e-4c3b-9a7e-0e6b1f9c2d02"
 
   @doc "Runs the seed as EHOS does, with the application's configuration (`run/1`)."
   @spec run() :: :ok
@@ -106,7 +113,8 @@ defmodule KestrowSales.Seed do
     refuse_production!(config)
     EhOsContract.Registry.load!()
 
-    {added, _receipts} = Enum.map_reduce(steps(known(profile)), %{}, &step/2)
+    shift = DateTime.diff(Clock.current().now(), Demo.now(), :microsecond)
+    {added, _receipts} = Enum.map_reduce(steps(known(profile)), %{}, &step(&1, &2, shift))
     added
   end
 
@@ -114,35 +122,49 @@ defmodule KestrowSales.Seed do
   @spec not_seeded() :: [module()]
   def not_seeded, do: Map.keys(@not_seeded)
 
-  # A step is `{key, contract, command}`. Its command is a struct, or a function of the receipts
-  # of the steps before it, keyed by step, for an identity the engine generated:
-  # `fn %{"company" => r} -> ... end`.
   defp steps("empty"), do: []
+  defp steps("small"), do: Demo.steps()
 
-  defp steps("small") do
-    [
-      {"entry-rent", Entries, %RecordEntry{entry_id: @rent, amount: 1200}},
-      {"entry-fuel", Entries, %RecordEntry{entry_id: @fuel, amount: 340}},
-      {"flag-fuel", Entries, %FlagEntry{entry_id: @fuel}}
-    ]
+  # Each step at its time in the story, moved by `shift`, so its events are stamped then.
+  defp step(step, receipts, shift) do
+    at = DateTime.add(step.at, shift, :microsecond)
+    {module, outcome, receipt} = EhOsContract.Clock.at(at, fn -> issue(step, receipts) end)
+    {{step.key, module, outcome}, Map.put(receipts, step.key, receipt)}
   end
 
-  defp step({key, contract, build}, receipts) do
-    command = command(build, receipts)
+  # A reading, as the quote's effect `read_inquiry` makes it once a queue runs, under its key.
+  defp issue(%{key: key, read: received}, receipts) do
+    [event | _] = Map.fetch!(receipts, received).events
+    {outcome, receipt} = event |> ReadInquiry.read() |> outcome(key)
+    {InquiryRead, outcome, receipt}
+  end
+
+  defp issue(%{key: key, command: {name, params}}, _receipts) do
+    command = command!(key, name, params)
 
     {outcome, receipt} =
-      contract
+      Quoting
       |> EhOsContract.dispatch(command,
         actor: Actor.system(:sample_data),
-        idempotency_key: "sample:#{key}"
+        idempotency_key: "sample:#{key}",
+        supply: true
       )
       |> outcome(key)
 
-    {{key, command.__struct__, outcome}, Map.put(receipts, key, receipt)}
+    {command.__struct__, outcome, receipt}
   end
 
-  defp command(build, receipts) when is_function(build, 1), do: build.(receipts)
-  defp command(command, _receipts), do: command
+  # The params read as `/api` reads them; a step they do not make a command names the fields,
+  # never their values.
+  defp command!(key, name, params) do
+    case Form.to_struct(Form.changeset({:command, "kestrow-sales.#{name}"}, params)) do
+      {:ok, command} ->
+        command
+
+      {:error, changeset} ->
+        raise "the sample step #{key} is no #{name}: #{inspect(Keyword.keys(changeset.errors))}"
+    end
+  end
 
   defp outcome({:ok, %Receipt{duplicate: false} = receipt}, _key), do: {:added, receipt}
   defp outcome({:ok, %Receipt{duplicate: true} = receipt}, _key), do: {:already, receipt}

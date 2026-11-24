@@ -73,6 +73,89 @@ defmodule KestrowSalesWeb.Layouts do
   end
 
   @doc """
+  The frame of every page of Kestrow Sales, as the Sales design draws it: the top bar (the
+  doorset mark, Pipeline and Dashboard, the "Demo data" badge, the day and time, New inquiry for
+  an estimator, the person signed in and the theme switch), then the page.
+
+  The way out is in the person's menu here, since the design's top bar replaces the root layout's
+  bar on these pages (`KestrowSalesWeb.SignInComponents`).
+  """
+  attr :flash, :map, required: true
+  attr :person, :map, required: true, doc: "`KestrowSalesWeb.Person`"
+  attr :now, DateTime, required: true
+  attr :nav, :atom, values: [:pipeline, :dashboard], default: :pipeline
+  attr :new_inquiry, :boolean, default: true, doc: "offer New inquiry to an estimator"
+  slot :inner_block, required: true
+
+  def shell(assigns) do
+    ~H"""
+    <div class="k-app k-ambient" id="k-app">
+      <header class="k-top">
+        <.link class="k-brand" navigate={~p"/"} aria-label="Kestrow Sales, pipeline">
+          <KestrowSalesWeb.Icons.doorset />
+          <span>Kestrow &amp; Sons</span>
+          <span class="k-brand-sep"></span>
+          <span class="eh-eyebrow">Sales</span>
+        </.link>
+        <nav class="k-nav" aria-label="Main">
+          <.link
+            id="nav-pipeline"
+            navigate={~p"/"}
+            aria-current={if @nav == :pipeline, do: "page"}
+          >
+            Pipeline
+          </.link>
+          <.link
+            id="nav-dashboard"
+            navigate={~p"/dashboard"}
+            aria-current={if @nav == :dashboard, do: "page"}
+          >
+            Dashboard
+          </.link>
+        </nav>
+        <div style="flex: 1"></div>
+        <span class="badge">Demo data</span>
+        <span class="eh-record" id="clock">
+          {KestrowSalesWeb.Format.day(@now)} · {KestrowSalesWeb.Format.time(@now)}
+        </span>
+        <.link
+          :if={@new_inquiry and @person.estimator?}
+          id="new-inquiry"
+          class="btn btn-accent btn-sm"
+          navigate={~p"/inquiries/new"}
+        >
+          <KestrowSalesWeb.Icons.plus />New inquiry
+        </.link>
+        <details class="k-person-menu" id="person-menu">
+          <summary class="k-person" aria-label={"#{@person.name}, #{@person.role}"}>
+            <span class="k-avatar" aria-hidden="true">{@person.initials}</span>
+            <span class="k-person-name"><b>{@person.name}</b><span>{@person.role}</span></span>
+          </summary>
+          <div class="k-person-pop">
+            <.form for={%{}} id="sign-out" action="/auth/ehos/sign-out" method="post">
+              <button type="submit" class="btn btn-ghost btn-sm">Sign out</button>
+            </.form>
+          </div>
+        </details>
+        <button
+          id="theme-toggle"
+          class="k-icon-btn"
+          type="button"
+          phx-click={JS.dispatch("phx:toggle-theme")}
+        >
+          <KestrowSalesWeb.Icons.moon class="k-theme-moon" />
+          <KestrowSalesWeb.Icons.sun class="k-theme-sun" />
+          <span class="sr-only k-theme-moon">Switch to the dark theme</span>
+          <span class="sr-only k-theme-sun">Switch to the light theme</span>
+        </button>
+      </header>
+      <.flash_group flash={@flash} />
+      {render_slot(@inner_block)}
+    </div>
+    """
+  end
+
+  @doc """
   Shows the flash group with standard titles and content.
 
   ## Examples

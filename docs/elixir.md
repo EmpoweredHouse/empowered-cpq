@@ -87,6 +87,17 @@ it is the router's pipelines' and the context's, which takes the actor.
 
 ## This application's rules
 
-<!-- What holds here beyond the template's rules above: the behaviours this application has
-and where each is mocked, a rule the application changed and why, and the modules written before a
-rule that still break it, so that a reviewer knows them for old. -->
+- **Behaviours**: `KestrowSales.InquiryReader`, the external `inquiry_reader`, whose
+  implementation reads by phrases until a language model's adapter replaces it; and
+  `KestrowSales.FieldService`, the external `field_service`, called over HTTP as the person.
+  Both are mocked in `test/support/mocks.ex`; the reader's mock defaults to the phrase reader,
+  which reaches nothing outside the application.
+- **`dev/` holds a stand-in for another system** where development cannot reach it:
+  `KestrowSales.FieldServiceStub`, compiled in development and tests (`elixirc_paths/1`), never in
+  a release. This narrows "only real implementations live in `lib/`": a stand-in a person uses
+  while developing is not a test's double, so it is not in `test/support/` either. It also holds
+  the tools a developer runs from a shell, which no release needs: the demonstration's load
+  (`mix kestrow_sales.load_demo`, `KestrowSales.DemoLoad`), which may read the environment as a
+  Mix task does.
+- **The catalogue is read at compile time** (`KestrowSales.Catalog`), so a decision that reads it
+  stays pure; changing `priv/catalog/doorsets.json` recompiles it.

@@ -1,0 +1,291 @@
+/* Kestrow Sales: the application's layer over the EmpoweredHouse tokens of ehos_design, ported from
+   the reference stylesheet of the Sales design ("Kestrow Sales — UI design", project/kestrow.css).
+   Where the design and the package differ, the design wins: so these rules are unlayered, and
+   win over the package's layers. The classes daisyUI also names (btn, badge, input, select,
+   textarea) are scoped to the application's frame, `.k-app`, so that the development sign-in
+   and /design-system keep the package's own look. */
+
+/* Two tokens the package lacks, in the four places its README names: --accent-mark, the accent
+   as a mark (bars, dots, rings, stage dots), and --series-person, the de-emphasis series of the
+   charts. Plus --step, one step of a reveal's stagger. */
+:root {
+  --accent-mark: var(--lime);
+  --series-person: #6e6a61;
+  --step: 70ms;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --accent-mark: var(--lime-deep);
+    --series-person: #8c8475;
+  }
+}
+[data-theme="light"] {
+  --accent-mark: var(--lime-deep);
+  --series-person: #8c8475;
+}
+[data-theme="dark"] {
+  --accent-mark: var(--lime);
+  --series-person: #6e6a61;
+}
+
+/* ---------------------------------------------------------------- the frame */
+/* The canvas draws each screen in a 1440 x 900 frame; the application fills the window, and a
+   page longer than it scrolls. */
+.k-app {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  overflow: hidden;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: var(--canvas);
+  color: var(--text-primary);
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: -0.005em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+.k-app *, .k-app *::before, .k-app *::after { box-sizing: border-box; }
+:where(.k-app) :where(h1, h2, h3, h4, p, ul, ol, li, figure, dl, dd, dt) { margin: 0; padding: 0; }
+:where(.k-app) :where(ul, ol) { list-style: none; }
+:where(.k-app) :where(button, input, select, textarea) { font: inherit; color: inherit; letter-spacing: inherit; }
+.k-app b, .k-app strong, .k-app th { font-weight: 500; }
+:where(.k-app) a { color: inherit; text-decoration: none; }
+.k-app svg { flex: none; }
+.k-ambient::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, var(--ambient-warm), transparent 60%),
+    radial-gradient(ellipse 60% 50% at 0% 100%, var(--ambient-lime), transparent 50%);
+}
+
+/* ---------------------------------------------------------------- type */
+.k-title { font-size: 28px; font-weight: 500; letter-spacing: -0.022em; line-height: 1.15; color: var(--text-primary); }
+.k-h2 { font-size: 20px; font-weight: 500; letter-spacing: -0.018em; line-height: 1.3; color: var(--text-primary); }
+.k-h3 { font-size: 15px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.35; color: var(--text-primary); }
+.k-body { font-size: 14px; line-height: 1.55; color: var(--text-secondary); }
+.eh-caption { font-size: 13px; line-height: 1.5; color: var(--text-tertiary); }
+.eh-eyebrow { font-family: var(--mono); font-weight: 400; font-size: 11px; letter-spacing: 0.08em; line-height: 1.5; text-transform: uppercase; color: var(--text-tertiary); }
+.eh-record { font-family: var(--mono); font-weight: 400; font-size: 12px; letter-spacing: 0.04em; line-height: 1.6; color: var(--text-tertiary); }
+.k-mono { font-family: var(--mono); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+.k-ref { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: 0.04em; color: var(--text-primary); }
+.k-ink { color: var(--text-primary); }
+.k-ink-2 { color: var(--text-secondary); }
+.k-ink-3 { color: var(--text-tertiary); }
+.k-error { color: var(--error-ink); }
+.k-accent { color: var(--accent-ink); }
+
+/* ---------------------------------------------------------------- surfaces */
+.k-card { background: var(--surface-1); border: 1px solid var(--border-faint); border-radius: 12px; }
+.k-well { background: var(--surface-2); border: 1px solid var(--border-faint); border-radius: 8px; }
+.k-line { height: 1px; background: var(--border-faint); flex: none; }
+.k-vline { width: 1px; align-self: stretch; background: var(--border-faint); flex: none; }
+
+/* ---------------------------------------------------------------- top bar */
+.k-top { height: 56px; flex: none; display: flex; align-items: center; gap: 20px; padding: 0 32px; border-bottom: 1px solid var(--border-faint); background: var(--canvas); position: relative; z-index: 2; }
+.k-brand { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; color: var(--text-primary); }
+.k-brand-sep { width: 1px; height: 16px; background: var(--border-soft); }
+.k-nav { display: flex; align-self: stretch; gap: 4px; margin-left: 12px; }
+.k-nav a { position: relative; display: flex; align-items: center; padding: 0 12px; font-size: 14px; color: var(--text-secondary); transition: color var(--dur-hover) var(--ease); }
+.k-nav a:hover { color: var(--text-primary); }
+.k-nav a[aria-current="page"] { color: var(--text-primary); }
+.k-nav a[aria-current="page"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent-mark); }
+.k-person { display: flex; align-items: center; gap: 10px; }
+.k-avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--border-soft); font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; color: var(--text-secondary); }
+.k-person-name { display: flex; flex-direction: column; line-height: 1.2; }
+.k-person-name b { font-size: 13px; color: var(--text-primary); }
+.k-person-name span { font-size: 12px; color: var(--text-tertiary); }
+/* The person in the top bar opens the way out; the design draws the person alone. */
+.k-person-menu { position: relative; }
+.k-person-menu > summary { list-style: none; cursor: pointer; }
+.k-person-menu > summary::-webkit-details-marker { display: none; }
+.k-person-menu > summary:focus-visible { outline: none; border-radius: 6px; box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent-ink); }
+.k-person-pop { position: absolute; right: 0; top: calc(100% + 10px); padding: 6px; border-radius: 10px; border: 1px solid var(--border-faint); background: var(--surface-1); z-index: 5; }
+/* The theme switch shows the moon in light, the sun in dark, and changes every colour at once. */
+.k-theme-switching *, .k-theme-switching *::before, .k-theme-switching *::after { transition: none !important; }
+[data-theme="dark"] .k-theme-moon, [data-theme="light"] .k-theme-sun { display: none; }
+.k-icon-btn { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--text-secondary); cursor: pointer; transition: background-color var(--dur-hover) var(--ease), color var(--dur-hover) var(--ease); }
+.k-icon-btn:hover { background: var(--surface-1); color: var(--text-primary); }
+.k-icon-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent-ink), 0 0 24px var(--focus-glow); }
+
+/* ---------------------------------------------------------------- buttons (daisyUI btn, as ehos_design styles it) */
+.k-app .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--border-soft); background: var(--surface-2); color: var(--text-primary); font-size: 14px; font-weight: 500; letter-spacing: -0.005em; white-space: nowrap; cursor: pointer; transition: box-shadow 250ms var(--ease), transform var(--dur-press) var(--ease), background-color var(--dur-hover) var(--ease), border-color var(--dur-hover) var(--ease), color var(--dur-hover) var(--ease); }
+.k-app .btn:hover { background: var(--surface-3); border-color: var(--border-strong); }
+.k-app .btn:active:not(:disabled) { transform: translateY(0.5px); }
+.k-app .btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent-ink), 0 0 24px var(--focus-glow); }
+.k-app .btn-primary { background: var(--text-primary); color: var(--canvas); border-color: transparent; box-shadow: 0 0 0 1px var(--border-faint), 0 0 24px -4px var(--glow-warm-soft); }
+.k-app .btn-primary:hover { background: var(--text-primary); border-color: transparent; box-shadow: 0 0 0 1px var(--border-soft), 0 0 36px -2px var(--glow-warm); }
+.k-app .btn-accent { background: var(--lime); color: var(--on-accent); border-color: transparent; box-shadow: 0 0 24px -6px var(--accent-glow); }
+.k-app .btn-accent:hover { background: var(--lime); border-color: transparent; box-shadow: 0 0 30px -4px var(--accent-glow); }
+.k-app .btn-ghost { background: transparent; border-color: transparent; color: var(--text-secondary); }
+.k-app .btn-ghost:hover { background: var(--surface-1); border-color: transparent; color: var(--text-primary); }
+.k-app .btn-danger { background: transparent; border-color: var(--error-border); color: var(--error-ink); }
+.k-app .btn-danger:hover { background: var(--error-soft); border-color: var(--error-border); }
+.k-app .btn-sm { height: 30px; padding: 0 11px; font-size: 13px; gap: 6px; }
+.k-app .btn-lg { height: 42px; padding: 0 18px; font-size: 15px; }
+.k-app .btn:disabled, .k-app .btn[aria-disabled="true"] { background: var(--surface-1); border-color: var(--border-faint); color: var(--text-tertiary); box-shadow: none; cursor: not-allowed; }
+
+/* ---------------------------------------------------------------- badges (ehos_design badge/1) */
+.k-app .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 4px; border: 1px solid var(--border-faint); background: var(--surface-2); color: var(--text-secondary); font-family: var(--mono); font-size: 10px; line-height: 1; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.k-app .badge-success { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent-border); }
+.k-app .badge-error { background: var(--error-soft); color: var(--error-ink); border-color: var(--error-border); }
+.k-app .badge-outline { background: transparent; border-style: dashed; border-color: var(--border-strong); color: var(--text-tertiary); }
+.k-app .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 8px var(--lime); flex: none; }
+.k-app .badge-dot-ink { width: 6px; height: 6px; border-radius: 50%; background: var(--text-tertiary); flex: none; }
+
+/* ---------------------------------------------------------------- form controls */
+.k-app .input, .k-app .select, .k-app .textarea { width: 100%; height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border-soft); background: var(--surface-2); color: var(--text-primary); font-size: 14px; transition: border-color var(--dur-hover) var(--ease), box-shadow 250ms var(--ease); }
+.k-app .textarea { height: auto; padding: 10px 12px; line-height: 1.55; resize: none; }
+.k-app .input::placeholder, .k-app .textarea::placeholder { color: var(--text-tertiary); }
+.k-app .input:focus, .k-app .select:focus, .k-app .textarea:focus { outline: none; border-color: var(--accent-border); box-shadow: 0 0 0 3px var(--accent-soft), 0 0 24px var(--focus-glow); }
+.k-app .select { appearance: none; -webkit-appearance: none; padding-right: 32px; cursor: pointer; }
+.k-select { position: relative; display: block; }
+.k-select svg { position: absolute; right: 10px; top: 50%; margin-top: -7px; pointer-events: none; color: var(--text-tertiary); }
+.k-label { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
+.k-app .input-sm, .k-app .select.input-sm { height: 32px; font-size: 13px; }
+.k-field-changed { border-color: var(--accent-border); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* Segmented control: daisyUI tabs tabs-box */
+.k-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 8px; border: 1px solid var(--border-faint); background: var(--surface-1); }
+.k-seg button, .k-seg a { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--text-secondary); font-size: 13px; cursor: pointer; transition: background-color var(--dur-hover) var(--ease), color var(--dur-hover) var(--ease), box-shadow var(--dur-hover) var(--ease); }
+.k-seg button:hover, .k-seg a:hover { color: var(--text-primary); }
+.k-seg button:disabled { cursor: default; }
+.k-seg button:disabled:hover { color: var(--text-secondary); }
+.k-seg button[aria-pressed="true"], .k-seg a[aria-pressed="true"] { background: var(--surface-3); color: var(--text-primary); box-shadow: 0 0 0 1px var(--border-soft); }
+.k-seg button:focus-visible, .k-seg a:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--accent-ink); }
+.k-count { font-family: var(--mono); font-size: 11px; color: var(--text-tertiary); letter-spacing: 0.02em; }
+
+/* ---------------------------------------------------------------- tables */
+.k-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.k-table th { text-align: left; font-weight: 400; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary); padding: 0 10px 8px; border-bottom: 1px solid var(--border-soft); white-space: nowrap; }
+.k-table td { padding: 7px 10px; border-bottom: 1px solid var(--border-faint); color: var(--text-secondary); vertical-align: top; }
+.k-table tr:last-child td { border-bottom: 0; }
+.k-table .num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.k-table .sku { font-family: var(--mono); font-size: 12px; color: var(--text-primary); letter-spacing: 0.02em; white-space: nowrap; }
+.k-table-roomy td { padding: 10px 10px; }
+.k-table tr.is-rule td { background: var(--accent-soft); }
+.k-table tr.is-rule td:first-child { box-shadow: inset 2px 0 0 var(--accent-mark); }
+
+/* ---------------------------------------------------------------- meters, clocks, stages */
+.k-meter { position: relative; height: 4px; border-radius: 2px; background: var(--border-faint); overflow: hidden; }
+.k-meter > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--text-tertiary); transform-origin: left center; }
+.k-meter.is-ok > i { background: var(--accent-mark); }
+.k-meter.is-ink > i { background: var(--text-primary); }
+.k-meter.is-broken > i { background: var(--error-ink); }
+.k-meter .k-tick { position: absolute; top: -2px; bottom: -2px; width: 1px; background: var(--text-secondary); }
+
+.k-stages { display: flex; align-items: center; }
+.k-stage { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-tertiary); white-space: nowrap; }
+.k-stage-dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--border-strong); background: var(--canvas); flex: none; transition: background-color var(--dur-reveal) var(--ease), border-color var(--dur-reveal) var(--ease), box-shadow var(--dur-reveal) var(--ease); }
+.k-stage.is-done { color: var(--text-secondary); }
+.k-stage.is-done .k-stage-dot { background: var(--accent-mark); border-color: var(--accent-mark); }
+.k-stage.is-current { color: var(--text-primary); font-weight: 500; }
+.k-stage.is-current .k-stage-dot { border-color: var(--accent-mark); background: var(--accent-mark); box-shadow: 0 0 0 4px var(--accent-soft); }
+.k-stage.is-skipped { color: var(--text-tertiary); }
+.k-stage.is-skipped .k-stage-dot { border-style: dashed; }
+.k-stage-line { flex: 1; min-width: 16px; height: 1px; margin: 0 12px; background: var(--border-soft); position: relative; overflow: hidden; }
+.k-stage-line.is-done::after { content: ""; position: absolute; inset: 0; background: var(--accent-mark); transform-origin: left center; animation: k-grow-x var(--dur-scroll) var(--ease) both; }
+
+/* ---------------------------------------------------------------- pipeline cards */
+.k-qcard { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 12px; border-radius: 10px; border: 1px solid var(--border-faint); background: var(--surface-1); transition: border-color var(--dur-hover) var(--ease), background-color var(--dur-hover) var(--ease); }
+button.k-qcard, a.k-qcard { width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.k-qcard:hover { border-color: var(--border-soft); background: var(--surface-2); }
+.k-qcard:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent-ink); }
+.k-qcard-cust { font-size: 13px; font-weight: 500; line-height: 1.3; color: var(--text-primary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.k-qcard-note { font-size: 12px; color: var(--text-secondary); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k-qcard-value { font-family: var(--mono); font-size: 13px; color: var(--text-primary); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+.k-qcard-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 2px; }
+.k-qcard-meta { font-size: 12px; color: var(--text-tertiary); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k-qcard-clock { flex: none; font-family: var(--mono); font-size: 11px; color: var(--text-tertiary); letter-spacing: 0.02em; }
+.k-qcard-clock.is-broken { color: var(--error-ink); }
+/* The promise's clock as the card's bottom edge: how much of the 4 hours or 14 days is used. */
+.k-qcard-edge { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--border-faint); }
+.k-qcard-edge > i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--text-tertiary); transform-origin: left center; animation: k-grow-x var(--dur-scroll) var(--ease) both; animation-delay: calc(var(--i, 0) * var(--step) + 150ms); }
+.k-qcard-edge.is-ok > i { background: var(--accent-mark); }
+.k-qcard-edge.is-ink > i { background: var(--text-primary); }
+.k-qcard-edge.is-broken > i { background: var(--error-ink); }
+/* Field service's estimate inside the dates the customer wants. */
+.k-window { position: relative; display: block; height: 14px; border-radius: 3px; background: var(--surface-2); }
+.k-window-wanted { position: absolute; top: 0; bottom: 0; border: 1px solid var(--border-strong); border-radius: 3px; }
+.k-window-est { position: absolute; top: 3px; bottom: 3px; border-radius: 2px; background: var(--accent-mark); transform-origin: left center; }
+/* A detail page's open promise, top right. */
+.k-promise-pill { display: flex; flex-direction: column; gap: 8px; min-width: 300px; white-space: nowrap; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border-faint); background: var(--surface-1); font-size: 12px; color: var(--text-secondary); }
+.k-promise-pill .k-mono { font-size: 12px; }
+/* One line for both promises, above the board. */
+.k-promises { display: flex; align-items: center; gap: 20px; height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--border-faint); background: var(--surface-1); font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
+.k-promise { display: flex; align-items: baseline; gap: 10px; }
+.k-promise b { color: var(--text-primary); margin-right: 4px; }
+.k-promise > span + span::before { content: "\00b7"; margin-right: 10px; color: var(--text-tertiary); }
+.k-promises .k-vline { align-self: center; height: 16px; }
+.k-promises .k-mono { font-size: 12px; }
+.k-col-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 2px 10px; border-bottom: 1px solid var(--border-soft); }
+
+/* ---------------------------------------------------------------- the inquiry text and its sources */
+.k-src { border-radius: 3px; padding: 1px 0; transition: background-color var(--dur-hover) var(--ease), box-shadow var(--dur-hover) var(--ease); cursor: default; }
+.k-src.is-read { background: transparent; box-shadow: inset 0 -1.5px 0 var(--accent-border); }
+.k-src.is-lit { animation: k-lit 1400ms var(--ease); }
+.k-src.is-hover { background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent-mark); }
+.k-src.is-unsure { box-shadow: inset 0 -1.5px 0 var(--text-tertiary); background-image: none; }
+.k-src.is-unsure.is-hover { background: var(--surface-3); box-shadow: inset 0 -2px 0 var(--text-primary); }
+.k-quote { font-size: 12px; color: var(--text-secondary); }
+.k-quote::before { content: "\201C"; color: var(--text-tertiary); }
+.k-quote::after { content: "\201D"; color: var(--text-tertiary); }
+.k-empty-val { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; border: 1px dashed var(--border-strong); font-size: 12px; color: var(--text-tertiary); }
+
+/* ---------------------------------------------------------------- motion: every animation uses the design system's tokens */
+@keyframes k-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes k-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes k-drop { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes k-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes k-grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes k-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes k-lit { 0% { background-color: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent-mark); } 100% { background-color: transparent; box-shadow: inset 0 -1.5px 0 var(--accent-border); } }
+@keyframes k-moved { 0% { background-color: var(--accent-soft); border-color: var(--accent-border); } 100% { background-color: var(--surface-1); border-color: var(--border-faint); } }
+@keyframes k-flash-row { 0% { background-color: var(--accent-soft); } 100% { background-color: transparent; } }
+@keyframes k-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(8px); } }
+@keyframes k-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes k-progress { from { transform: scaleX(0.04); } to { transform: scaleX(0.92); } }
+
+.k-rise { animation: k-rise var(--dur-reveal) var(--ease) both; animation-delay: calc(var(--i, 0) * var(--step)); }
+.k-fade { animation: k-fade var(--dur-reveal) var(--ease) both; animation-delay: calc(var(--i, 0) * var(--step)); }
+.k-drop { animation: k-drop var(--dur-reveal) var(--ease) both; animation-delay: calc(var(--i, 0) * var(--step)); }
+.k-grow { transform-origin: left center; animation: k-grow-x var(--dur-scroll) var(--ease) both; animation-delay: calc(var(--i, 0) * var(--step)); }
+.k-grow-y { transform-origin: center bottom; transform-box: fill-box; animation: k-grow-y var(--dur-scroll) var(--ease) both; animation-delay: calc(var(--i, 0) * 40ms); }
+.k-draw { stroke-dasharray: 1; stroke-dashoffset: 0; animation: k-draw 900ms var(--ease) both; animation-delay: 200ms; }
+.k-moved { animation: k-rise var(--dur-reveal) var(--ease) both, k-moved 1600ms var(--ease) 300ms backwards; }
+.k-row-hover { background: var(--surface-2); }
+.k-flash { animation: k-flash-row 1600ms var(--ease) both; }
+.k-progress { transform-origin: left center; animation: k-progress 1400ms var(--ease) both; }
+.k-page { animation: k-fade var(--dur-reveal) var(--ease) both; }
+/* What leaves as the page changes: a card out of its column, a question that no longer applies. */
+.k-leave-fade { animation: k-fade-out var(--dur-hover) var(--ease) both; }
+.k-leave { animation: k-out var(--dur-hover) var(--ease) both; }
+/* The app's own, for a reveal LiveView renders at once and times in CSS (the page sets
+   animation-delay): a placeholder that leaves as what replaces it lands; a step of a status line
+   that comes, then leaves (two delays); and a slot that stacks them in one place. */
+.k-until { animation: k-out 200ms var(--ease) both; }
+.k-between { animation: k-fade var(--dur-reveal) var(--ease) both, k-out 200ms var(--ease) forwards; }
+.k-stack { display: inline-grid; }
+.k-stack > * { grid-area: 1 / 1; }
+/* An entrance that hands back to the element's own styles once it has played (hover dimming, highlights). */
+.k-appear { animation: k-fade var(--dur-reveal) var(--ease) backwards; animation-delay: calc(var(--i, 0) * 45ms + 250ms); }
+
+/* ---------------------------------------------------------------- chart marks */
+.k-dot-kept { fill: var(--series-person); stroke: var(--surface-1); stroke-width: 1.5; transition: opacity var(--dur-hover) var(--ease); }
+.k-dot-broken { fill: var(--error-ink); stroke: var(--surface-1); stroke-width: 1.5; transition: opacity var(--dur-hover) var(--ease); }
+.k-dot-suspended { fill: var(--surface-1); stroke: var(--text-tertiary); stroke-width: 1.5; transition: opacity var(--dur-hover) var(--ease); }
+.k-dim { opacity: 0.3; }
+.k-band { fill: transparent; transition: fill var(--dur-hover) var(--ease); }
+.k-band.is-hover { fill: var(--surface-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .k-app *, .k-app *::before, .k-app *::after { animation: none !important; transition-duration: 0.01ms !important; }
+  .k-app .k-until, .k-app .k-between { display: none !important; }
+}

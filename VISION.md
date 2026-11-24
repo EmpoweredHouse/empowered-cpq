@@ -1,8 +1,28 @@
 # KestrowSales
 
-<!-- After the name, the thesis in a few words, as "KestrowSales: <what it makes possible>". Then
-a scenario in a blockquote: one person, one day, what this application lets them do that they
-could not do before. Then two or three paragraphs: what it does, and why that matters. -->
+KestrowSales: every inquiry priced or answered with a question the same morning, by rules the
+business can read.
+
+> Dan, a site manager in Leeds, emails at 08:40 for twelve FD60 double-leaf doorsets with vision
+> panels and panic bars. By 08:41 the quote is priced: the catalogue's rules added the fire-rated
+> glass, the intumescent seals and the certified closers he did not think to name, and the
+> installers it needs are fire door installers. An estimator confirms the site, asks field
+> service when it could be installed, and sends it before nine. The schools trust that wrote
+> "about 10 fire doors, standard size, some with glass" is not guessed at: an estimator gets the
+> three questions to ask it, already written.
+
+Kestrow & Sons Ltd makes engineered building products and installs them. Its sales desk turns an
+inquiry, written however the customer writes, into a configured, priced quote, and an accepted
+quote into an order its field service installs. KestrowSales is that desk's application. A reader
+fills the quote's form from the customer's words and says how sure it is of each value; the
+catalogue's rules, and only they, decide what the configuration is, what it is made of, what it
+costs and who must install it. A line nothing stops is priced without a person; a person sees
+only the lines that need one, and why.
+
+That matters because a manufacturer that installs loses quotes to slowness and money to the line
+nobody checked: a fire door quoted with standard glass, an FD60 leaf wider than the range allows.
+Here the rules that catch those are the contract the process owner approves, and the engine
+measures every quote against the promises made about it.
 
 <!-- ehos_app:vision -->
 ## Where this application sits
@@ -45,23 +65,46 @@ which its own principles below may narrow and never contradict:
 
 ## The process it owns
 
-<!-- The business process this application owns, and who owns it: the person who approves its
-contracts. What starts a run of it, and what ends one. -->
+Inquiry to order (`KestrowSales.Processes.InquiryToOrder`), owned by Kestrow's head of sales, who
+approves its contracts. A run starts when an inquiry is received, by email or WhatsApp, and ends
+when the order is handed over to field service, the customer declines, or the quote lapses
+unanswered after its 14 days. Two promises are measured: every inquiry is priced, or the customer
+asked for what is missing, within four hours; every quote sent is answered within 14 days.
 
 ## Who it is for
 
-<!-- The people who use it, each with the job they do through it and what tells them it worked. -->
+- **Estimators** receive inquiries, settle what the rules could not (a value missing, uncertain or
+  incompatible) by asking the customer or correcting the line, confirm the site, record field
+  service's installation estimate, send the quote, and record the customer's answer. It worked
+  when the pipeline holds no line waiting for them.
+- **Engineers** approve or reject the lines whose only reason is a non-standard size. It worked
+  when no non-standard line waits for them.
 
 ## Principles
 
-<!-- Numbered, each one sentence and then why. A principle settles a design question: when two
-choices are both correct, the principle says which one this application makes. They may narrow
-EHOS's principles above, never contradict them. -->
+1. **The reader reads, the rules decide.** The reader, today a set of phrases and later a
+   language model, fills the form and says how sure it is; it never prices, completes or judges a
+   line. So a better reader changes how often a person is asked, never what a quote says.
+2. **One rules engine, which knows no product.** The catalogue (`priv/catalog/doorsets.json`)
+   holds the products and four kinds of rule: requires, excludes, range, qualification. A new
+   product family is a change to the catalogue, not to the code.
+3. **A person sees a line only with a reason.** Missing, uncertain or incompatible goes to an
+   estimator, non-standard alone to an engineer, and every correction is checked by the same rules
+   again: nobody overrides a rule by typing a price.
+4. **Field service owns the installation.** Sales asks it for an estimate, which stays an
+   estimate, hands it an order once, under an id sales gives, and reads the order's progress from
+   it when asked, keeping no copy.
 
 ## What it will not do
 
-<!-- What it deliberately leaves out, including what belongs to another application. -->
+- Send email or WhatsApp: sending a quote and the customer's answer are recorded, not sent.
+- Discount: a price is list price, labour and margin.
+- Read drawings or PDFs, or plan installations: crews, kitting and installation windows are
+  `kestrow-field-service`'s.
 
 ## Where it is heading
 
-<!-- What comes next, and what is still open. -->
+The pages for estimators and engineers come next, then the language model's reader behind the
+same behaviour. Still open: which fields of an inquiry are personal data, before real email
+arrives, and the event delivery between the two applications that EHOS plans, which would let an
+order's progress reach sales without a person asking.

@@ -2,8 +2,9 @@ defmodule KestrowSales.SeedTest do
   # Every append to the engine's log takes one lock, held for the sandbox's whole transaction.
   use KestrowSales.DataCase, async: false
 
-  alias EhOsContract.{Model, Registry}
-  alias KestrowSales.Contracts.Entries.Commands.{FlagEntry, RecordEntry}
+  alias EhOsContract.{Actor, Model, Registry}
+  alias KestrowSales.Contracts.Quoting
+
   alias KestrowSales.Seed
 
   @production [environment: "production", production_environments: ["production"]]
@@ -11,12 +12,48 @@ defmodule KestrowSales.SeedTest do
   @unnamed "EHOS_ENVIRONMENT names no environment, so the seed does not run"
 
   describe "add/2" do
-    test "adds the small profile's facts to a database with none" do
-      assert Seed.add("small") == [
-               {"entry-rent", RecordEntry, :added},
-               {"entry-fuel", RecordEntry, :added},
-               {"flag-fuel", FlagEntry, :added}
-             ]
+    test "adds the small profile's facts to a database with none, each step once" do
+      added = Seed.add("small")
+      keys = Enum.map(added, &elem(&1, 0))
+
+      assert {Enum.uniq(Enum.map(added, &elem(&1, 2))), Enum.uniq(keys)} == {[:added], keys}
+    end
+
+    # The Sales design's pipeline at 08:40 on 25 November: references, customers, stages, routes
+    # and amounts, from the catalogue; the numbers between are ones the sequence skips.
+    test "reproduces the design's pipeline, without the security quotes" do
+      Seed.add("small")
+      {:ok, quotes} = EhOsContract.query(Quoting, %Quoting.Queries.Pipeline{}, actor: reader())
+
+      shown =
+        for quote <- Enum.sort_by(quotes, & &1.reference) do
+          {quote.reference, quote.customer_name, quote.status, quote.route, quote.total,
+           quote.order_reference}
+        end
+
+      assert shown == KestrowSales.DemoPipeline.quotes()
+    end
+
+    test "stamps each step at its time in the story, moved so the story's 08:40 is now" do
+      Hammox.stub(KestrowSales.ClockMock, :now, fn -> ~U[2026-12-02 08:40:00Z] end)
+      Seed.add("small")
+      {:ok, quotes} = EhOsContract.query(Quoting, %Quoting.Queries.Pipeline{}, actor: reader())
+      quotes = Map.new(quotes, &{&1.reference, &1})
+
+      # A week later than the story: KQ-0144 came in 21 hours before now and is still unanswered;
+      # KQ-0136, sent 13 days before now, is valid through today and lapses tomorrow.
+      assert {quotes["KQ-0144"].received_at, quotes["KQ-0144"].priced_at,
+              quotes["KQ-0136"].sent_at, quotes["KQ-0136"].valid_until} ==
+               {~U[2026-12-01 11:40:00.000000Z], nil, ~U[2026-11-19 15:00:00.000000Z],
+                ~D[2026-12-02]}
+    end
+
+    test "leaves Calder Vale's inquiry to the demonstration, and KQ-0129 handed over as KO-0091" do
+      Seed.add("small")
+      {:ok, quotes} = EhOsContract.query(Quoting, %Quoting.Queries.Pipeline{}, actor: reader())
+
+      assert {Enum.filter(quotes, &(&1.customer_name =~ "Calder Vale")),
+              Enum.find(quotes, &(&1.reference == "KQ-0129")).order_reference} == {[], "KO-0091"}
     end
 
     test "adds nothing the second time, in every profile" do
@@ -68,4 +105,6 @@ defmodule KestrowSales.SeedTest do
       assert_raise RuntimeError, @in_production, fn -> Seed.run(@production) end
     end
   end
+
+  defp reader, do: Actor.credential("u-estimator", ["kestrow-sales.pipeline"])
 end

@@ -1,0 +1,212 @@
+{
+  "notice": "FICTIONAL. Every number in this file (prices, lead times, minutes, limits, rates, the margin) is made up for a demonstration of Kestrow & Sons Ltd, a company that does not exist. None is anyone's real price, lead time or engineering limit.",
+  "version": "2026-11-demo-2",
+  "currency": "GBP",
+  "labour_pence_per_hour": 5200,
+  "margin_percent": 28,
+  "min_confidence": 70,
+  "quantity": {
+    "label": "Quantity",
+    "question": "How many doorsets do you need?",
+    "max": 1000
+  },
+  "components": [
+    {"sku": "DS-FRAME-SGL", "label": "Single doorset frame, hardwood, primed", "unit_price_pence": 14500, "lead_days": 10, "install_minutes": 60},
+    {"sku": "DS-FRAME-DBL", "label": "Double doorset frame, hardwood, primed", "unit_price_pence": 21800, "lead_days": 10, "install_minutes": 90},
+    {"sku": "DS-LEAF", "label": "Door leaf, flush, primed", "unit_price_pence": 9600, "lead_days": 12, "install_minutes": 30},
+    {"sku": "DS-CORE-FD30", "label": "FD30 fire core, per leaf", "unit_price_pence": 4200, "lead_days": 14, "install_minutes": 0},
+    {"sku": "DS-CORE-FD60", "label": "FD60 fire core, 54 mm leaf, per leaf", "unit_price_pence": 11900, "lead_days": 21, "install_minutes": 0},
+    {"sku": "DS-HINGE-SET", "label": "Hinge set, three steel hinges", "unit_price_pence": 2400, "lead_days": 5, "install_minutes": 10},
+    {"sku": "DS-FLUSH-BOLT", "label": "Flush bolt pair, for the inactive leaf", "unit_price_pence": 3800, "lead_days": 5, "install_minutes": 15},
+    {"sku": "DS-SEAL-INT", "label": "Intumescent seal and smoke brush set, per leaf", "unit_price_pence": 2900, "lead_days": 7, "install_minutes": 15},
+    {"sku": "DS-CLOSER-CERT", "label": "Overhead closer, certified for fire doors", "unit_price_pence": 8700, "lead_days": 7, "install_minutes": 25},
+    {"sku": "DS-VP-STD", "label": "Vision panel kit, standard glass", "unit_price_pence": 6400, "lead_days": 10, "install_minutes": 20},
+    {"sku": "DS-VP-FIRE", "label": "Vision panel kit, fire-rated glass and intumescent beads", "unit_price_pence": 16800, "lead_days": 18, "install_minutes": 30},
+    {"sku": "DS-HW-LEVER", "label": "Lever handle set with sashlock", "unit_price_pence": 3500, "lead_days": 5, "install_minutes": 15},
+    {"sku": "DS-HW-PANIC", "label": "Panic bar, push-bar exit device", "unit_price_pence": 14200, "lead_days": 12, "install_minutes": 35},
+    {"sku": "DS-HW-ELOCK", "label": "Electric lock, fail-safe, with keep", "unit_price_pence": 23500, "lead_days": 15, "install_minutes": 45},
+    {"sku": "DS-HW-PSU", "label": "Lock power supply and door loop", "unit_price_pence": 9800, "lead_days": 15, "install_minutes": 30}
+  ],
+  "families": [
+    {
+      "id": "doorset",
+      "label": "Doorset",
+      "attributes": [
+        {
+          "id": "fire_rating",
+          "label": "Fire rating",
+          "question": "What fire rating do the doors need: none, FD30 or FD60?",
+          "options": [
+            {"id": "none", "label": "Not fire-rated"},
+            {"id": "FD30", "label": "FD30, 30 minutes", "parts": [{"sku": "DS-CORE-FD30", "quantity": 1, "times": "leaves"}]},
+            {"id": "FD60", "label": "FD60, 60 minutes", "parts": [{"sku": "DS-CORE-FD60", "quantity": 1, "times": "leaves"}]}
+          ]
+        },
+        {
+          "id": "leaves",
+          "label": "Leaves",
+          "question": "Are the doors single-leaf or double-leaf?",
+          "options": [
+            {"id": "single", "label": "Single leaf", "count": 1, "parts": [
+              {"sku": "DS-FRAME-SGL", "quantity": 1},
+              {"sku": "DS-LEAF", "quantity": 1},
+              {"sku": "DS-HINGE-SET", "quantity": 1}
+            ]},
+            {"id": "double", "label": "Double leaf", "count": 2, "parts": [
+              {"sku": "DS-FRAME-DBL", "quantity": 1},
+              {"sku": "DS-LEAF", "quantity": 2},
+              {"sku": "DS-HINGE-SET", "quantity": 2},
+              {"sku": "DS-FLUSH-BOLT", "quantity": 1}
+            ]}
+          ]
+        },
+        {
+          "id": "width_mm",
+          "label": "Width (mm)",
+          "question": "How wide is each doorset, in millimetres?",
+          "number": {"min": 500}
+        },
+        {
+          "id": "height_mm",
+          "label": "Height (mm)",
+          "question": "How high is each doorset, in millimetres?",
+          "number": {"min": 1800},
+          "default": "2040"
+        },
+        {
+          "id": "glazing",
+          "label": "Glazing",
+          "question": "Do the doors need a vision panel, and in which doors?",
+          "default": "none",
+          "options": [
+            {"id": "none", "label": "No glass"},
+            {"id": "vision_panel", "label": "Vision panel, glass not stated"},
+            {"id": "vision_panel_standard", "label": "Vision panel, standard glass", "parts": [{"sku": "DS-VP-STD", "quantity": 1, "times": "leaves"}]},
+            {"id": "vision_panel_fire_rated", "label": "Vision panel, fire-rated glass", "parts": [{"sku": "DS-VP-FIRE", "quantity": 1, "times": "leaves"}]}
+          ]
+        },
+        {
+          "id": "hardware",
+          "label": "Hardware",
+          "question": "Which hardware: lever handles, panic bars or electric locks?",
+          "default": "lever",
+          "options": [
+            {"id": "lever", "label": "Lever handles", "parts": [{"sku": "DS-HW-LEVER", "quantity": 1, "times": "leaves"}]},
+            {"id": "panic_bar", "label": "Panic bars", "parts": [{"sku": "DS-HW-PANIC", "quantity": 1, "times": "leaves"}]},
+            {"id": "electric_lock", "label": "Electric lock", "parts": [
+              {"sku": "DS-HW-ELOCK", "quantity": 1},
+              {"sku": "DS-HW-PSU", "quantity": 1}
+            ]}
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "id": "fire_rated_needs_seals_and_closer",
+          "type": "requires",
+          "label": "A fire-rated doorset has intumescent seals and a certified closer on every leaf",
+          "when": {"fire_rating": ["FD30", "FD60"]},
+          "adds": [
+            {"sku": "DS-SEAL-INT", "quantity": 1, "times": "leaves"},
+            {"sku": "DS-CLOSER-CERT", "quantity": 1, "times": "leaves"}
+          ]
+        },
+        {
+          "id": "fire_doors_take_fire_rated_glass",
+          "type": "requires",
+          "label": "A vision panel in a fire-rated doorset is fire-rated glass",
+          "when": {"fire_rating": ["FD30", "FD60"], "glazing": ["vision_panel"]},
+          "sets": {"glazing": "vision_panel_fire_rated"}
+        },
+        {
+          "id": "other_doors_take_standard_glass",
+          "type": "requires",
+          "label": "A vision panel in a doorset that is not fire-rated is standard glass",
+          "when": {"fire_rating": ["none"], "glazing": ["vision_panel"]},
+          "sets": {"glazing": "vision_panel_standard"}
+        },
+        {
+          "id": "no_standard_glass_in_fire_doors",
+          "type": "excludes",
+          "label": "A fire-rated doorset never has standard glass",
+          "when": {"fire_rating": ["FD30", "FD60"], "glazing": ["vision_panel_standard"]}
+        },
+        {
+          "id": "fd60_single_width",
+          "type": "range",
+          "label": "An FD60 single-leaf doorset is standard up to 1000 mm wide, needs an engineer up to 1200 mm, and is not made wider",
+          "when": {"fire_rating": ["FD60"], "leaves": ["single"]},
+          "attribute": "width_mm",
+          "standard_max": 1000,
+          "engineering_max": 1200
+        },
+        {
+          "id": "fd60_double_width",
+          "type": "range",
+          "label": "An FD60 double-leaf doorset is standard up to 2000 mm wide, needs an engineer up to 2400 mm, and is not made wider",
+          "when": {"fire_rating": ["FD60"], "leaves": ["double"]},
+          "attribute": "width_mm",
+          "standard_max": 2000,
+          "engineering_max": 2400
+        },
+        {
+          "id": "fd60_height",
+          "type": "range",
+          "label": "An FD60 doorset is standard up to 2100 mm high, needs an engineer up to 2400 mm, and is not made higher",
+          "when": {"fire_rating": ["FD60"]},
+          "attribute": "height_mm",
+          "standard_max": 2100,
+          "engineering_max": 2400
+        },
+        {
+          "id": "single_width",
+          "type": "range",
+          "label": "Any other single-leaf doorset is standard up to 1100 mm wide, needs an engineer up to 1300 mm, and is not made wider",
+          "when": {"fire_rating": ["none", "FD30"], "leaves": ["single"]},
+          "attribute": "width_mm",
+          "standard_max": 1100,
+          "engineering_max": 1300
+        },
+        {
+          "id": "double_width",
+          "type": "range",
+          "label": "Any other double-leaf doorset is standard up to 2200 mm wide, needs an engineer up to 2600 mm, and is not made wider",
+          "when": {"fire_rating": ["none", "FD30"], "leaves": ["double"]},
+          "attribute": "width_mm",
+          "standard_max": 2200,
+          "engineering_max": 2600
+        },
+        {
+          "id": "height",
+          "type": "range",
+          "label": "Any other doorset is standard up to 2400 mm high, needs an engineer up to 2700 mm, and is not made higher",
+          "when": {"fire_rating": ["none", "FD30"]},
+          "attribute": "height_mm",
+          "standard_max": 2400,
+          "engineering_max": 2700
+        },
+        {
+          "id": "fd60_double_setting_out",
+          "type": "labour",
+          "label": "An FD60 double-leaf doorset takes 85 minutes more to set out, fix and fire-stop than its parts alone",
+          "when": {"fire_rating": ["FD60"], "leaves": ["double"]},
+          "minutes": 85
+        },
+        {
+          "id": "fire_door_installer",
+          "type": "qualification",
+          "label": "A fire-rated doorset is installed by a qualified fire door installer",
+          "when": {"fire_rating": ["FD30", "FD60"]},
+          "qualification": "fire_door_installer"
+        },
+        {
+          "id": "electrician",
+          "type": "qualification",
+          "label": "An electric lock is connected by an electrician",
+          "when": {"hardware": ["electric_lock"]},
+          "qualification": "electrician"
+        }
+      ]
+    }
+  ]
+}

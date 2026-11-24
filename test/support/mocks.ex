@@ -10,6 +10,12 @@ defmodule KestrowSales.Mocks do
 
   Hammox.defmock(KestrowSales.AccessMock, for: KestrowSales.Access)
 
+  Hammox.defmock(KestrowSales.InquiryReaderMock, for: KestrowSales.InquiryReader)
+
+  Hammox.defmock(KestrowSales.FieldServiceMock, for: KestrowSales.FieldService)
+
+  Hammox.defmock(KestrowSales.PeopleMock, for: KestrowSales.People)
+
   @doc """
   Sets Mox's mode from the test, private when it is `async` and global otherwise, so that a page's
   or a task's process sees the mocks; checks at its end that every call it expected was made; and
@@ -20,6 +26,12 @@ defmodule KestrowSales.Mocks do
     Hammox.set_mox_from_context(tags)
     Hammox.verify_on_exit!(tags)
     Hammox.stub_with(KestrowSales.ClockMock, KestrowSales.ClockImpl)
+    # The phrase reader reaches nothing outside the application, so it is every test's reader
+    # until a test expects the reader to answer otherwise.
+    Hammox.stub_with(KestrowSales.InquiryReaderMock, KestrowSales.InquiryReaderImpl)
+    # The real names, over the people `config/test.exs` gives the development directory, until a
+    # test expects EHOS to answer otherwise.
+    Hammox.stub_with(KestrowSales.PeopleMock, KestrowSales.PeopleImpl)
     :ok
   end
 end

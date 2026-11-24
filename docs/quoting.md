@@ -1,0 +1,305 @@
+# Quoting
+
+How an inquiry becomes a priced quote and an order: the reading, the catalogue's rules, who sees
+which line, and what sales asks of field service. The contract
+(`lib/kestrow_sales/contracts/quoting.ex`) and the process module
+(`lib/kestrow_sales/processes/inquiry_to_order.ex`) are the specification; this page holds what
+they cannot say.
+
+## The flow
+
+1. An estimator receives an inquiry (`receive_inquiry`): the customer's text, as written, and its
+   channel. The quote's reference, `KQ-NNNN`, is the next of a sequence the host gives
+   (`KestrowSales.Quoting.References`, below).
+2. The effect `read_inquiry` has the inquiry reader (`KestrowSales.InquiryReader`) fill the form,
+   and records `inquiry_read` as the reading assistant. The reader is local for now,
+   `KestrowSales.InquiryReaderImpl`, which reads phrases and calls no language model or other
+   service; a provider's reader is configured in its place behind the same behaviour. When the reader cannot be reached, the
+   outage is recorded against `inquiry_reader`, and an estimator records `inquiry_read` by hand
+   through `/api/records/kestrow-sales.inquiry_read`.
+3. The policy `check_what_was_read` has the quote evaluate each line with the catalogue's rules
+   (`KestrowSales.Catalog.Rules`); the policy `route_line` sends each line where its reasons send
+   it. Both run in the transaction of the event they take, so a correction returns with its line
+   already routed.
+4. An estimator confirms the site, asks field service for an installation estimate
+   (`KestrowSales.Quoting.estimate_installation/3`), sends the quote, and records the customer's
+   answer. An acceptance hands the quote over (`record_acceptance/3`).
+
+## The catalogue and its rules
+
+`priv/catalog/doorsets.json` is read when `KestrowSales.Catalog` compiles, checked by
+`KestrowSales.Catalog.Loader`, and held as a constant. Every number in it is fictional.
+
+- **An option brings its parts**: choosing double leaves brings a double frame, two leaves, two
+  hinge sets and a flush bolt. A part may be counted per leaf (`times`), from the chosen option's
+  `count`.
+- **Five kinds of rule.** `requires` adds parts where its condition holds, or completes an
+  attribute (`sets`); `excludes` makes a line incompatible; `range` makes it non-standard in its
+  engineering band and incompatible above it; `labour` adds minutes no part brings (an FD60
+  double doorset's 85 to set out, fix and fire-stop); `qualification` names what the installers
+  must hold. A part a rule added, and a value a rule set, name the rule (`rule`).
+- **A default** fills an attribute nobody gave (height 2040, no glass, lever handles), and the
+  line says it came from the default.
+- **Confidence below `min_confidence`** (70%) makes a value read uncertain; a value an estimator
+  gives is certain.
+- **The price** is the catalogue contract's domain service `pricing`: components at list price,
+  labour at the catalogue's rate, the margin, rounded per unit, no discount. Its examples pin the
+  rate and the margin: changing them in the JSON fails them until the contract says the new ones.
+  The evaluation splits a priced line's price: `component_cost` and `labour_cost` (the domain
+  service's `labour_cost`) of the whole line, `margin` the rest, so the three add up to the price
+  whatever the rounding, and `crew_hours`.
+
+An evaluation is recorded with the line (`line_evaluated`, `line_corrected`), with the catalogue's
+version and the product's and components' labels as it gave them, so a quote keeps what the rules
+said when they said it, and a handover sends those labels: one retried after a release that
+renamed a part sends the order field service took before.
+
+## References
+
+- **A quote's reference is `KQ-` and a number of a sequence**, given at `receive_inquiry`. Its
+  field `reference` is `supplied_by: :host`: `KestrowSales.Quoting.References` takes the next
+  number of a row of `kestrow_sales_counters` inside the transaction that appends the inquiry, so
+  two inquiries never share one and the decision only copies it. A caller cannot send it.
+- **The numbering is configuration** (`config/config.exs`): `first:`, 129, where Kestrow's
+  numbering continues, and `skip:`, numbers after it Kestrow gave quotes this application does not
+  hold, which the Sales design's pipeline skips. Raising the first number moves the sequence up;
+  it never moves down. A refused inquiry keeps the number it took, so it leaves a gap too.
+- **An order's number, `KO-NNNN`, is field service's**: it numbers an order when it takes it.
+  `hand_over/3` reads it back from `order_status` (`order_reference`) and records it with the
+  handover; the handover is recorded without it when field service does not say it.
+
+## What the pages read
+
+The read model `quotes` keeps what the pipeline and the dashboard ask without replaying events:
+
+- `route`: the most senior person any line needed, `engineer`, else `estimator`, else `auto`;
+  an inquiry an estimator read by hand needed an estimator, whatever its lines need after.
+- `priced_at`, `information_requested_at` (each the first) and `answered_at`: what the four-hour
+  promise and the customer's answer are measured by.
+- on each line, `referred_with`: every reason it was referred to a person with, kept through
+  corrections.
+- from the reader, `requested_from_hint`, `requested_to_hint`, `contact_name` and `contact_role`,
+  to prefill `confirm_site_details` and the quote's "Attention".
+- when each step was taken: `read_at`, with `read_by` (the reading assistant, or an estimator by
+  hand), `site_confirmed_at`, `estimated_at` and `handed_over_at`; and a decline's
+  `decline_note`.
+- on each line, an engineer's `decision`, with its `decision_note`, `decided_by` (the engineer's
+  id, which `KestrowSales.People.names/1` names) and `decided_at`, until the line is corrected
+  or referred again, which asks for a new one.
+
+`KestrowSales.Quoting.record_reading/3` records a reading by hand as the estimator, for an
+inquiry the reader did not read. `KestrowSales.Quoting.preview_line/3` evaluates a line with an estimator's corrections as
+`correct_line` would, reading the form as it does, and recording nothing.
+`KestrowSales.Quoting.weeks/2` folds the quotes into Monday weeks (`KestrowSales.Quoting.Weeks`):
+only what the log holds, so it answers nothing for the weeks before the application ran.
+
+## Field service
+
+Sales calls `kestrow-field-service` as the signed-in person, through `KestrowSales.FieldService`,
+at the address EHOS gives for it (`sign_in: applications:` in `ehos.yaml`). In development nobody
+signs in through EHOS, so `KestrowSales.FieldServiceStub` (`dev/`) answers instead; tests mock it.
+
+| Call | Field service's capability | What sales sends |
+| --- | --- | --- |
+| an installation estimate | query `estimate_installation_window` | the qualifications all lines need, comma-separated; the crew hours of all lines together, rounded up; the longest lead time of any component; the first day asked for; the postcode |
+| a handover | command `accept_order`, then query `order_status` for its number | the order id the acceptance named, the quote's reference, the customer, the site and the dates, and each line with its configuration, quantity, components, qualifications and minutes per unit |
+| an order's progress | query `order_status` | the order id |
+
+`order_status` also names who confirmed the window (`window_confirmed_by`, and the name EHOS's
+people give, `window_confirmed_by_name`). The send page shows "confirmed 10:14 by Rachel Hirst",
+or "by a planner" when EHOS gives no name. When field service names nobody, as for its sample
+data, it shows the time alone. Under the order's facts, one line says when the confirmed window
+is not the one the customer asked for ("Moved from 11–29 Jan 2027, …"). While the status is
+`window_proposed`, the line says what field service proposed, waiting for the customer. Neither
+state is in the design. The page reads the order as it opens and on Refresh, never on a timer.
+
+Field service holds its own account of this interface, `integration.md` among its docs. A
+line's configuration goes as a list of attribute and value pairs, field service's contract having
+no map type, and a component's `quantity` is per unit of its line, as `install_minutes_per_unit`
+is. An estimate with no start means no qualified crew is free within a year (`:no_crew_free`).
+Only field service not answering, or failing with a server error, is recorded as its outage
+(`:unavailable`); EHOS not giving a credential now is not. A line of more than 1,000 units is
+incompatible here, the most field service takes.
+The order id is a UUID sales gives at the acceptance; field service takes the same order under it
+once, so a handover that failed is tried again with it (`hand_over/3`) while the quote stays
+accepted, its handover pending. Another order under an id it took is refused,
+`accepted_order_unchanged`.
+
+## Running it
+
+- **On the installation `kestrow`**, in its `production` environment, beside
+  `kestrow-field-service`, whose pages it signs in to (`sign_in: applications:` in `ehos.yaml`).
+  Field service agrees on its side in EHOS before any credential for it is issued, and an
+  estimator needs the role that holds its `sales_coordinator` capabilities there.
+- **In development field service is a stand-in** (`KestrowSales.FieldServiceStub`, in `dev/`),
+  since nobody signs in through EHOS there; it answers plausible estimates and takes every order.
+  Field service running on this computer in its own development mode is called for real with
+  `KESTROW_FIELD_URL`, its address, and `KESTROW_FIELD_DEV_TOKEN`, the token it printed at its
+  start (`KestrowSales.FieldServiceLocal`): its `/dev/credential` signs each call's credential,
+  as its Ruth Ellison. The client is chosen when the code compiles, so switching to it or back
+  needs `mix compile --force`.
+- **In development the reader can be down**: `KESTROW_READER=down mix phx.server` reads with
+  `KestrowSales.InquiryReaderDown`, which never answers, so an inquiry waits unread for an
+  estimator to fill it by hand (`record_reading/3`). Started again without it, the waiting
+  readings are read. The reader is chosen when the code compiles: after switching the variable,
+  `mix compile --force`, or `mix phx.server` refuses to start on a value that differs.
+- **The demonstration is one story, `KestrowSales.Demo`**: the Sales design's pipeline at 08:40
+  on 25 November, KQ-0129 to KQ-0152 without the security quotes, which are field service's own
+  orders, and without Calder Vale's inquiry, the design's KQ-0147, which the presenter types.
+  Received in the order the story lists them, from the first number 129 and without the numbers
+  the sequence skips, the quotes up to KQ-0146 get their design's numbers, the design's KQ-0148
+  to KQ-0152 get KQ-0147 to KQ-0151, and the inquiry typed at the demonstration gets KQ-0152.
+- **In development the seed tells it** (`mix ecto.reset`): every event stamped at its time in the
+  story, moved so that the story's 08:40 is when the seed runs. So the pipeline looks as the
+  design's does right after a reset, and moves on from there: reset again before showing it.
+  The dates the story's quotes carry, the windows asked for and the estimates, are the design's
+  and do not move: a reset long after 25 November has quotes for dates already past.
+- **In production the load tells it** (`mix kestrow_sales.load_demo`, below), through `/api`, as
+  the people the design names; seeds never run there. `/api` stamps the present, so every quote
+  of a load is received, priced and sent when the load sends it: the quotes, the references and
+  the figures are the seed's (`test/kestrow_sales/demo_load_test.exs` holds both to one pipeline),
+  the times are not (KQ-0144's promise is not broken, KQ-0136 is not due tomorrow).
+- **Where both depart from the design**, the design is to follow the application:
+  - the prices are the catalogue's, so KQ-0136, FD60 double, is £23,063.04 and 72 crew hours
+    with the setting-out labour, where the design copied £22,214.43 and 60;
+  - reading and checking an inquiry is one step, so no quote waits "prefilled": Wolds Living's
+    KQ-0149 is priced, and Pennine Hotels' KQ-0151 is with an estimator, leaves and width
+    missing, at 08:40;
+  - the reader is always there, so Trentside's KQ-0150 is read and priced without a person, not
+    left to fill by hand;
+  - a quote is valid through the day before it lapses: KQ-0136, sent 12 November, is valid until
+    25 November and lapses on the 26th;
+  - the seed's actor, not Ruth Ellison or Tom Hadley, approves KQ-0136's line and records KQ-0129's
+    handover, since only tests build a person's actor; the design names nobody for either.
+
+## Loading the demonstration
+
+`mix kestrow_sales.load_demo` (`KestrowSales.DemoLoad`, in `dev/`) sends the story to an
+installation's `/api`, from a developer's computer. Run it once, on a fresh installation: it
+refuses one that holds quotes of its own, since the reference sequence would number the story's
+quotes otherwise. Sent again after a failure, it goes on from the step that failed.
+
+| Steps | As | Credential in |
+| --- | --- | --- |
+| Every inquiry, correction, question, site, estimate, sending, acceptance and handover | Ruth Ellison, `kestrow-sales.estimator` | `KESTROW_SALES_ESTIMATOR_TOKEN` |
+| KQ-0136's approval | Tom Hadley, `kestrow-sales.engineer` | `KESTROW_SALES_ENGINEER_TOKEN` |
+| KQ-0129's order to field service, and its number read back | Ruth Ellison, `kestrow-field-service.sales_coordinator` | `KESTROW_FIELD_TOKEN` |
+| Every reading | the reading assistant, `/api`'s own effect | none |
+
+`KESTROW_SALES_URL` and `KESTROW_FIELD_URL` are the two applications' addresses
+(`http://localhost:4000` and `http://localhost:4100` by default). A credential lives ten minutes,
+so take the three just before the load, which takes a minute or two:
+
+- **On an installation**, signed in as each person in turn, `ehosctl credential kestrow-sales`
+  (and `ehosctl credential kestrow-field-service` as Ruth Ellison) prints theirs.
+- **On this computer** the load signs the people in itself, against applications on `localhost`
+  in the development mode: export the token `mix phx.server` printed, `EH_OS_CONTRACT_DEV_TOKEN`
+  for `kestrow-sales` and `KESTROW_FIELD_DEV_TOKEN` for field service, and it takes Ruth
+  Ellison's and Tom Hadley's credentials under each development directory's ids
+  ([docs/people.md](people.md)). With no credential for field service, KQ-0129's handover is
+  recorded with the story's number, KO-0091, as an estimator may at `/api`.
+
+An address other than this computer's must be `https://`, so no credential crosses a network
+in the clear.
+
+KQ-0129's order has field service's own id for KO-0091 (`8d3c2f60-1a5b-4e7c-b0d9-2c6a00000091`),
+which field service's demonstration load (`mix kestrow_field_service.load`) takes as Ruth
+Ellison. Run that load first: the sales load then finds the order there, sends nothing to field
+service, and records the handover with the number it reads, KO-0091. Without it, the sales load
+sends the order, and field service numbers it next in its series.
+
+Before the demonstration, on its installation:
+
+- field service's demonstration load has run (`mix kestrow_field_service.load --until handover`),
+  so KQ-0129's order is KO-0091 and the inquiry typed live, KQ-0152, becomes KO-0093;
+- the installation of `kestrow-sales` is fresh, and its estimator has the role that holds field
+  service's `sales_coordinator` capabilities;
+- someone who manages people at EHOS has agreed to `people: read` for the environment, or the
+  pages show roles where the design shows names ([docs/people.md](people.md)).
+
+## Decisions
+
+- **Business dates are London's** (`KestrowSales.Clock`, with the `tz` time zone database): a
+  quote's last valid day, the day an inquiry arrived, which the reader dates "the end of June"
+  from, and the dashboard's weeks; and the pages show every time and day on London's clock
+  (`KestrowSalesWeb.Format`, `KestrowSales.Clock.local/1`). Rejected: the UTC day, which in summer time dates a quote sent
+  after midnight a day early.
+
+- **References are a sequence the host supplies** (`supplied_by: :host`). Rejected: a number the
+  decision computes, which would read outside state; a Postgres sequence, whose first number
+  cannot change without DDL; the `KS-` and the end of the quote's id, which a non-UUID id at
+  `/api` broke and which could repeat.
+- **The design's gaps in the numbering are numbers the sequence skips** (`skip:`). Rejected:
+  quotes the customer declined in their place, which the dashboard counts and the design does
+  not show; inquiries refused on purpose to use up numbers, which the load would send to
+  production.
+- **The demonstration's own inquiry is not in the story**: the presenter types Calder Vale's,
+  and it goes the whole way from there, read, priced, estimated, sent, accepted, handed over, and
+  its order's progress, under the next reference, as Michał asked on 24 November. Rejected:
+  seeding it priced as KQ-0147, which had the presenter type an inquiry and then switch to
+  another quote.
+- **Calder Vale's quote is 96 crew hours**, by a `labour` rule for FD60 double doorsets, as
+  Michał chose on 23 November. Rejected: the design's figures at the catalogue's 79 hours.
+- **The weeks before the application ran are not imported**: production loads through `/api`,
+  which stamps the present, so a page that shows them shows a fixture of its own. Rejected: a
+  backdated seed, which production cannot run.
+- **The dashboard's weeks are a context function over the pipeline**, folded in Elixir. Rejected:
+  a contract query, which answers read-model rows, not computed weeks.
+
+- **The catalogue is a constant of the release**, read at compile time. A decision may read
+  nothing a replay would see differently, and a broken catalogue then fails the build. Rejected:
+  reading it into `:persistent_term` at start, which a decision would read as outside state.
+- **One aggregate, the quote, from inquiry to handover**, with its lines inside. Nothing decides
+  over an inquiry alone, and pricing the quote needs every line. Rejected: an inquiry and a quote
+  apart.
+- **An estimate is recorded with what it was asked for** (`asked`: the qualifications, crew
+  hours, lead time, first day and postcode), and the quote refuses it,
+  `estimated_for_the_details_asked`, when its lines or site no longer give that request:
+  another estimator changed them while field service answered. `asked` is optional at `/api`,
+  where an estimate recorded by hand is taken as given. Rejected: a version of the quote's
+  details, which would refuse an estimate after a change that asks field service nothing new.
+- **Each line read is checked under an id of its own.** A line whose id an earlier line of the
+  reading has, which a reading recorded by hand may give, is checked under the next free
+  `line-N`, so no line replaces another. Rejected: refusing such a reading, which the engine
+  cannot do for a recording but on a value's invariant, nor through its check, which would leave
+  the reading recorded and the quote unchecked for good.
+- **The reading is recorded, not decided** (`recorded_by: [:reading_assistant, :estimator]`): it
+  is what the reader saw. The decision is the evaluation that follows. Rejected: a command for the
+  reading, which would decide nothing.
+- **Field service is called from the context, never from an effect**: no application on EHOS can
+  call another as itself yet, so only a page, with the person's session, can. `installation_estimated`
+  and `order_handed_over` depend on `field_service` instead.
+- **The second promise measures answers.** `answered_within_fourteen_days` is kept by an
+  acceptance, or else a decline; a lapse breaks it. The engine takes one `eventually`, and the
+  validity watch lets a quote lapse at the end of the same 14 days, just after the window closes,
+  so a lapse could never keep it. Rejected: "or else lapsed", which would be a breach every time.
+- **"Vision panels" is an option of its own**, `vision_panel`, glass not stated, which a
+  `requires` rule completes from the fire rating. Rejected: the reader choosing standard or
+  fire-rated glass, which would be the reader judging.
+- **The seed reads its sample inquiries with the effect's own function**
+  (`KestrowSales.Quoting.ReadInquiry.read/1`), under the effect's key, since no queue runs while
+  it seeds; the effect's later run records nothing more.
+
+## Gotchas
+
+- **A handover can be recorded without field service.** Every command is served at `/api` too,
+  and `record_handover` is an estimator's, so a call there records it with no order sent. Only
+  `KestrowSales.Quoting.hand_over/3` sends the order first. Michał kept `by: :estimator` for the
+  demonstration (23 November), and the seed's actor records KQ-0129's handover too; narrowing it
+  to the application's own actor needs the process owner's agreement.
+- **The weeks know no outage.** `Weeks` counts a quote answered after four hours as late even
+  while the reader was out, which suspends the promise; the engine's report says which.
+- **A line of a product the catalogue lacks has no way forward.** It arises when an estimator
+  records a reading by hand with a mistyped family: no command changes a line's family or closes
+  a quote never sent, and a second reading is not checked.
+- **The pipeline answers a page**, 200 quotes unless asked, 500 at most, the next page those
+  received before the last one shown; quotes received at the same time can fall between two
+  pages. The dashboard's weeks read every quote received, sent or answered since their first
+  week, less 15 days for the quotes that lapse in it, and go back two years at most.
+- The inquiry reader's mock is stubbed with the phrase reader in every test (`setup_mocks/1`): a
+  test that needs another reading expects it.
+- A test that dispatches drains once before it starts (`EhOsContract.Testing.drain/0`): what the
+  log holds before the first drain is history, which no policy takes.
+- `mix eh_os_contract.check` gives notices: `free-text-not-personal`, since nothing in an inquiry
+  is marked personal until that is decided, before real email arrives; and `word-without-term`,
+  for field names such as `questions_asked` whose words the glossary has no term for.

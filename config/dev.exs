@@ -8,12 +8,57 @@ config :eh_os_contract_auth,
   granter: EhOsContract.Auth.Grants.Local,
   mail_sender: EhOsContract.Auth.Mail.Local
 
+# The people of the Sales design's demonstration, whose names the pages show, under the ids a
+# development sign-in (`/dev/sign-in`) gives as the subject to be them (docs/people.md).
+config :eh_os_contract_auth, EhOsContract.Auth.People.Directory.Static,
+  people: [
+    %{
+      id: "5e1a7c3b-2f4d-4e6a-9b8c-0d1e2f3a0001",
+      email: "ruth.ellison@kestrow.example",
+      name: "Ruth Ellison"
+    },
+    %{
+      id: "5e1a7c3b-2f4d-4e6a-9b8c-0d1e2f3a0002",
+      email: "tom.hadley@kestrow.example",
+      name: "Tom Hadley"
+    }
+  ]
+
+# The inquiry reader is the local one, which reads phrases and calls nothing outside. With
+# KESTROW_READER=down it is a stand-in that is never reachable, to see an inquiry wait unread for
+# an estimator to fill it by hand; the reading waits for a retry, and reads once it is local again.
+# The reader is chosen when the code compiles, so switching it needs `mix compile --force`.
+config :kestrow_sales, KestrowSales.InquiryReader,
+  impl:
+    if(System.get_env("KESTROW_READER") == "down",
+      do: KestrowSales.InquiryReaderDown,
+      else: KestrowSales.InquiryReaderImpl
+    )
+
+# Nobody signs in through EHOS here, so no credential for field service exists: its stand-in.
+# With KESTROW_FIELD_URL, the address of field service running on this computer in its own
+# development mode, and KESTROW_FIELD_DEV_TOKEN, the token it printed at start, the pages call
+# it for real, with a credential it signs (KestrowSales.FieldServiceLocal). Chosen when the code
+# compiles, so switching needs `mix compile --force`.
+config :kestrow_sales, KestrowSales.FieldService,
+  impl:
+    if(System.get_env("KESTROW_FIELD_URL"),
+      do: KestrowSales.FieldServiceLocal,
+      else: KestrowSales.FieldServiceStub
+    )
+
+config :kestrow_sales, KestrowSales.FieldServiceLocal,
+  url: System.get_env("KESTROW_FIELD_URL"),
+  dev_token: System.get_env("KESTROW_FIELD_DEV_TOKEN")
+
 # Configure your database
 config :kestrow_sales, KestrowSales.Repo,
   username: "postgres",
   password: "postgres",
   hostname: "localhost",
-  database: "kestrow_sales_dev",
+  # A second checkout runs beside the first on a database and ports of its own:
+  # `DEV_DATABASE=kestrow_sales_ui_dev PORT=4200 HEALTH_PORT=4201 mix phx.server`.
+  database: System.get_env("DEV_DATABASE", "kestrow_sales_dev"),
   stacktrace: true,
   show_sensitive_data_on_connection_error: true,
   pool_size: 10,
@@ -28,7 +73,7 @@ config :kestrow_sales, KestrowSales.Repo,
 config :kestrow_sales, KestrowSalesWeb.Endpoint,
   # Binding to loopback ipv4 address prevents access from other machines.
   # Change to `ip: {0, 0, 0, 0}` to allow access from other machines.
-  http: [ip: {127, 0, 0, 1}],
+  http: [ip: {127, 0, 0, 1}, port: String.to_integer(System.get_env("PORT", "4000"))],
   check_origin: false,
   code_reloader: true,
   debug_errors: true,
@@ -60,6 +105,9 @@ config :kestrow_sales, KestrowSalesWeb.Endpoint,
 # If desired, both `http:` and `https:` keys can be
 # configured to run both http and https servers on
 # different ports.
+
+config :kestrow_sales, KestrowSalesWeb.Health,
+  port: String.to_integer(System.get_env("HEALTH_PORT", "4001"))
 
 # Enable dev routes for dashboard and mailbox
 config :kestrow_sales, dev_routes: true

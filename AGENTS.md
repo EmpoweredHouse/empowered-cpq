@@ -155,6 +155,8 @@ This part of the file is the application's own. The installer wrote it once and 
 | Running and writing tests | [TESTING.md](TESTING.md) |
 | Writing Elixir and its tests | [docs/elixir.md](docs/elixir.md) |
 | What this application asked of the platform, and what changes here once it is fixed | [docs/platform-issues.md](docs/platform-issues.md) |
+| Quoting: the reading, the catalogue's rules, routing, field service | [docs/quoting.md](docs/quoting.md) |
+| People: the names of the ids a credential carries, read from EHOS | [docs/people.md](docs/people.md) |
 | Writing a domain or a contract | [lib/kestrow_sales/contracts/AGENTS.md](lib/kestrow_sales/contracts/AGENTS.md) |
 | The web layer | [lib/kestrow_sales_web/AGENTS.md](lib/kestrow_sales_web/AGENTS.md), and Phoenix's rules in [docs/phoenix.md](docs/phoenix.md) |
 
@@ -178,9 +180,8 @@ design change rather than an implementation detail. -->
 ## Key patterns
 
 - **A command** is declared in a contract, decided by its implementation, and dispatched by the
-  engine, which appends what was decided to the event log. The example is
-  `lib/kestrow_sales/contracts/entries.ex`, implemented by `lib/kestrow_sales/entries/entry.ex` and
-  served under `/api`.
+  engine. `lib/kestrow_sales/contracts/quoting.ex` is decided by `lib/kestrow_sales/quoting/quote.ex`,
+  served under `/api`, and reached from pages through the context `KestrowSales.Quoting`.
 - **Configuration** that differs between environments comes from the variables EHOS gives the
   application, read in `config/runtime.exs`, never from a value written into the code.
 
