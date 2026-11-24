@@ -277,6 +277,23 @@ defmodule KestrowSales.InquiryReaderLLMTest do
                Enum.map(failures, fn {_serve, failure} -> {{:error, failure}, by_phrases} end)
     end
 
+    test "reads by phrases when the call raises, and leaves its caller no exit to fail on" do
+      # The effect's job traps exits, and fails on a crash left in its mailbox; a normal exit is
+      # nothing to it.
+      Process.flag(:trap_exit, true)
+      text = Demo.typed_inquiry()
+      raises = claude(fn _conn -> raise "the stub broke" end)
+
+      {read, _log} =
+        with_log(fn ->
+          {InquiryReaderLLM.ask(text, @received_on, raises),
+           InquiryReaderLLM.read(text, @received_on, raises)}
+        end)
+
+      assert {read, crashes()} ==
+               {{{:error, :unreachable}, InquiryReaderImpl.read(text, @received_on)}, []}
+    end
+
     test "gives up at the deadline and reads by phrases" do
       text = Demo.typed_inquiry()
 
@@ -341,6 +358,16 @@ defmodule KestrowSales.InquiryReaderLLMTest do
   end
 
   defp claude(serve), do: [api_key: "test-key", req: [plug: serve]]
+
+  # The exits a linked process left the test, trapping exits, other than a normal one.
+  defp crashes do
+    receive do
+      {:EXIT, _process, :normal} -> crashes()
+      {:EXIT, _process, reason} -> [reason | crashes()]
+    after
+      0 -> []
+    end
+  end
 
   # Anthropic's answer as it came, byte for byte.
   defp recorded(conn) do

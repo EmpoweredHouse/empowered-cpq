@@ -154,7 +154,7 @@ defmodule KestrowSales.InquiryReaderLLM do
   # `receive_timeout` bounds each wait for data, not the call.
   defp call(request, options) do
     started = System.monotonic_time(:millisecond)
-    task = Task.async(fn -> Req.post(request) end)
+    task = Task.async(fn -> post(request) end)
 
     case Task.yield(task, deadline(options)) || Task.shutdown(task, :brutal_kill) do
       {:ok, {:ok, %Req.Response{status: 200, body: %{} = body}}} ->
@@ -178,6 +178,17 @@ defmodule KestrowSales.InquiryReaderLLM do
       nil ->
         {:error, :timeout}
     end
+  end
+
+  # Whatever raises or exits inside Req is Anthropic not reached. A task that crashed would leave
+  # its caller an exit, which the effect's job, trapping exits, fails on after the reading is
+  # recorded, and runs again.
+  defp post(request) do
+    Req.post(request)
+  rescue
+    exception -> {:error, exception}
+  catch
+    :exit, _reason -> {:error, :exit}
   end
 
   defp deadline(options), do: Keyword.get(options, :deadline, @deadline)
