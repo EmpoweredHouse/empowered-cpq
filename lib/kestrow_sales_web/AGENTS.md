@@ -113,9 +113,7 @@ rewrites it. Write this application's own rules below it.
   place of the root layout's bar on these pages (`assigns[:shell]` hides it there). This narrows
   "The way in and out is at the top of the root layout" above: pages outside the shell keep it.
 - **The dashboard shows what the log holds, and nothing else**: no fixture, no design figure
-  presented as data. A week the log holds nothing for is drawn empty, "–" where a share would be
-  of nothing; demonstration history is the seed's, in an ephemeral environment
-  ([docs/quoting.md](../../docs/quoting.md), "Decisions").
+  presented as data ([docs/quoting.md](../../docs/quoting.md), "Decisions").
 - **Every role signs in locally at `/dev/sign-in`** with the token the server prints at its start:
   Ruth Ellison and Tom Hadley under the ids `docs/people.md` names, with the actor
   `kestrow-sales.estimator` or `kestrow-sales.engineer`.
