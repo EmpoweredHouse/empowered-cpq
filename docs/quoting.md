@@ -124,7 +124,7 @@ The read model `quotes` keeps what the pipeline and the dashboard ask without re
 inquiry the reader did not read. `KestrowSales.Quoting.preview_line/3` evaluates a line with an estimator's corrections as
 `correct_line` would, reading the form as it does, and recording nothing.
 `KestrowSales.Quoting.weeks/2` folds the quotes into Monday weeks (`KestrowSales.Quoting.Weeks`):
-only what the log holds, so it answers nothing for the weeks before the application ran.
+only what the log holds, so a week before the application ran is all zeros.
 
 ## Field service
 
@@ -314,9 +314,14 @@ Before the demonstration, on its installation:
   another quote.
 - **Calder Vale's quote is 96 crew hours**, by a `labour` rule for FD60 double doorsets, as
   Michał chose on 23 November. Rejected: the design's figures at the catalogue's 79 hours.
-- **The weeks before the application ran are not imported**: production loads through `/api`,
-  which stamps the present, so a page that shows them shows a fixture of its own. Rejected: a
-  backdated seed, which production cannot run.
+- **The dashboard reads the log only** (`KestrowSalesWeb.Dashboard`): every figure, week, dot and
+  bar is what the log holds, and a week it holds nothing for is drawn empty, "–" for a share of
+  nothing. Demonstration history belongs in the seed, in ephemeral environments, never in the
+  pages: in production the dashboard shows what the load and the presenter recorded, in the week
+  the load ran, since `/api` stamps the present. Michał decided it on 24 November. Rejected: the
+  design's weeks before 23 November as a fixture the page merged in, labelled "demo data", which
+  showed production figures nobody recorded; and backdating production's history, which no seed
+  can do there and `/api` cannot.
 - **The dashboard's weeks are a context function over the pipeline**, folded in Elixir. Rejected:
   a contract query, which answers read-model rows, not computed weeks.
 
@@ -374,7 +379,9 @@ Before the demonstration, on its installation:
 - **The pipeline answers a page**, 200 quotes unless asked, 500 at most, the next page those
   received before the last one shown; quotes received at the same time can fall between two
   pages. The dashboard's weeks read every quote received, sent or answered since their first
-  week, less 15 days for the quotes that lapse in it, and go back two years at most.
+  week, less 15 days for the quotes that lapse in it, and go back two years at most. Its dots,
+  medians, "Priced" and "Handed over" come from the pipeline's first page, so they undercount
+  once the twelve weeks hold more than 200 quotes.
 - The inquiry reader's mock is stubbed with the phrase reader in every test (`setup_mocks/1`): a
   test that needs another reading expects it.
 - A test that dispatches drains once before it starts (`EhOsContract.Testing.drain/0`): what the

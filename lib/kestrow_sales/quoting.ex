@@ -104,7 +104,7 @@ defmodule KestrowSales.Quoting do
   @doc """
   The weeks of the dashboard, from the week of `from` to this one, each Monday's week counted from
   the quotes: `KestrowSales.Quoting.Weeks` says what each figure counts. Only what the log holds:
-  the weeks before the application ran are the dashboard's to show apart. At most
+  a week before the application ran is all zeros. At most
   #{@most_weeks} weeks back: `{:error, :too_far_back}` for a `from` before them, since every week
   asked for is built.
   """

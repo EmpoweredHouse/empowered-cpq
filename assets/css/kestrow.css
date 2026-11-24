@@ -280,7 +280,6 @@ button.k-qcard, a.k-qcard { width: 100%; text-align: left; cursor: pointer; font
 /* ---------------------------------------------------------------- chart marks */
 .k-dot-kept { fill: var(--series-person); stroke: var(--surface-1); stroke-width: 1.5; transition: opacity var(--dur-hover) var(--ease); }
 .k-dot-broken { fill: var(--error-ink); stroke: var(--surface-1); stroke-width: 1.5; transition: opacity var(--dur-hover) var(--ease); }
-.k-dot-suspended { fill: var(--surface-1); stroke: var(--text-tertiary); stroke-width: 1.5; transition: opacity var(--dur-hover) var(--ease); }
 .k-dim { opacity: 0.3; }
 .k-band { fill: transparent; transition: fill var(--dur-hover) var(--ease); }
 .k-band.is-hover { fill: var(--surface-2); }

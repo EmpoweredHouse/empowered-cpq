@@ -90,4 +90,18 @@ defmodule KestrowSalesWeb.Pages do
     Hammox.stub(KestrowSales.ClockMock, :today, fn -> KestrowSales.Clock.date(now) end)
     :ok
   end
+
+  @doc """
+  The text of each element of the LiveView `view` that `selector` matches, a line break and any
+  run of whitespace one space, as a browser shows it, to compare whole with `==`.
+  """
+  @spec texts(struct(), String.t()) :: [String.t()]
+  def texts(view, selector) do
+    view
+    |> Phoenix.LiveViewTest.render()
+    |> String.replace(~r{<br\s*/?>}, " ")
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.query(selector)
+    |> Enum.map(&(&1 |> LazyHTML.text() |> String.split() |> Enum.join(" ")))
+  end
 end

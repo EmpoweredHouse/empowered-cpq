@@ -112,9 +112,8 @@ rewrites it. Write this application's own rules below it.
 - **The way out is in the person's menu** of the top bar, since the design's top bar takes the
   place of the root layout's bar on these pages (`assigns[:shell]` hides it there). This narrows
   "The way in and out is at the top of the root layout" above: pages outside the shell keep it.
-- **The dashboard's weeks before 23 November are a fixture**, `KestrowSalesWeb.DashboardHistory`,
-  the design's own figures and dots, labelled on the page as demonstration data
-  ([docs/quoting.md](../../docs/quoting.md), "Decisions").
+- **The dashboard shows what the log holds, and nothing else**: no fixture, no design figure
+  presented as data ([docs/quoting.md](../../docs/quoting.md), "Decisions").
 - **Every role signs in locally at `/dev/sign-in`** with the token the server prints at its start:
   Ruth Ellison and Tom Hadley under the ids `docs/people.md` names, with the actor
   `kestrow-sales.estimator` or `kestrow-sales.engineer`.
