@@ -274,11 +274,17 @@ defmodule KestrowSales.Domain do
     field :unit_price, :money
     field :lead_days, :integer
     field :rule, :code, optional: true, label: "The catalogue rule that added it"
+    field :label, :string, optional: true, label: "What the catalogue called it then"
   end
 
   value :evaluation, label: "What the catalogue's rules make of a line" do
     field :catalogue_version, :code
     field :family, :code
+
+    field :product_label, :string,
+      optional: true,
+      label: "What the catalogue called the product then"
+
     field :quantity, :integer, optional: true
     field :configuration, {:list, :setting}
     field :reasons, {:list, :reason}

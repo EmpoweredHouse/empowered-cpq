@@ -50,7 +50,9 @@ they cannot say.
   whatever the rounding, and `crew_hours`.
 
 An evaluation is recorded with the line (`line_evaluated`, `line_corrected`), with the catalogue's
-version, so a quote keeps what the rules said when they said it.
+version and the product's and components' labels as it gave them, so a quote keeps what the rules
+said when they said it, and a handover sends those labels: one retried after a release that
+renamed a part sends the order field service took before.
 
 ## References
 

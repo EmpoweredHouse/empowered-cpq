@@ -75,6 +75,15 @@ defmodule KestrowSales.Catalog.RulesTest do
                {"fire_rated_needs_seals_and_closer", "fire_rated_needs_seals_and_closer", nil}
     end
 
+    test "keeps the product's and each component's label as the catalogue gives them now" do
+      evaluation = evaluate(@fd60_double)
+      labels = Map.new(evaluation.components, &{&1.sku, &1.label})
+
+      assert {evaluation.product_label, labels["DS-FRAME-DBL"]} ==
+               {KestrowSales.Catalog.family("doorset").label,
+                KestrowSales.Catalog.component("DS-FRAME-DBL").label}
+    end
+
     test "a vision panel in a doorset that is not fire-rated is standard glass" do
       evaluation = evaluate(changed(@fd60_double, fire_rating: "none"))
 

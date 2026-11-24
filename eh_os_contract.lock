@@ -102,6 +102,7 @@
                  {:list,
                   {:fields,
                    [
+                     label: [type: :string, optional: true],
                      lead_days: [type: :integer],
                      quantity: [type: :integer],
                      rule: [type: :string, optional: true],
@@ -127,6 +128,7 @@
              line_price: [type: :integer, optional: true],
              margin: [type: :integer, optional: true],
              parts_lead_days: [type: :integer, optional: true],
+             product_label: [type: :string, optional: true],
              quantity: [type: :integer, optional: true],
              reasons: [
                type:
@@ -172,6 +174,7 @@
                  {:list,
                   {:fields,
                    [
+                     label: [type: :string, optional: true],
                      lead_days: [type: :integer],
                      quantity: [type: :integer],
                      rule: [type: :string, optional: true],
@@ -197,6 +200,7 @@
              line_price: [type: :integer, optional: true],
              margin: [type: :integer, optional: true],
              parts_lead_days: [type: :integer, optional: true],
+             product_label: [type: :string, optional: true],
              quantity: [type: :integer, optional: true],
              reasons: [
                type:

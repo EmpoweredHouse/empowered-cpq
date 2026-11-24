@@ -289,7 +289,8 @@ defmodule KestrowSales.Quoting do
 
     %{
       line_id: line.line_id,
-      product_label: label(Catalog.family(evaluation.family), evaluation.family),
+      product_label:
+        evaluation.product_label || label(Catalog.family(evaluation.family), evaluation.family),
       configuration:
         Enum.map(evaluation.configuration, &%{attribute: &1.attribute, value: &1.value}),
       quantity: evaluation.quantity,
@@ -302,7 +303,7 @@ defmodule KestrowSales.Quoting do
   defp component(need) do
     %{
       sku: need.sku,
-      label: label(Catalog.component(need.sku), need.sku),
+      label: need.label || label(Catalog.component(need.sku), need.sku),
       quantity: need.quantity,
       lead_days: need.lead_days
     }

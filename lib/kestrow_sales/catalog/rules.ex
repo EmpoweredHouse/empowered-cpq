@@ -67,6 +67,7 @@ defmodule KestrowSales.Catalog.Rules do
     evaluation = %Evaluation{
       catalogue_version: catalog.version,
       family: family.id,
+      product_label: family.label,
       quantity: quantity,
       configuration: settings,
       reasons: reasons,
@@ -297,7 +298,8 @@ defmodule KestrowSales.Catalog.Rules do
       quantity: quantity,
       unit_price: component.unit_price,
       lead_days: component.lead_days,
-      rule: rule
+      rule: rule,
+      label: component.label
     }
 
   defp qualifications(rules, configuration) do

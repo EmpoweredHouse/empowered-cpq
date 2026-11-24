@@ -487,6 +487,21 @@ defmodule KestrowSales.QuotingTest do
     assert quote.valid_until == Date.add(DateTime.to_date(quote.sent_at), 13)
   end
 
+  test "an order sends the labels its lines were checked with, whatever the catalogue says now" do
+    need = build(:component_need, label: "Intumescent seal set, as sold in 2026")
+    line = build(:quote_line)
+
+    line = %{
+      line
+      | evaluation: %{line.evaluation | product_label: "Doorset (2026)", components: [need]}
+    }
+
+    %{lines: [sent]} = Quoting.order(build(:accepted_quote, lines: [line]))
+
+    assert {sent.product_label, Enum.map(sent.components, & &1.label)} ==
+             {"Doorset (2026)", ["Intumescent seal set, as sold in 2026"]}
+  end
+
   test "an order names what a newer catalogue no longer has by its id" do
     need = build(:component_need, sku: "DS-RETIRED")
     line = build(:quote_line)
