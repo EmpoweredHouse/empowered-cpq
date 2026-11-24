@@ -9,6 +9,7 @@ defmodule KestrowSalesWeb.SendComponents do
 
   import KestrowSalesWeb.QuoteComponents, only: [promise_pill: 1]
 
+  alias KestrowSales.Clock
   alias KestrowSalesWeb.{Format, Icons, QuoteView}
 
   @doc """
@@ -40,7 +41,9 @@ defmodule KestrowSalesWeb.SendComponents do
         contact: quote.contact_name || "the customer",
         ko: quote.order_reference,
         pill: QuoteView.fourteen_day_pill(quote, assigns.now),
-        valid: Format.date(quote.valid_until || Date.add(DateTime.to_date(assigns.now), 14)),
+        # Until it is sent, the day it would be valid until if sent now, as the quote dates it:
+        # through the day before it lapses, London's.
+        valid: Format.date(quote.valid_until || Date.add(Clock.date(assigns.now), 13)),
         estimate:
           if(quote.earliest_start,
             do: "from #{Format.date(quote.earliest_start)}, estimated",
@@ -446,7 +449,7 @@ defmodule KestrowSalesWeb.SendComponents do
   defp at(nil, _now), do: ""
 
   defp at(time, now) do
-    if DateTime.to_date(time) == DateTime.to_date(now),
+    if Clock.date(time) == Clock.date(now),
       do: "at " <> Format.time(time),
       else: "on " <> Format.day(time)
   end

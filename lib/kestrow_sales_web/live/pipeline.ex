@@ -14,6 +14,7 @@ defmodule KestrowSalesWeb.Pipeline do
     is the next due, accent once kept, error ink once broken.
   """
 
+  alias KestrowSales.Clock
   alias KestrowSalesWeb.{Catalogue, Format}
 
   @four_hours 240
@@ -137,7 +138,7 @@ defmodule KestrowSalesWeb.Pipeline do
   defp next_answer(nil), do: nil
 
   defp next_answer(quote) do
-    date = DateTime.to_date(answer_due(quote))
+    date = Clock.date(answer_due(quote))
 
     %{
       at: "#{Enum.at(~w(Mon Tue Wed Thu Fri Sat Sun), Date.day_of_week(date) - 1)} #{date.day}",
@@ -353,9 +354,9 @@ defmodule KestrowSalesWeb.Pipeline do
   end
 
   defp fourteen_day(%{sent_at: %DateTime{} = sent} = quote, now) do
-    today = DateTime.to_date(now)
-    used = Date.diff(today, DateTime.to_date(sent))
-    left = Date.diff(DateTime.to_date(answer_due(quote)), today)
+    today = Clock.date(now)
+    used = Date.diff(today, Clock.date(sent))
+    left = Date.diff(Clock.date(answer_due(quote)), today)
 
     label =
       case left do

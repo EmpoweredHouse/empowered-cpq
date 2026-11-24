@@ -7,6 +7,7 @@ defmodule KestrowSalesWeb.Dashboard do
   a 228 px plot above a baseline at 236).
   """
 
+  alias KestrowSales.Clock
   alias KestrowSalesWeb.{DashboardHistory, Format}
 
   @four_hours 4 * 3600
@@ -19,7 +20,7 @@ defmodule KestrowSalesWeb.Dashboard do
 
   @doc "The Monday twelve weeks before `now`'s, which the log's weeks are read from."
   @spec from(DateTime.t()) :: Date.t()
-  def from(now), do: now |> DateTime.to_date() |> Date.beginning_of_week(:monday) |> Date.add(-77)
+  def from(now), do: now |> Clock.date() |> Date.beginning_of_week(:monday) |> Date.add(-77)
 
   @doc """
   Everything the page draws, from the log's `weeks` and the `quotes` of the pipeline, at `now`.
@@ -29,7 +30,7 @@ defmodule KestrowSalesWeb.Dashboard do
     history = Map.new(DashboardHistory.weeks(), &{&1.monday, &1})
     log = Map.new(log_weeks, &{&1.week, &1})
     begins = DashboardHistory.log_begins()
-    live = Enum.filter(quotes, &(Date.compare(DateTime.to_date(&1.received_at), begins) != :lt))
+    live = Enum.filter(quotes, &(Date.compare(Clock.date(&1.received_at), begins) != :lt))
 
     weeks =
       from(now)
@@ -77,7 +78,7 @@ defmodule KestrowSalesWeb.Dashboard do
   defp dots(monday, i, quotes, _now) do
     for quote <- quotes,
         quote.route in [:estimator, :engineer],
-        Date.beginning_of_week(DateTime.to_date(quote.received_at), :monday) == monday,
+        Date.beginning_of_week(Clock.date(quote.received_at), :monday) == monday,
         answered = first([quote.priced_at, quote.information_requested_at]),
         answered != nil do
       seconds = DateTime.diff(answered, quote.received_at)

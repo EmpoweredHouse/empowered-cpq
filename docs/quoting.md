@@ -218,7 +218,8 @@ Before the demonstration, on its installation:
 
 - **Business dates are London's** (`KestrowSales.Clock`, with the `tz` time zone database): a
   quote's last valid day, the day an inquiry arrived, which the reader dates "the end of June"
-  from, and the dashboard's weeks. Rejected: the UTC day, which in summer time dates a quote sent
+  from, and the dashboard's weeks; and the pages show every time and day on London's clock
+  (`KestrowSalesWeb.Format`, `KestrowSales.Clock.local/1`). Rejected: the UTC day, which in summer time dates a quote sent
   after midnight a day early.
 
 - **References are a sequence the host supplies** (`supplied_by: :host`). Rejected: a number the

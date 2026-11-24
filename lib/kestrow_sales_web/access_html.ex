@@ -30,7 +30,9 @@ defmodule KestrowSalesWeb.AccessHTML do
             <span id="access-subject" class="eh-record">{@subject}</span>
           </:item>
           <:item :if={@signed_in_at} title="Signed in at">
-            <span class="eh-record">{Calendar.strftime(@signed_in_at, "%Y-%m-%d %H:%M UTC")}</span>
+            <span class="eh-record">{@signed_in_at
+            |> KestrowSales.Clock.local()
+            |> Calendar.strftime("%Y-%m-%d %H:%M %Z")}</span>
           </:item>
         </.list>
 

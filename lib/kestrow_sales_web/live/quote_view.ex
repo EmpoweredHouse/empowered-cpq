@@ -6,6 +6,7 @@ defmodule KestrowSalesWeb.QuoteView do
   promise pills. Pure, from the row `KestrowSales.Quoting.quote_detail/2` answers.
   """
 
+  alias KestrowSales.Clock
   alias KestrowSalesWeb.{Catalogue, Format}
 
   @four_hours 240
@@ -353,14 +354,14 @@ defmodule KestrowSalesWeb.QuoteView do
   def fourteen_day_pill(%{sent_at: nil}, _now), do: nil
 
   def fourteen_day_pill(quote, now) do
-    today = DateTime.to_date(now)
-    used = Date.diff(today, DateTime.to_date(quote.sent_at))
+    today = Clock.date(now)
+    used = Date.diff(today, Clock.date(quote.sent_at))
     # Due when the quote lapses: 14 days to the hour after it was sent.
-    lapses = quote.sent_at |> DateTime.add(14, :day) |> DateTime.to_date()
+    lapses = quote.sent_at |> DateTime.add(14, :day) |> Clock.date()
     due = Format.day(lapses)
 
     if quote.answered_at do
-      day = Date.diff(DateTime.to_date(quote.answered_at), DateTime.to_date(quote.sent_at)) + 1
+      day = Date.diff(Clock.date(quote.answered_at), Clock.date(quote.sent_at)) + 1
       pill(due, "kept, answered day #{day}", "k-mono k-accent", 100, "is-ok")
     else
       left = Date.diff(lapses, today)

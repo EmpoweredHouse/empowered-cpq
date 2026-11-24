@@ -2,9 +2,11 @@ defmodule KestrowSalesWeb.Format do
   @moduledoc """
   How the pages write money, dates and times, as the Sales design's build notes set them:
   money from pence, en-GB grouping, always two decimals (`£30,750.72`); dates `Mon 18 Jan 2027`,
-  ranges `11–29 Jan 2027`; times on a 24-hour clock (`10:21`). Times are shown in UTC, which is
-  London's time from the end of October to the end of March.
+  ranges `11–29 Jan 2027`; times on a 24-hour clock (`10:21`). Times and the days they fall on
+  are London's (`KestrowSales.Clock`): 23:30 UTC on a summer evening is 00:30 the next day.
   """
+
+  alias KestrowSales.Clock
 
   @days ~w(Mon Tue Wed Thu Fri Sat Sun)
   @months ~w(Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec)
@@ -36,11 +38,11 @@ defmodule KestrowSalesWeb.Format do
   @doc "The time of day, `08:31`."
   @spec time(DateTime.t() | nil) :: String.t()
   def time(nil), do: ""
-  def time(%DateTime{} = at), do: Calendar.strftime(at, "%H:%M")
+  def time(%DateTime{} = at), do: at |> Clock.local() |> Calendar.strftime("%H:%M")
 
   @doc "`Wed 25 Nov`: the top bar's day."
   @spec day(Date.t() | DateTime.t()) :: String.t()
-  def day(%DateTime{} = at), do: day(DateTime.to_date(at))
+  def day(%DateTime{} = at), do: day(Clock.date(at))
   def day(%Date{} = date), do: "#{weekday(date)} #{date.day} #{month(date)}"
 
   @doc "`Mon 18 Jan 2027`."
@@ -50,7 +52,7 @@ defmodule KestrowSalesWeb.Format do
 
   @doc "`24 Nov`: a day without its weekday."
   @spec short(Date.t() | DateTime.t()) :: String.t()
-  def short(%DateTime{} = at), do: short(DateTime.to_date(at))
+  def short(%DateTime{} = at), do: short(Clock.date(at))
   def short(%Date{} = date), do: "#{date.day} #{month(date)}"
 
   @doc """
@@ -63,7 +65,7 @@ defmodule KestrowSalesWeb.Format do
 
   def when_(%DateTime{} = at, %DateTime{} = now, opts) do
     cond do
-      DateTime.to_date(at) == DateTime.to_date(now) -> time(at)
+      Clock.date(at) == Clock.date(now) -> time(at)
       opts[:with_time] -> short(at) <> " " <> time(at)
       true -> short(at)
     end

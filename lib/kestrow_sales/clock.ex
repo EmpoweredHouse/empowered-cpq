@@ -32,7 +32,11 @@ defmodule KestrowSales.Clock do
 
   @doc "The day in London at the moment `at`: 23:30 UTC on 1 June 2027 is 2 June there."
   @spec date(DateTime.t()) :: Date.t()
-  def date(%DateTime{} = at), do: at |> DateTime.shift_zone!(@zone) |> DateTime.to_date()
+  def date(%DateTime{} = at), do: at |> local() |> DateTime.to_date()
+
+  @doc "The moment `at` on London's clocks: 23:30 UTC on 1 June 2027 is 00:30 BST on 2 June."
+  @spec local(DateTime.t()) :: DateTime.t()
+  def local(%DateTime{} = at), do: DateTime.shift_zone!(at, @zone)
 end
 
 defmodule KestrowSales.ClockImpl do

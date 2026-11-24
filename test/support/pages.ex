@@ -99,7 +99,7 @@ defmodule KestrowSalesWeb.Pages do
   @spec now(DateTime.t()) :: :ok
   def now(now) do
     Hammox.stub(KestrowSales.ClockMock, :now, fn -> now end)
-    Hammox.stub(KestrowSales.ClockMock, :today, fn -> DateTime.to_date(now) end)
+    Hammox.stub(KestrowSales.ClockMock, :today, fn -> KestrowSales.Clock.date(now) end)
     :ok
   end
 end
