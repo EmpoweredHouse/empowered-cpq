@@ -14,7 +14,7 @@ they cannot say.
 2. The effect `read_inquiry` has the inquiry reader (`KestrowSales.InquiryReader`) fill the form,
    and records `inquiry_read` as the reading assistant. The reader is Claude, and the phrase
    reader, `KestrowSales.InquiryReaderImpl`, wherever Claude gives no reading ("The reader",
-   below). When the reader cannot be reached, which only the development stand-in is now, the
+   below). An inquiry read already, by the seed or by hand, is not read again. When the reader cannot be reached, which only the development stand-in is now, the
    outage is recorded against `inquiry_reader`, and an estimator records `inquiry_read` by hand
    through `/api/records/kestrow-sales.inquiry_read`.
 3. The policy `check_what_was_read` has the quote evaluate each line with the catalogue's rules
@@ -50,8 +50,8 @@ the form and nothing more.
   reads Calder Vale's inquiry and prints the reading, the time and the tokens; `--story`
   compares Claude's readings of the story's inquiries with the phrase reader's; `--record` saves
   Anthropic's answer as the fixture the reader's test reads. Where Anthropic answers with an
-  error status, it prints Anthropic's error, its type and its message; the log names the status
-  and the type alone.
+  error status, it prints Anthropic's error, its type and its message; the log names the status,
+  and the type where it is a word.
 - **The first reading of the day is the slowest**: Anthropic compiles a new schema on its first
   request and keeps it 24 hours, and the prompt's cache lasts five minutes, each per workspace.
   Before a demonstration, read Calder Vale's inquiry with the smoke task and a key of the
@@ -274,8 +274,8 @@ Before the demonstration, on its installation:
   at twice the price, until the smoke task shows the deadline is too short; and `fallbacks`, a
   beta whose use with structured outputs Anthropic's docs do not confirm, where a refusal reads
   by phrases anyway.
-- **The schema keeps within structured outputs' limits**: at most 16 parameters of a union type,
-  and 24 optional ones, or Anthropic answers 400. So text, a day and an option are empty strings
+- **The schema keeps within structured outputs' limits**, as Anthropic's page on them gives
+  them: at most 16 parameters of a union type, and 24 optional ones, or Anthropic answers 400. So text, a day and an option are empty strings
   where the inquiry does not give them, only a number is null, and the families are a union only
   where the catalogue has more than one; a test holds it.
 - **The seed reads its sample inquiries by phrases, with the effect's own function**
@@ -285,6 +285,10 @@ Before the demonstration, on its installation:
   finds the quote read, and asks no reader, so a seed never calls Claude, as its test holds.
   Rejected: the configured reader for the seed, which can read otherwise and stop the seed at a
   later step, and which an ephemeral environment, having the key, would pay for at every start.
+- **The effect asks the quote's row whether it is read** before it asks a reader, through the
+  quote's query module, since the engine has no way for an effect to ask whether its fact is
+  recorded ([docs/platform-issues.md](platform-issues.md)). Rejected: naming the reading assistant
+  in the query's `by:`, a change to the contract its process owner agrees to first.
 - **Which reader read an inquiry is logged, not recorded**: both are the reading assistant,
   which `read_by` already says, and the log gives each Claude reading's model, time and tokens.
   Rejected: a field of `inquiry_read`, a change to the contract nothing reads yet.

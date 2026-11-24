@@ -103,11 +103,16 @@ defmodule KestrowSales.Quoting.ReadInquiry do
 
   # A quote read already, by the seed under this effect's key or by an estimator by hand: its
   # recording would add nothing, so the reader, which may be Claude, is not asked. The quote's
-  # own query reads the row: the reading assistant is no reader its contract names.
+  # query module reads the row, given what the engine gives a query: the engine has no way for
+  # an effect to ask whether its fact is recorded, and refuses the query itself to an actor its
+  # `by:` does not name (docs/platform-issues.md).
   defp read?(quote_id) do
-    case QuoteDetail.quote_detail(%Quoting.Queries.QuoteDetail{quote_id: quote_id}, %{}) do
-      %{read_at: %DateTime{}} -> true
-      _not_read -> false
+    query = %Quoting.Queries.QuoteDetail{quote_id: quote_id}
+
+    case QuoteDetail.quote_detail(query, %{actor: Actor.system(:reading_assistant)}) do
+      %{status: :received} -> false
+      nil -> false
+      _read -> true
     end
   end
 

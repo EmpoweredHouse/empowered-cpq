@@ -67,7 +67,11 @@ defmodule KestrowSales.SeedTest do
       end)
 
       Seed.add("small")
-      EhOsContract.Testing.drain()
+      readings = Enum.count(KestrowSales.Demo.steps(), &Map.has_key?(&1, :read))
+
+      # The jobs ran, each to its end, and none asked the reader.
+      assert Oban.drain_queue(queue: :events) ==
+               %{success: readings, failure: 0, discard: 0, cancelled: 0, snoozed: 0}
 
       refute_received {:asked, _received_on}
     end
