@@ -13,6 +13,7 @@ config :elixir, :time_zone_database, Tz.TimeZoneDatabase
 config :kestrow_sales, KestrowSales.Seed, production_environments: ["production"]
 config :kestrow_sales, KestrowSales.Access, impl: KestrowSales.AccessImpl
 config :kestrow_sales, KestrowSales.InquiryReader, impl: KestrowSales.InquiryReaderImpl
+config :kestrow_sales, KestrowSales.People, impl: KestrowSales.PeopleImpl
 config :kestrow_sales, KestrowSales.FieldService, impl: KestrowSales.FieldServiceImpl
 
 # The first quote reference, KQ-0129, where Kestrow's numbering continues, and the numbers after it

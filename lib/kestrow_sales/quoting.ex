@@ -328,7 +328,9 @@ defmodule KestrowSales.Quoting do
 
     EhOsContract.call(
       {:query, "kestrow-sales.pipeline"},
-      %{"since" => DateTime.to_iso8601(since)}, actor: actor)
+      %{"since" => DateTime.to_iso8601(since)},
+      actor: actor
+    )
   end
 
   # By the Monday of each week, since every week from the week of `from` is built.

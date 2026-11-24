@@ -13,6 +13,10 @@ more; EHOS keeps the company's people, their names among them, and the applicati
   `names/1` answers `{:error, :not_agreed}`, and the pages show roles.
 - **The application reads as itself**, with its own credential (`EhOsContract.Auth.Workload`,
   started where `config/runtime.exs` finds `EHOS_CLIENT_ID`), never as the person signed in.
+- **`KestrowSales.People` is a behaviour.** In tests it is `KestrowSales.PeopleMock`, which
+  answers as the real names over the people `config/test.exs` lists until a test expects it to
+  answer otherwise: `{:error, :not_agreed}`, as EHOS does before someone who manages people
+  agrees.
 - **In development and tests the static directory answers** (`people_directory:` in
   `config/dev.exs` and `config/test.exs`). Development lists the Sales design's people: Ruth
   Ellison, estimator, `5e1a7c3b-2f4d-4e6a-9b8c-0d1e2f3a0001`, and Tom Hadley, engineer,

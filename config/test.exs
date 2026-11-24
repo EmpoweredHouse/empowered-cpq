@@ -4,6 +4,7 @@ config :kestrow_sales, KestrowSales.Clock, impl: KestrowSales.ClockMock
 config :kestrow_sales, KestrowSales.Access, impl: KestrowSales.AccessMock
 config :kestrow_sales, KestrowSales.InquiryReader, impl: KestrowSales.InquiryReaderMock
 config :kestrow_sales, KestrowSales.FieldService, impl: KestrowSales.FieldServiceMock
+config :kestrow_sales, KestrowSales.People, impl: KestrowSales.PeopleMock
 config :kestrow_sales, KestrowSalesWeb.Health, server: false
 config :eh_os_contract, subscriptions: :manual
 
