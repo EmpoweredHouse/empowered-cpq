@@ -66,6 +66,21 @@ defmodule KestrowSalesWeb.PipelineLiveTest do
     assert has_element?(view, "#column-received p", "None on this route")
   end
 
+  test "a card that reached its stage in the last ten seconds is washed when the board is drawn",
+       %{conn: conn} do
+    # Wolds Living's KQ-0149 was priced at 08:40, as the story's present.
+    now(DateTime.add(@morning, 5))
+    {:ok, view, _html} = conn |> signed_in("u-ruth", :estimator) |> live(~p"/")
+
+    assert has_element?(view, "#column-priced a.k-moved", "KQ-0149")
+    assert has_element?(view, "#column-sent a.k-rise", "KQ-0136")
+
+    now(DateTime.add(@morning, 60))
+    {:ok, later, _html} = conn |> signed_in("u-ruth", :estimator) |> live(~p"/")
+
+    refute has_element?(later, "#column-priced a.k-moved", "KQ-0149")
+  end
+
   test "each card opens its quote at its stage", %{conn: conn} do
     {:ok, view, _html} = conn |> signed_in("u-ruth", :estimator) |> live(~p"/")
 

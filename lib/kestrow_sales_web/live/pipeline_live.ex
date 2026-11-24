@@ -45,7 +45,7 @@ defmodule KestrowSalesWeb.PipelineLive do
     case Quoting.pipeline(socket.assigns.actor) do
       {:ok, quotes} ->
         socket
-        |> assign(:moved, moved(socket.assigns.quotes, quotes))
+        |> assign(:moved, moved(socket.assigns.quotes, quotes, now))
         |> assign(quotes: quotes, now: now)
         |> read_stages(quotes)
 
@@ -54,10 +54,11 @@ defmodule KestrowSalesWeb.PipelineLive do
     end
   end
 
-  # A quote whose stage changed since the last read: its card rises in its new column, washed.
-  defp moved([], _quotes), do: MapSet.new()
+  # A quote whose stage changed since the last read, or lately when the board is first drawn: its
+  # card rises in its new column, washed.
+  defp moved([], quotes, now), do: Pipeline.moved_lately(quotes, now)
 
-  defp moved(before, quotes) do
+  defp moved(before, quotes, _now) do
     was = Map.new(before, &{&1.quote_id, &1.status})
 
     for q <- quotes,

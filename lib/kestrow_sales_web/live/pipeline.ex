@@ -73,6 +73,27 @@ defmodule KestrowSalesWeb.Pipeline do
     columns
   end
 
+  @doc """
+  The quotes that reached their stage in the `seconds` before `now`, read from when each reached
+  it: so a board drawn afresh, on coming back to it, washes a card that has just moved, as one
+  that saw the move between two reads does. A quote just received has not moved: it rises.
+  """
+  @spec moved_lately([struct()], DateTime.t(), pos_integer()) :: MapSet.t()
+  def moved_lately(quotes, now, seconds \\ 10) do
+    for quote <- quotes,
+        at = reached(quote),
+        at != nil and DateTime.diff(now, at, :millisecond) in 0..(seconds * 1_000),
+        into: MapSet.new(),
+        do: quote.quote_id
+  end
+
+  defp reached(%{status: status, read_at: at}) when status in [:read, :in_review], do: at
+  defp reached(%{status: :priced, priced_at: at}), do: at
+  defp reached(%{status: :sent, sent_at: at}), do: at
+  defp reached(%{status: status, answered_at: at}) when status in [:accepted, :declined], do: at
+  defp reached(%{status: :handed_over, handed_over_at: at}), do: at
+  defp reached(_received), do: nil
+
   @doc "How many quotes the board shows, whatever the filter."
   @spec count([struct()], DateTime.t()) :: non_neg_integer()
   def count(quotes, now), do: length(cards(quotes, now))
