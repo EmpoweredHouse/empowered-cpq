@@ -23,11 +23,10 @@ defmodule KestrowSales.Quoting do
   alias KestrowSales.Catalog
   alias KestrowSales.Catalog.Rules
   alias KestrowSales.Clock
-  alias KestrowSales.Contracts.Catalogue.DomainServices.Pricing
   alias KestrowSales.Contracts.Quoting
   alias KestrowSales.Domain.Values.Evaluation
   alias KestrowSales.FieldService
-  alias KestrowSales.Quoting.{Quote, Weeks}
+  alias KestrowSales.Quoting.{EstimateRequest, Quote, Weeks}
 
   # Two years of Monday weeks, the most the dashboard builds.
   @most_weeks 104
@@ -154,7 +153,11 @@ defmodule KestrowSales.Quoting do
              FieldService.current().estimate_installation_window(session, request)
            end),
          {:ok, _receipt} <-
-           command(actor, "record_installation_estimate", estimate_fields(quote_id, estimate)),
+           command(
+             actor,
+             "record_installation_estimate",
+             estimate_fields(quote_id, request, estimate)
+           ),
          do: {:ok, estimate}
   end
 
@@ -250,20 +253,7 @@ defmodule KestrowSales.Quoting do
 
   def estimate_request(quote) do
     evaluations = Enum.map(quote.lines, & &1.evaluation)
-
-    minutes =
-      Enum.sum(Enum.map(evaluations, &((&1.install_minutes_per_unit || 0) * (&1.quantity || 0))))
-
-    {:ok,
-     %{
-       required_qualifications:
-         evaluations |> Enum.flat_map(& &1.required_qualifications) |> Enum.uniq(),
-       install_hours: Pricing.crew_hours(minutes),
-       parts_lead_days:
-         evaluations |> Enum.map(&(&1.parts_lead_days || 0)) |> Enum.max(fn -> 0 end),
-       requested_from: quote.requested_from,
-       postcode: quote.postcode
-     }}
+    {:ok, EstimateRequest.of(evaluations, quote.postcode, quote.requested_from)}
   end
 
   @doc """
@@ -340,13 +330,16 @@ defmodule KestrowSales.Quoting do
       else: {:error, :corrects_known_fields}
   end
 
-  defp estimate_fields(quote_id, estimate) do
+  # The estimate, with what field service was asked for it: the quote refuses it if its lines or
+  # site changed while field service answered.
+  defp estimate_fields(quote_id, request, estimate) do
     %{
       "quote_id" => quote_id,
       "earliest_start" => Date.to_iso8601(estimate.earliest_start),
       "estimated_end" => Date.to_iso8601(estimate.estimated_end),
       "limited_by" => Atom.to_string(estimate.limited_by),
-      "qualified_installers" => estimate.qualified_installers
+      "qualified_installers" => estimate.qualified_installers,
+      "asked" => %{request | requested_from: Date.to_iso8601(request.requested_from)}
     }
   end
 

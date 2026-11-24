@@ -277,6 +277,14 @@ defmodule KestrowSales.Domain do
     field :label, :string, optional: true, label: "What the catalogue called it then"
   end
 
+  value :estimate_asked, label: "What field service was asked to estimate" do
+    field :required_qualifications, {:list, :code}
+    field :install_hours, :integer
+    field :parts_lead_days, :integer
+    field :requested_from, :date
+    field :postcode, :string
+  end
+
   value :evaluation, label: "What the catalogue's rules make of a line" do
     field :catalogue_version, :code
     field :family, :code

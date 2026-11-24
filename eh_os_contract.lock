@@ -70,6 +70,18 @@
   },
   "kestrow-sales.quoting.installation_estimated" => %{
     1 => [
+      asked: [
+        type:
+          {:fields,
+           [
+             install_hours: [type: :integer],
+             parts_lead_days: [type: :integer],
+             postcode: [type: :string],
+             requested_from: [type: :date],
+             required_qualifications: [type: {:list, :string}]
+           ]},
+        optional: true
+      ],
       earliest_start: [type: :date],
       estimated_end: [type: :date],
       limited_by: [type: {:enum, [:crew, :parts]}],

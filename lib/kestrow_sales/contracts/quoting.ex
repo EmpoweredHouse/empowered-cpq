@@ -76,6 +76,23 @@ defmodule KestrowSales.Contracts.Quoting do
     line_price: 2_000_000
   }
 
+  @leeds_site %{
+    site_address: "Unit 4, Kirkstall Works, Leeds",
+    postcode: "LS4 2QB",
+    requested_from: "2027-01-11",
+    requested_to: "2027-01-29"
+  }
+
+  # What field service is asked for the clean line at the Leeds site: nothing needs crew time or
+  # parts, since the clean evaluation names neither.
+  @asked %{
+    required_qualifications: [],
+    install_hours: 0,
+    parts_lead_days: 0,
+    requested_from: "2027-01-11",
+    postcode: "LS4 2QB"
+  }
+
   @missing %{
     @clean
     | reasons: [
@@ -120,6 +137,8 @@ defmodule KestrowSales.Contracts.Quoting do
       field :site_confirmed, :boolean, default: false
       field :estimated, :boolean, default: false
       field :order_id, :id, optional: true
+      field :postcode, :string, optional: true
+      field :requested_from, :date, optional: true
     end
 
     lifecycle do
@@ -166,6 +185,9 @@ defmodule KestrowSales.Contracts.Quoting do
 
     invariant :estimated_when_priced_for_a_site,
               "An installation estimate is recorded for a priced quote whose site is confirmed"
+
+    invariant :estimated_for_the_details_asked,
+              "An installation estimate is recorded for the site and lines it was asked for"
 
     invariant :sent_when_ready,
               "A quote is sent once priced, with its site confirmed and an installation estimate for it"
@@ -267,13 +289,17 @@ defmodule KestrowSales.Contracts.Quoting do
     command :record_installation_estimate, "Record field service's installation estimate",
       by: [:estimator, :sample_data],
       emits: :installation_estimated,
-      rejects: :estimated_when_priced_for_a_site,
+      rejects: [:estimated_when_priced_for_a_site, :estimated_for_the_details_asked],
       from: :priced,
       or_rejects: :estimated_when_priced_for_a_site do
       field :earliest_start, :date
       field :estimated_end, :date
       field :limited_by, :limited_by
       field :qualified_installers, :integer
+
+      field :asked, :estimate_asked,
+        optional: true,
+        label: "What field service was asked, which the quote's lines and site must still give"
     end
 
     command :send_quote, "Send the quote",
@@ -405,6 +431,7 @@ defmodule KestrowSales.Contracts.Quoting do
       field :estimated_end, :date
       field :limited_by, :limited_by
       field :qualified_installers, :integer
+      field :asked, :estimate_asked, optional: true
     end
 
     event :sent_to_customer, "Quote sent" do
@@ -943,6 +970,44 @@ defmodule KestrowSales.Contracts.Quoting do
     }
 
     expect :installation_estimated
+  end
+
+  scenario "an estimate asked for the quote's site and lines as they stand is recorded" do
+    given :inquiry_received, @received
+    given :inquiry_read, @read
+    given :line_evaluated, %{line_id: "line-1", fields: @leeds_fields, evaluation: @clean}
+    given :line_priced, %{line_id: "line-1", line_price: 2_000_000}
+    given :all_lines_priced, %{total: 2_000_000}
+    given :site_details_confirmed, @leeds_site
+
+    command :record_installation_estimate, %{
+      earliest_start: "2027-01-11",
+      estimated_end: "2027-01-15",
+      limited_by: :parts,
+      qualified_installers: 3,
+      asked: @asked
+    }
+
+    expect :installation_estimated, %{asked: @asked}
+  end
+
+  scenario "an estimate asked for a site that changed since is not recorded" do
+    given :inquiry_received, @received
+    given :inquiry_read, @read
+    given :line_evaluated, %{line_id: "line-1", fields: @leeds_fields, evaluation: @clean}
+    given :line_priced, %{line_id: "line-1", line_price: 2_000_000}
+    given :all_lines_priced, %{total: 2_000_000}
+    given :site_details_confirmed, %{@leeds_site | postcode: "LS9 8AG"}
+
+    command :record_installation_estimate, %{
+      earliest_start: "2027-01-11",
+      estimated_end: "2027-01-15",
+      limited_by: :parts,
+      qualified_installers: 3,
+      asked: @asked
+    }
+
+    rejected :estimated_for_the_details_asked
   end
 
   scenario "no estimate before the site is confirmed" do

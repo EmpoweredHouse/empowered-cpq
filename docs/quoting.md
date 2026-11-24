@@ -247,6 +247,12 @@ Before the demonstration, on its installation:
 - **One aggregate, the quote, from inquiry to handover**, with its lines inside. Nothing decides
   over an inquiry alone, and pricing the quote needs every line. Rejected: an inquiry and a quote
   apart.
+- **An estimate is recorded with what it was asked for** (`asked`: the qualifications, crew
+  hours, lead time, first day and postcode), and the quote refuses it,
+  `estimated_for_the_details_asked`, when its lines or site no longer give that request:
+  another estimator changed them while field service answered. `asked` is optional at `/api`,
+  where an estimate recorded by hand is taken as given. Rejected: a version of the quote's
+  details, which would refuse an estimate after a change that asks field service nothing new.
 - **Each line read is checked under an id of its own.** A line whose id an earlier line of the
   reading has, which a reading recorded by hand may give, is checked under the next free
   `line-N`, so no line replaces another. Rejected: refusing such a reading, which the engine
@@ -281,8 +287,6 @@ Before the demonstration, on its installation:
 - **A line of a product the catalogue lacks has no way forward.** It arises when an estimator
   records a reading by hand with a mistyped family: no command changes a line's family or closes
   a quote never sent, and a second reading is not checked.
-- **Two estimators at once** can record an installation estimate for the lines one of them read
-  before the other corrected them: the estimate is not tied to the lines it was asked for.
 - **The pipeline answers every quote of a status**, with its text and lines, and the dashboard's
   weeks fold every quote (two years of weeks at most): enough for the demonstration, not for
   years of quotes.

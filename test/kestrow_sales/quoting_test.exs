@@ -214,6 +214,25 @@ defmodule KestrowSales.QuotingTest do
     end
   end
 
+  test "an estimate asked before another estimator changed the site is not recorded", %{
+    actor: actor,
+    session: session
+  } do
+    quote_id = priced_with_site(actor)
+
+    expect(KestrowSales.FieldServiceMock, :estimate_installation_window, fn _session, _request ->
+      site = Map.merge(build(:site_details), %{"quote_id" => quote_id, "postcode" => "LS9 8AG"})
+      command(actor, "confirm_site_details", site)
+      {:ok, build(:installation_estimate)}
+    end)
+
+    assert {:error, %EhOsContract.Rejection{invariant: :estimated_for_the_details_asked}} =
+             Quoting.estimate_installation(actor, session, quote_id)
+
+    assert {:ok, %{earliest_start: nil, postcode: "LS9 8AG"}} =
+             Quoting.quote_detail(actor, quote_id)
+  end
+
   test "an estimate's time goes with the estimate when the site is confirmed again", %{
     actor: actor,
     session: session

@@ -20,6 +20,7 @@ defmodule KestrowSales.Quoting.Quote do
   alias KestrowSales.Catalog
   alias KestrowSales.Catalog.Rules
   alias KestrowSales.Domain.Values.{Correction, LineField, QuoteLine}
+  alias KestrowSales.Quoting.EstimateRequest
 
   # The days after the day it is sent, which is the first of its 14.
   @valid_days_after 13
@@ -130,14 +131,15 @@ defmodule KestrowSales.Quoting.Quote do
   def record_installation_estimate(_command, %State{site_confirmed: false}),
     do: reject(:estimated_when_priced_for_a_site)
 
-  def record_installation_estimate(%RecordInstallationEstimate{} = command, _state) do
-    emit(%InstallationEstimated{
-      quote_id: command.quote_id,
-      earliest_start: command.earliest_start,
-      estimated_end: command.estimated_end,
-      limited_by: command.limited_by,
-      qualified_installers: command.qualified_installers
-    })
+  def record_installation_estimate(%RecordInstallationEstimate{asked: nil} = command, _state),
+    do: estimated(command)
+
+  # An estimate asked for details the quote no longer has would date an installation it does not
+  # describe: another estimator corrected a line, or confirmed another site, in between.
+  def record_installation_estimate(%RecordInstallationEstimate{asked: asked} = command, state) do
+    if Map.from_struct(asked) == asked_now(state),
+      do: estimated(command),
+      else: reject(:estimated_for_the_details_asked)
   end
 
   @impl true
@@ -191,8 +193,15 @@ defmodule KestrowSales.Quoting.Quote do
   def evolve(state, %LineRejectedByEngineer{line_id: id}), do: progressed(state, id, :checked)
   def evolve(state, %LinePriced{line_id: id}), do: progressed(state, id, :priced)
 
-  def evolve(state, %SiteDetailsConfirmed{}),
-    do: %{state | site_confirmed: true, estimated: false}
+  def evolve(state, %SiteDetailsConfirmed{} = event) do
+    %{
+      state
+      | site_confirmed: true,
+        estimated: false,
+        postcode: event.postcode,
+        requested_from: event.requested_from
+    }
+  end
 
   def evolve(state, %InstallationEstimated{}), do: %{state | estimated: true}
   def evolve(state, %CustomerAccepted{order_id: order}), do: %{state | order_id: order}
@@ -330,6 +339,25 @@ defmodule KestrowSales.Quoting.Quote do
       })
 
   defp refuse(_command, _line), do: reject(:reviewed_when_referred)
+
+  defp estimated(command) do
+    emit(%InstallationEstimated{
+      quote_id: command.quote_id,
+      earliest_start: command.earliest_start,
+      estimated_end: command.estimated_end,
+      limited_by: command.limited_by,
+      qualified_installers: command.qualified_installers,
+      asked: command.asked
+    })
+  end
+
+  defp asked_now(state),
+    do:
+      EstimateRequest.of(
+        Enum.map(state.lines, & &1.evaluation),
+        state.postcode,
+        state.requested_from
+      )
 
   defp line(state, line_id), do: Enum.find(state.lines, &(&1.line_id == line_id))
 
