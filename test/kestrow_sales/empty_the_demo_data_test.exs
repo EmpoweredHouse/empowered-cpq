@@ -18,7 +18,8 @@ defmodule KestrowSales.EmptyTheDemoDataTest do
     )
 
     migrations = count("schema_migrations")
-    assert count("eh_os_contract_events") > 0
+    events = count("eh_os_contract_events")
+    assert events > 0
     # The test database ran it already, at `mix test`: run it again here.
     Repo.query!("DELETE FROM schema_migrations WHERE version = $1", [@version])
 
@@ -29,6 +30,10 @@ defmodule KestrowSales.EmptyTheDemoDataTest do
              {["eh_os_contract_auth_keys", "schema_migrations"], 1, migrations}
 
     assert trigger_enabled?("public")
+
+    # The application works on the emptied tables: the story is recorded again, as it was at first.
+    seeded()
+    assert {count("eh_os_contract_events"), count("kestrow_sales_quotes")} == {events, 13}
   end
 
   test "the migration empties the schema the search_path reaches the log in, and no other" do
