@@ -144,7 +144,10 @@ defmodule KestrowSales.InquiryReaderLLM do
       },
       receive_timeout: deadline(options),
       redirect: false,
-      retry: false
+      retry: false,
+      # Decoded once the status is known: Req decodes first, and a body that does not decode
+      # would hide a refused key's 401.
+      decode_body: false
     ]
     |> Keyword.merge(Keyword.get(options, :req, []))
     |> Req.new()
@@ -160,21 +163,21 @@ defmodule KestrowSales.InquiryReaderLLM do
     outcome(result, System.monotonic_time(:millisecond) - started)
   end
 
-  defp outcome({:ok, {:ok, %Req.Response{status: 200, body: %{} = body}}}, milliseconds),
-    do: {:ok, body, milliseconds}
+  defp outcome({:ok, {:ok, %Req.Response{status: 200, body: body}}}, milliseconds),
+    do: decoded(Jason.decode(body), milliseconds)
 
-  defp outcome({:ok, {:ok, %Req.Response{status: 200}}}, _ms), do: {:error, :not_json}
   defp outcome({:ok, {:ok, %Req.Response{status: status}}}, _ms), do: {:error, {:status, status}}
 
   defp outcome({:ok, {:error, %Req.TransportError{reason: :timeout}}}, _ms),
     do: {:error, :timeout}
 
-  # JSON by its type that Req could not decode.
-  defp outcome({:ok, {:error, %Jason.DecodeError{}}}, _ms), do: {:error, :not_json}
   defp outcome({:ok, {:error, {:raised, _what} = raised}}, _ms), do: {:error, raised}
   defp outcome({:ok, {:error, _exception}}, _ms), do: {:error, :unreachable}
   defp outcome({:exit, _reason}, _ms), do: {:error, :unreachable}
   defp outcome(nil, _ms), do: {:error, :timeout}
+
+  defp decoded({:ok, %{} = body}, milliseconds), do: {:ok, body, milliseconds}
+  defp decoded(_not_an_object, _milliseconds), do: {:error, :not_json}
 
   # Whatever raises, exits or throws inside Req is a failure of the call, named by what it was: a
   # task that crashed would leave its caller an exit, which the effect's job, trapping exits,
