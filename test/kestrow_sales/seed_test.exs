@@ -56,6 +56,22 @@ defmodule KestrowSales.SeedTest do
               Enum.find(quotes, &(&1.reference == "KQ-0129")).order_reference} == {[], "KO-0091"}
     end
 
+    # An ephemeral environment has the key for Claude, and the effect's jobs run once its queues
+    # start: the seed's readings are by phrases, and no job asks the reader again.
+    test "never asks the inquiry reader, also once the effect's jobs run" do
+      test = self()
+
+      Hammox.stub(KestrowSales.InquiryReaderMock, :read, fn text, received_on ->
+        send(test, {:asked, received_on})
+        KestrowSales.InquiryReaderImpl.read(text, received_on)
+      end)
+
+      Seed.add("small")
+      EhOsContract.Testing.drain()
+
+      refute_received {:asked, _received_on}
+    end
+
     test "adds nothing the second time, in every profile" do
       for profile <- Seed.profiles() do
         added = Seed.add(profile)

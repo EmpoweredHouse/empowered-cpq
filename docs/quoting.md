@@ -281,10 +281,10 @@ Before the demonstration, on its installation:
 - **The seed reads its sample inquiries by phrases, with the effect's own function**
   (`KestrowSales.Quoting.ReadInquiry.read/2` with `KestrowSales.InquiryReaderImpl`), under the
   effect's key, since no queue runs while it seeds. The story's later steps were written for the
-  phrase reader's readings. The effect's job for each of the story's inquiries still runs once the
-  queues start, and asks the configured reader, Claude where the key is set, before its recording
-  finds the seed's and records nothing more. Rejected: the configured reader for the seed, which
-  can read otherwise and stop the seed at a later step.
+  phrase reader's readings. The effect's job for each of them still runs once the queues start,
+  finds the quote read, and asks no reader, so a seed never calls Claude, as its test holds.
+  Rejected: the configured reader for the seed, which can read otherwise and stop the seed at a
+  later step, and which an ephemeral environment, having the key, would pay for at every start.
 - **Which reader read an inquiry is logged, not recorded**: both are the reading assistant,
   which `read_by` already says, and the log gives each Claude reading's model, time and tokens.
   Rejected: a field of `inquiry_read`, a change to the contract nothing reads yet.
