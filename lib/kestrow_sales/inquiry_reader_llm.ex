@@ -52,7 +52,7 @@ defmodule KestrowSales.InquiryReaderLLM do
 
   @typedoc """
   Why Claude gave no reading. A status Anthropic answered comes with its error's `type` and
-  `message`, where it gave them: the log names the type alone, and the smoke task shows both.
+  `message`, where it gave them as text.
   """
   @type failure ::
           :no_key
@@ -269,7 +269,14 @@ defmodule KestrowSales.InquiryReaderLLM do
   defp level({:raised, _what}), do: :error
   defp level(_failure), do: :warning
 
-  defp kind({:status, status, %{"type" => type}}), do: "Anthropic answered #{status}, #{type}"
+  # Anthropic's error types are words ("invalid_request_error"): anything else, which another
+  # system on the way could have written, stays out of the log.
+  defp kind({:status, status, %{"type" => type}}) when byte_size(type) <= 64 do
+    if type =~ ~r/\A[a-z_]+\z/,
+      do: "Anthropic answered #{status}, #{type}",
+      else: "Anthropic answered #{status}"
+  end
+
   defp kind({:status, status, _error}), do: "Anthropic answered #{status}"
   defp kind(:timeout), do: "no answer within the deadline"
   defp kind(:unreachable), do: "Anthropic could not be reached"

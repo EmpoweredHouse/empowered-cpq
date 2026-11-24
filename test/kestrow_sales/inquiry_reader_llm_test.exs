@@ -258,6 +258,7 @@ defmodule KestrowSales.InquiryReaderLLMTest do
         {&Req.Test.text(&1, "<html>Bad gateway</html>"), :not_json},
         {&broken_json(&1, 200), :not_json},
         {&broken_json(&1, 401), {:status, 401, %{}}},
+        {&status(&1, 400, %{"type" => 5, "message" => %{}}), {:status, 400, %{}}},
         {&Req.Test.json(&1, text_message("{\"lines\": [")), :not_json},
         {&Req.Test.json(&1, message(%{"lines" => []})), :no_line},
         {&Req.Test.json(&1, message(%{"lines" => [%{"family" => "window", "fields" => %{}}]})),
@@ -330,16 +331,26 @@ defmodule KestrowSales.InquiryReaderLLMTest do
                {{{:error, :timeout}, InquiryReaderImpl.read(text, @received_on)}, []}
     end
 
-    test "logs the kind of failure, never the inquiry" do
+    test "logs the kind of failure and Anthropic's error type, never the inquiry or its message" do
       text = Demo.typed_inquiry()
 
-      log =
-        capture_log(fn ->
-          InquiryReaderLLM.read(text, @received_on, claude(&status(&1, 429)))
-        end)
+      logged =
+        for {serve, _status} <- [
+              {&status(&1, 429), 429},
+              {&status(&1, 401), 401},
+              {&status(&1, 400, %{"type" => "a\nforged line", "message" => "Joanne"}), 400}
+            ] do
+          capture_log(fn -> InquiryReaderLLM.read(text, @received_on, claude(serve)) end)
+        end
 
-      assert {log =~ "Anthropic answered 429, api_error", log =~ "read by phrases",
-              log =~ "Joanne"} == {true, true, false}
+      assert Enum.map(logged, &{&1 =~ "[warning]", &1 =~ "[error]", &1 =~ "Joanne"}) ==
+               [{true, false, false}, {false, true, false}, {false, true, false}]
+
+      assert Enum.map(logged, &Regex.run(~r/Anthropic answered [^):]*/, &1)) == [
+               ["Anthropic answered 429, api_error"],
+               ["Anthropic answered 401, api_error"],
+               ["Anthropic answered 400"]
+             ]
     end
 
     test "reads by phrases without a key, and calls no one" do
@@ -405,12 +416,13 @@ defmodule KestrowSales.InquiryReaderLLMTest do
     |> Plug.Conn.send_resp(status, "{\"lines\": [")
   end
 
-  defp status(conn, status) do
+  defp status(conn, status, error \\ anthropic_error()) do
     conn
     |> Plug.Conn.put_status(status)
-    |> Req.Test.json(%{"type" => "error", "error" => anthropic_error()})
+    |> Req.Test.json(%{"type" => "error", "error" => error})
   end
 
+  # Its message names the customer, which the log must never hold.
   defp anthropic_error, do: %{"type" => "api_error", "message" => "Joanne's request failed"}
 
   defp message(answer), do: text_message(Jason.encode!(answer))
