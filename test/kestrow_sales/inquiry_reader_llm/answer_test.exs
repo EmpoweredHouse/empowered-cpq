@@ -71,6 +71,20 @@ defmodule KestrowSales.InquiryReaderLLM.AnswerTest do
            ]
   end
 
+  test "a number too long to be a code is empty, so the reading can be recorded" do
+    longest = String.to_integer(String.duplicate("9", 64))
+
+    answer =
+      answer(%{
+        "quantity" => {longest * 10 + 9, 95, "about 10"},
+        "width_mm" => {longest, 90, "926 wide"}
+      })
+
+    assert {fields(answer) |> hd(), fields(answer) |> Enum.at(3)} ==
+             {{"quantity", nil, 0, "about 10"},
+              {"width_mm", String.duplicate("9", 64), 90, "926 wide"}}
+  end
+
   test "a confidence is held between 0 and 100, and a missing one is 0" do
     answer =
       answer(%{

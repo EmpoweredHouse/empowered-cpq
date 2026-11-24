@@ -4,10 +4,10 @@ defmodule KestrowSales.InquiryReaderLLM.Answer do
   promises, whatever it answered: a line of a family the catalogue lacks is left out, and so is a
   field it does not name; each field of a line's family is there, in the catalogue's order; a
   value that is no option of its attribute, or no whole number of at least 0, is empty, with
-  confidence 0, as is every empty value; a confidence is held between 0 and 100. A source the
-  inquiry does not hold is found in it again with its spaces, case and quotes made loose, or else
-  left empty, so the words a page lights are the customer's own. A date that is not one is empty,
-  and so is a window that ends before it starts.
+  confidence 0, as is every empty value and a number too long to be a code; a confidence is held
+  between 0 and 100. A source the inquiry does not hold is found in it again with its spaces,
+  case and quotes made loose, or else left empty, so the words a page lights are the customer's
+  own. A date that is not one is empty, and so is a window that ends before it starts.
 
   An answer with no line of the catalogue is no reading, `{:error, :no_line}`: the reader's
   promise is at least one line.
@@ -73,13 +73,18 @@ defmodule KestrowSales.InquiryReaderLLM.Answer do
   defp field(id, _attribute, _given, _text),
     do: %{attribute: id, value: nil, confidence: 0, source: nil}
 
-  # The quantity, and an attribute without options, is a whole number; it is written as a code,
-  # which a minus sign does not begin.
+  # The quantity, and an attribute without options, is a whole number, written as a code: one
+  # word of at most 64 characters, which a minus sign does not begin. A value the event would
+  # refuse would leave the inquiry unread for good.
   defp value(%{options: options}, value) when is_list(options),
     do: if(Enum.any?(options, &(&1.id == value)), do: value)
 
-  defp value(_number, value) when is_integer(value) and value >= 0, do: Integer.to_string(value)
+  defp value(_number, value) when is_integer(value) and value >= 0,
+    do: value |> Integer.to_string() |> code()
+
   defp value(_attribute, _value), do: nil
+
+  defp code(text), do: if(KestrowSales.Values.Code.one_word(text), do: text)
 
   defp confidence(nil, _given), do: 0
   defp confidence(_value, given) when is_number(given), do: given |> round() |> max(0) |> min(100)
