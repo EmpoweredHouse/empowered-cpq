@@ -288,9 +288,10 @@ Before the demonstration, on its installation:
 - **A line of a product the catalogue lacks has no way forward.** It arises when an estimator
   records a reading by hand with a mistyped family: no command changes a line's family or closes
   a quote never sent, and a second reading is not checked.
-- **The pipeline answers every quote of a status**, with its text and lines, and the dashboard's
-  weeks fold every quote (two years of weeks at most): enough for the demonstration, not for
-  years of quotes.
+- **The pipeline answers a page**, 200 quotes unless asked, 500 at most, the next page those
+  received before the last one shown; quotes received at the same time can fall between two
+  pages. The dashboard's weeks read every quote received, sent or answered since their first
+  week, less 15 days for the quotes that lapse in it, and go back two years at most.
 - The inquiry reader's mock is stubbed with the phrase reader in every test (`setup_mocks/1`): a
   test that needs another reading expects it.
 - A test that dispatches drains once before it starts (`EhOsContract.Testing.drain/0`): what the

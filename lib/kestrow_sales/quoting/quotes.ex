@@ -272,19 +272,49 @@ defmodule KestrowSales.Quoting.Quotes do
 end
 
 defmodule KestrowSales.Quoting.Pipeline do
-  @moduledoc "The pipeline: every quote, or those of one status, the newest first."
+  @moduledoc """
+  The pipeline: the quotes of one status, or all, the newest first, a page at a time: 200 unless
+  the query says, 500 at most, the next page those received before the last one shown. Or, for
+  the dashboard, every quote received, sent or answered since a time, which the weeks asked for
+  bound.
+  """
 
   use KestrowSales.Contracts.Quoting, query: :pipeline
 
   import Ecto.Query
 
-  @impl true
-  def pipeline(%Pipeline{status: nil}, _ctx),
-    do: from(r in Row, order_by: [desc: r.received_at]) |> repo().all()
+  @page 200
+  @most 500
 
-  def pipeline(%Pipeline{status: status}, _ctx),
+  @impl true
+  def pipeline(%Pipeline{} = query, _ctx) do
+    from(r in Row, order_by: [desc: r.received_at])
+    |> of_status(query.status)
+    |> received_before(query.before)
+    |> touched_since(query.since)
+    |> page(query)
+    |> repo().all()
+  end
+
+  defp of_status(rows, nil), do: rows
+  defp of_status(rows, status), do: where(rows, [r], r.status == ^status)
+
+  defp received_before(rows, nil), do: rows
+  defp received_before(rows, before), do: where(rows, [r], r.received_at < ^before)
+
+  defp touched_since(rows, nil), do: rows
+
+  defp touched_since(rows, since),
     do:
-      from(r in Row, where: r.status == ^status, order_by: [desc: r.received_at]) |> repo().all()
+      where(
+        rows,
+        [r],
+        r.received_at >= ^since or r.sent_at >= ^since or r.answered_at >= ^since
+      )
+
+  defp page(rows, %Pipeline{since: since, limit: nil}) when since != nil, do: rows
+  defp page(rows, %Pipeline{limit: nil}), do: limit(rows, ^@page)
+  defp page(rows, %Pipeline{limit: wanted}), do: limit(rows, ^min(wanted, @most))
 
   defp repo, do: EhOsContract.Config.fetch!(:repo)
 end

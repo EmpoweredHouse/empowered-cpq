@@ -345,6 +345,43 @@ defmodule KestrowSales.QuotingTest do
     assert {:ok, %{needed_by: ~D[2028-06-30]}} = Quoting.quote_detail(actor, quote_id)
   end
 
+  test "the pipeline answers a page, newest first, and the next from where it stopped", %{
+    actor: actor
+  } do
+    [oldest, middle, newest] =
+      for hours <- [3, 2, 1] do
+        quote_id = Ecto.UUID.generate()
+
+        EhOsContract.Clock.at(DateTime.add(@received_at, -hours, :hour), fn ->
+          {:ok, ^quote_id} = Quoting.receive_inquiry(actor, quote_id, build(:leeds_inquiry))
+        end)
+
+        quote_id
+      end
+
+    {:ok, first} = Quoting.pipeline(actor, nil, limit: 2)
+    {:ok, next} = Quoting.pipeline(actor, nil, limit: 2, before: List.last(first).received_at)
+
+    assert {Enum.map(first, & &1.quote_id), Enum.map(next, & &1.quote_id)} ==
+             {[newest, middle], [oldest]}
+  end
+
+  test "the dashboard's weeks read only the quotes their weeks can count", %{actor: actor} do
+    long_ago = Ecto.UUID.generate()
+
+    EhOsContract.Clock.at(~U[2026-09-01 09:00:00Z], fn ->
+      {:ok, ^long_ago} = Quoting.receive_inquiry(actor, long_ago, build(:leeds_inquiry))
+    end)
+
+    recent = received(actor, build(:leeds_inquiry))
+    since = DateTime.to_iso8601(DateTime.add(@received_at, -1, :day))
+
+    {:ok, read} =
+      EhOsContract.call({:query, "kestrow-sales.pipeline"}, %{"since" => since}, actor: actor)
+
+    assert Enum.map(read, & &1.quote_id) == [recent]
+  end
+
   test "the dashboard's weeks go back two years at most", %{actor: actor} do
     stub(KestrowSales.ClockMock, :now, fn -> @received_at end)
     today = DateTime.to_date(@received_at)

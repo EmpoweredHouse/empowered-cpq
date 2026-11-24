@@ -72,10 +72,21 @@ defmodule KestrowSales.Quoting do
     end
   end
 
-  @doc "The quotes of `status`, or all of them, the newest first."
-  @spec pipeline(Actor.t(), atom() | nil) :: {:ok, [quote_row()]} | {:error, term()}
-  def pipeline(%Actor{} = actor, status \\ nil) do
-    params = if status, do: %{"status" => Atom.to_string(status)}, else: %{}
+  @doc """
+  The quotes of `status`, or all of them, the newest first, a page at a time: `page` takes
+  `limit:` (200 unless given, 500 at most) and `before:`, the time the last quote shown was
+  received, for the page after it.
+  """
+  @spec pipeline(Actor.t(), atom() | nil, keyword()) :: {:ok, [quote_row()]} | {:error, term()}
+  def pipeline(%Actor{} = actor, status \\ nil, page \\ []) do
+    params =
+      %{
+        "status" => status && Atom.to_string(status),
+        "limit" => page[:limit],
+        "before" => page[:before] && DateTime.to_iso8601(page[:before])
+      }
+      |> Map.reject(fn {_name, value} -> is_nil(value) end)
+
     EhOsContract.call({:query, "kestrow-sales.pipeline"}, params, actor: actor)
   end
 
@@ -102,7 +113,7 @@ defmodule KestrowSales.Quoting do
     now = Clock.current().now()
 
     with :ok <- within_reach(from, now),
-         {:ok, quotes} <- pipeline(actor),
+         {:ok, quotes} <- touched_since(actor, from),
          do: {:ok, Weeks.weeks(quotes, from, now)}
   end
 
@@ -308,6 +319,16 @@ defmodule KestrowSales.Quoting do
       nil -> {:error, :not_found}
       line -> {:ok, line}
     end
+  end
+
+  # The quotes the weeks from `from` count: received, sent or answered since, or lapsed since,
+  # which a quote sent 14 days before does; a day more for London's summer hour.
+  defp touched_since(actor, from) do
+    since = DateTime.new!(Date.add(from, -15), ~T[00:00:00])
+
+    EhOsContract.call(
+      {:query, "kestrow-sales.pipeline"},
+      %{"since" => DateTime.to_iso8601(since)}, actor: actor)
   end
 
   # By the Monday of each week, since every week from the week of `from` is built.

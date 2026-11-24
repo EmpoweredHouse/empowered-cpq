@@ -575,10 +575,16 @@ defmodule KestrowSales.Contracts.Quoting do
     field :handover, :handover
   end
 
-  query :pipeline, "The pipeline: quotes by status",
+  query :pipeline, "The pipeline: quotes by status, a page at a time",
     reads: :quotes,
     by: [:estimator, :engineer] do
     param :status, :quote_status, optional: true
+    param :limit, :integer, optional: true, label: "How many quotes, 200 unless said, 500 at most"
+    param :before, :timestamp, optional: true, label: "The quotes received before: the next page"
+
+    param :since, :timestamp,
+      optional: true,
+      label: "The quotes received, sent or answered since, however many"
   end
 
   query :quote_detail, "A quote, with its lines, reasons, price, estimate and handover",
