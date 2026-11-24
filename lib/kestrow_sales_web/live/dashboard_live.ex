@@ -14,7 +14,7 @@ defmodule KestrowSalesWeb.DashboardLive do
   use KestrowSalesWeb, :live_view
 
   alias KestrowSales.{Clock, Quoting}
-  alias KestrowSalesWeb.{Dashboard, Format}
+  alias KestrowSalesWeb.Dashboard
 
   @impl true
   def mount(_params, _session, socket),
@@ -55,7 +55,7 @@ defmodule KestrowSalesWeb.DashboardLive do
         <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px">
           <div style="display: flex; align-items: baseline; gap: 16px">
             <h1 class="k-title">How quoting is going</h1>
-            <p class="eh-caption" id="dashboard-caption">12 weeks to {Format.day(@d.ends)}</p>
+            <p class="eh-caption" id="dashboard-caption">12 weeks to {@d.ends}</p>
           </div>
           <div style="display: flex; align-items: center; gap: 12px">
             <div class="k-seg" role="group" aria-label="Weeks">

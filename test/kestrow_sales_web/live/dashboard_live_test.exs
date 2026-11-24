@@ -195,7 +195,7 @@ defmodule KestrowSalesWeb.DashboardLiveTest do
       conn |> signed_in("u-ruth", :estimator) |> live(~p"/dashboard?to=2020-01-06")
 
     # Two years back from 23 November 2026, less the eleven weeks before the window's last.
-    assert texts(view, "#dashboard-caption") == ["12 weeks to Sun 16 Feb"]
+    assert texts(view, "#dashboard-caption") == ["12 weeks to Sun 16 Feb 2025"]
     assert has_element?(view, "#weeks-back[disabled]")
     refute render(view) =~ "The dashboard could not be read"
   end

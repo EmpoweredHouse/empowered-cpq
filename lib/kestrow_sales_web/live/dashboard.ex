@@ -1,11 +1,12 @@
 defmodule KestrowSalesWeb.Dashboard do
   @moduledoc """
   The dashboard of the Sales design, "How quoting is going": twelve weeks, to this one or to an
-  earlier one (`window/2`), every figure from the log alone, the weeks `KestrowSales.Quoting.weeks/2` folds and the quotes the pipeline
-  answers (docs/quoting.md, "Decisions"). A week the log holds nothing for is drawn empty: no
-  column, no dot, "–" for its share and median, as a share of nothing is. Pure: it shapes the
-  figures and the charts' geometry, in the design's coordinates (columns 24 px in bands of 50,
-  a 228 px plot above a baseline at 236).
+  earlier one (`window/2`), every figure from the log alone, the weeks
+  `KestrowSales.Quoting.weeks/2` folds and the quotes the pipeline answers (docs/quoting.md,
+  "Decisions"). A week the log holds nothing for is drawn empty: no column, no dot, "–" for its
+  share and median, as a share of nothing is. Pure: it shapes the figures and the charts'
+  geometry, in the design's coordinates (columns 24 px in bands of 50, a 228 px plot above a
+  baseline at 236).
   """
 
   alias KestrowSales.{Clock, Quoting}
@@ -105,9 +106,14 @@ defmodule KestrowSalesWeb.Dashboard do
       weeks: weeks,
       now: now,
       this_week?: this_week?,
-      ends: if(this_week?, do: Clock.date(now), else: Date.add(last, 6))
+      ends: ends(if(this_week?, do: Clock.date(now), else: Date.add(last, 6)), now)
     })
     |> charts()
+  end
+
+  # The window's last day, with its year where that is not this year's.
+  defp ends(day, now) do
+    if day.year == Clock.date(now).year, do: Format.day(day), else: Format.date(day)
   end
 
   defp week(monday, i, figures, quotes) do
