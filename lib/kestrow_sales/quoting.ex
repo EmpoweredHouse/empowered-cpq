@@ -101,6 +101,10 @@ defmodule KestrowSales.Quoting do
     end
   end
 
+  @doc "How many weeks before this one `weeks/2` reaches back."
+  @spec most_weeks() :: pos_integer()
+  def most_weeks, do: @most_weeks
+
   @doc """
   The weeks of the dashboard, from the week of `from` to this one, each Monday's week counted from
   the quotes: `KestrowSales.Quoting.Weeks` says what each figure counts. Only what the log holds:

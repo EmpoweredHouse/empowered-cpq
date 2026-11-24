@@ -35,6 +35,6 @@ defmodule KestrowSalesWeb.FormatTest do
 
   test "the dashboard's weeks start on London's Monday" do
     # 23:30 UTC on Sunday 6 June is 00:30 on Monday 7 June in London: its week is 7 June's.
-    assert Dashboard.from(~U[2027-06-06 23:30:00Z]) == Date.add(~D[2027-06-07], -77)
+    assert Dashboard.window(nil, ~U[2027-06-06 23:30:00Z]).from == Date.add(~D[2027-06-07], -77)
   end
 end

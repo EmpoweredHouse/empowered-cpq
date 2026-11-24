@@ -324,6 +324,13 @@ Before the demonstration, on its installation:
   can do there and `/api` cannot.
 - **The dashboard's weeks are a context function over the pipeline**, folded in Elixir. Rejected:
   a contract query, which answers read-model rows, not computed weeks.
+- **The dashboard's twelve weeks move four weeks at a time**, back as far as the weeks reach and
+  forward to this week, and the URL's `to` names the last week shown, so a reload keeps them
+  (`KestrowSalesWeb.Dashboard.window/2`). Every figure follows the window, but a quote is judged
+  as it is now: one still unanswered past its four hours is broken in the week it was received,
+  and "Priced" and "Handed over" count the stage its quote has reached today. Michał asked for it
+  on 24 November, so that every chart can move. Rejected: a free range of days, which the design
+  has no control for.
 
 - **The catalogue is a constant of the release**, read at compile time. A decision may read
   nothing a replay would see differently, and a broken catalogue then fails the build. Rejected:
@@ -380,8 +387,8 @@ Before the demonstration, on its installation:
   received before the last one shown; quotes received at the same time can fall between two
   pages. The dashboard's weeks read every quote received, sent or answered since their first
   week, less 15 days for the quotes that lapse in it, and go back two years at most. Its dots,
-  medians, "Priced" and "Handed over" come from the pipeline's first page, so they undercount
-  once the twelve weeks hold more than 200 quotes.
+  medians, "Priced" and "Handed over" come from the pipeline's first page of the quotes received
+  before the window ends, so they undercount once the twelve weeks hold more than 200 quotes.
 - The inquiry reader's mock is stubbed with the phrase reader in every test (`setup_mocks/1`): a
   test that needs another reading expects it.
 - A test that dispatches drains once before it starts (`EhOsContract.Testing.drain/0`): what the
