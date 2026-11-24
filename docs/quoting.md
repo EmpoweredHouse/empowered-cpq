@@ -42,9 +42,10 @@ the form and nothing more.
   a window that ends before it starts is empty, a line of no family the catalogue has is left out.
 - **Without `ANTHROPIC_API_KEY`** (`config/runtime.exs`) it reads by phrases and calls no one:
   in tests, and in development unless the key is set when the server starts.
-- **An inquiry should cost 2 to 3 US cents**, at Anthropic's prices of November 2026, an
-  estimate until the smoke task measures it: some 2,000 tokens of prompt, read from the cache within five minutes of the last inquiry and written to
-  it otherwise, and 600 to 1,000 of output, thinking included, which is most of the cost.
+- **An inquiry should cost 1 to 2 US cents within five minutes of the last, and 2 to 3
+  otherwise**, at Anthropic's prices of November 2026, an estimate until the smoke task
+  measures it: some 2,000 tokens of prompt, read from the cache or written to it, and 600 to
+  1,000 of output, thinking included, which is most of the cost.
 - **To try it for real**, with the key in the shell, `mix kestrow_sales.read_inquiry --demo`
   reads Calder Vale's inquiry and prints the reading, the time and the tokens; `--story`
   compares Claude's readings of the story's inquiries with the phrase reader's; `--record` saves
@@ -260,7 +261,9 @@ Before the demonstration, on its installation:
   a refusal, the tokens run out, or an answer with no line of the catalogue. So every inquiry is
   read, and the four-hour promise is never suspended for Anthropic. The inquiry page, which shows
   the reader unavailable 15 seconds after an inquiry arrives, shows it for the development
-  stand-in, or where a reading waits more than 3 seconds in the queue behind 10 others. A failure is logged by its kind, a key Anthropic refuses as an error. Rejected:
+  stand-in, or where a reading waits more than 3 seconds in the queue behind 10 others. A
+  failure is logged by its kind, a key Anthropic refuses or a request Req cannot make as an
+  error. Rejected:
   `{:error, :unavailable}`, which has the effect retry Claude later while the inquiry waits
   unread and an estimator fills it by hand; and asking again for an answer that does not hold,
   which a schema-held answer seldom needs and the 15 seconds leave no time for.
@@ -271,7 +274,7 @@ Before the demonstration, on its installation:
 - **The seed reads its sample inquiries by phrases, with the effect's own function**
   (`KestrowSales.Quoting.ReadInquiry.read/2` with `KestrowSales.InquiryReaderImpl`), under the
   effect's key, since no queue runs while it seeds. The story's later steps were written for the
-  phrase reader's readings. The effect's job for each of the 13 inquiries still runs once the
+  phrase reader's readings. The effect's job for each of the story's inquiries still runs once the
   queues start, and asks the configured reader, Claude where the key is set, before its recording
   finds the seed's and records nothing more. Rejected: the configured reader for the seed, which
   can read otherwise and stop the seed at a later step.

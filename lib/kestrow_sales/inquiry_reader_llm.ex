@@ -14,11 +14,9 @@ defmodule KestrowSales.InquiryReaderLLM do
 
   **When Claude gives no reading**, the phrase reader reads at once, in the same job: the call
   timed out or failed, Anthropic answered 429, a 5xx or any other error, Claude refused or ran
-  out of tokens, or its answer held no line of the catalogue. So an inquiry is always read, the
-  page that waits for it does not show the reader unavailable, and the promise to price or ask
-  within four hours is not suspended for Anthropic's outage. A failure is logged by its kind. An
-  answer is not asked for again: the schema makes it valid JSON of the catalogue, and the inquiry
-  page shows the reader unavailable 15 seconds after an inquiry arrives, which leaves no time.
+  out of tokens, or its answer held no line of the catalogue. So an inquiry is always read. A
+  failure is logged by its kind. An answer is not asked for again. `docs/quoting.md`,
+  "Decisions", says why, and what the inquiry page shows meanwhile.
 
   The inquiry is the customer's words, their names among them, and it is sent to Anthropic. The
   log holds the reading's model, time and token counts, never the prompt or the answer.
