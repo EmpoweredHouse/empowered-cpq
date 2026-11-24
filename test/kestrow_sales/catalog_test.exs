@@ -61,6 +61,45 @@ defmodule KestrowSales.CatalogTest do
                    end
     end
 
+    test "two components of one SKU, or two families of one id", %{tmp_dir: dir} do
+      assert_raise ArgumentError,
+                   "the catalogue has no valid a single component by each id",
+                   fn ->
+                     load(
+                       dir,
+                       &Map.update!(&1, "components", fn [first | _] = all -> all ++ [first] end)
+                     )
+                   end
+
+      assert_raise ArgumentError, "the catalogue has no valid a single family by each id", fn ->
+        load(dir, &Map.update!(&1, "families", fn [first | _] = all -> all ++ [first] end))
+      end
+    end
+
+    test "two options of one attribute under one id", %{tmp_dir: dir} do
+      assert_raise ArgumentError, "the catalogue has no valid a single option by each id", fn ->
+        load(
+          dir,
+          &update_in(&1, ["families", Access.at(0), "attributes", Access.at(0), "options"], fn
+            [first | _] = options -> options ++ [first]
+          end)
+        )
+      end
+    end
+
+    test "a part counted less than once", %{tmp_dir: dir} do
+      assert_raise ArgumentError, "the catalogue has no valid quantity of at least 1", fn ->
+        load(
+          dir,
+          &put_in(
+            &1,
+            ["families", Access.at(0), "rules", Access.at(0), "adds", Access.at(0), "quantity"],
+            0
+          )
+        )
+      end
+    end
+
     test "a default that is no option", %{tmp_dir: dir} do
       assert_raise ArgumentError, "the catalogue has no valid default of hardware", fn ->
         load(

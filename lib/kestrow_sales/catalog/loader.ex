@@ -1,8 +1,9 @@
 defmodule KestrowSales.Catalog.Loader do
   @moduledoc """
-  Reads the catalogue's JSON into plain data, and refuses one that contradicts itself: a part
-  naming no component, a rule naming no attribute or no option, a default that is no option, a
-  labour rule without its minutes. It raises, naming what is wrong, so a broken catalogue fails
+  Reads the catalogue's JSON into plain data, and refuses one that contradicts itself: two
+  components of one SKU, two families or two options of one attribute under one id, a part
+  naming no component or counted less than once, a rule naming no attribute or no option, a
+  default that is no option, a labour rule without its minutes. It raises, naming what is wrong, so a broken catalogue fails
   the build rather than a quote.
   """
 
@@ -20,6 +21,8 @@ defmodule KestrowSales.Catalog.Loader do
 
   defp catalog(json) do
     components = Map.new(json["components"], &component/1)
+    unique!(Enum.map(json["components"], & &1["sku"]), "component")
+    unique!(Enum.map(json["families"], & &1["id"]), "family")
 
     %{
       version: string!(json, "version"),
@@ -82,20 +85,24 @@ defmodule KestrowSales.Catalog.Loader do
   defp options(nil, _components), do: nil
 
   defp options(json, components) do
-    for option <- json do
-      %{
-        id: string!(option, "id"),
-        label: string!(option, "label"),
-        count: option["count"],
-        parts: Enum.map(option["parts"] || [], &part(&1, components))
-      }
-    end
+    options =
+      for option <- json do
+        %{
+          id: string!(option, "id"),
+          label: string!(option, "label"),
+          count: option["count"] && positive!(option, "count"),
+          parts: Enum.map(option["parts"] || [], &part(&1, components))
+        }
+      end
+
+    unique!(Enum.map(options, & &1.id), "option")
+    options
   end
 
   defp part(json, components) do
     sku = string!(json, "sku")
     known!(Map.has_key?(components, sku), "component #{sku}")
-    %{sku: sku, quantity: integer!(json, "quantity"), times: json["times"]}
+    %{sku: sku, quantity: positive!(json, "quantity"), times: json["times"]}
   end
 
   defp rule(json, attributes, components) do
@@ -190,6 +197,13 @@ defmodule KestrowSales.Catalog.Loader do
   defp string!(json, key) do
     value = json[key]
     known!(is_binary(value), key)
+    value
+  end
+
+  # A count of something there is at least one of: a part's quantity, an option's count.
+  defp positive!(json, key) do
+    value = json[key]
+    known!(is_integer(value) and value >= 1, "#{key} of at least 1")
     value
   end
 
