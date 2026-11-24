@@ -80,9 +80,15 @@ defmodule KestrowSales.InquiryReaderLLM.AnswerTest do
         "width_mm" => {longest, 90, "926 wide"}
       })
 
-    assert {fields(answer) |> hd(), fields(answer) |> Enum.at(3)} ==
-             {{"quantity", nil, 0, "about 10"},
-              {"width_mm", String.duplicate("9", 64), 90, "926 wide"}}
+    assert fields(answer) == [
+             {"quantity", nil, 0, "about 10"},
+             {"fire_rating", nil, 0, nil},
+             {"leaves", nil, 0, nil},
+             {"width_mm", String.duplicate("9", 64), 90, "926 wide"},
+             {"height_mm", nil, 0, nil},
+             {"glazing", nil, 0, nil},
+             {"hardware", nil, 0, nil}
+           ]
   end
 
   test "a confidence is held between 0 and 100, and a missing one is 0" do
@@ -189,6 +195,23 @@ defmodule KestrowSales.InquiryReaderLLM.AnswerTest do
              {nil, nil, nil},
              {~D[2027-01-11], nil, ~D[2027-01-31]}
            ]
+  end
+
+  test "text the event cannot hold, and a day outside the years 1 to 9999, are empty" do
+    {:ok, reading} =
+      Answer.reading(
+        Map.merge(answer(%{}), %{
+          "site" => "Station Hotel\u0000",
+          "contact_name" => "Gary\u0000Lund",
+          "requested_from" => "0000-01-11",
+          "needed_by" => "0000-01-31"
+        }),
+        @text
+      )
+
+    assert {reading.site_hint, reading.contact_name, reading.contact_role, reading.requested_from,
+            reading.requested_to, reading.needed_by} ==
+             {nil, nil, "Site Manager", nil, ~D[2027-01-29], nil}
   end
 
   test "the site and who wrote are trimmed, and empty or not words are left out" do

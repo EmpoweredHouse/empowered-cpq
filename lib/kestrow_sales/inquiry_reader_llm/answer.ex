@@ -7,7 +7,8 @@ defmodule KestrowSales.InquiryReaderLLM.Answer do
   confidence 0, as is every empty value and a number too long to be a code; a confidence is held
   between 0 and 100. A source the inquiry does not hold is found in it again with its spaces,
   case and quotes made loose, or else left empty, so the words a page lights are the customer's
-  own. A date that is not one is empty, and so is a window that ends before it starts.
+  own. Text the event cannot hold is empty; so is a date that is not one or is outside the years
+  1 to 9999, and a window that ends before it starts.
 
   An answer with no line of the catalogue is no reading, `{:error, :no_line}`: the reader's
   promise is at least one line.
@@ -123,19 +124,19 @@ defmodule KestrowSales.InquiryReaderLLM.Answer do
   defp loose(dash) when dash in ["-", "–", "—"], do: "[-–—]"
   defp loose(grapheme), do: Regex.escape(grapheme)
 
+  # Text the event's `:string` takes: no NUL, which the log cannot hold.
   defp words(words) when is_binary(words) do
-    case String.trim(words) do
-      "" -> nil
-      words -> words
-    end
+    words = String.trim(words)
+    if words != "" and EhOsContract.Codec.text?(words), do: words
   end
 
   defp words(_words), do: nil
 
+  # A day the event's `:date` takes: in the years 1 to 9999.
   defp date(iso) when is_binary(iso) do
     case Date.from_iso8601(iso) do
-      {:ok, date} -> date
-      {:error, _reason} -> nil
+      {:ok, %Date{year: year} = date} when year in 1..9999 -> date
+      _not_one -> nil
     end
   end
 
