@@ -61,6 +61,17 @@ defmodule KestrowSales.EmptyTheDemoDataTest do
            ]
   end
 
+  test "a rollback past the migration stops there, so that it cannot empty the database twice" do
+    unless Code.ensure_loaded?(@migration), do: Code.require_file(@path)
+
+    assert_raise Ecto.MigrationError, ~r/nothing gives it back/, fn ->
+      Ecto.Migrator.down(Repo, @version, @migration, log: false, migration_lock: false)
+    end
+
+    assert Repo.query!("SELECT 1 FROM schema_migrations WHERE version = $1", [@version]).rows ==
+             [[1]]
+  end
+
   defp migrate do
     unless Code.ensure_loaded?(@migration), do: Code.require_file(@path)
     # The sandbox has one connection, and the lock would hold it while the migration waits for it.

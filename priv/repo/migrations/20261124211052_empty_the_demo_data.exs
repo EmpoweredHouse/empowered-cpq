@@ -44,5 +44,10 @@ defmodule KestrowSales.Repo.Migrations.EmptyTheDemoData do
     """)
   end
 
-  def down, do: :ok
+  def down do
+    raise Ecto.MigrationError,
+      message:
+        "20261124211052 emptied the application's data, and nothing gives it back: a rollback " <>
+          "past it would leave it to empty the database again at the next migrate"
+  end
 end
