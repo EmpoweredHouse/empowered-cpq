@@ -287,9 +287,6 @@ defmodule KestrowSalesWeb.DashboardLive do
                   <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--error-ink)"></span>Broken
                 </li>
                 <li style="display: flex; align-items: center; gap: 6px">
-                  <span style="width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--text-tertiary)"></span>Suspended
-                </li>
-                <li style="display: flex; align-items: center; gap: 6px">
                   <span style="width: 12px; height: 2px; background: var(--accent-mark)"></span>Median
                 </li>
               </ul>

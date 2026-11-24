@@ -11,7 +11,7 @@ defmodule KestrowSalesWeb.DashboardLiveTest do
     :ok
   end
 
-  test "an empty log draws twelve empty weeks, and no share of nothing", %{conn: conn} do
+  test "an empty log draws empty weeks, and no share of nothing", %{conn: conn} do
     {:ok, view, _html} = conn |> signed_in("u-ruth", :estimator) |> live(~p"/dashboard")
 
     assert texts(view, "#dashboard-caption") == ["12 weeks to Wed 25 Nov"]
@@ -93,6 +93,18 @@ defmodule KestrowSalesWeb.DashboardLiveTest do
            ]
 
     assert texts(view, "#reasons .eh-caption .k-mono") == ["6", "2"]
+  end
+
+  test "a quote received before the twelve weeks counts in none of them", %{conn: conn} do
+    seeded()
+    # The twelve weeks to 27 January begin on 9 November: KQ-0129, received in the week of 26
+    # October and the one handed over, is left out.
+    now(~U[2027-01-27 08:40:00Z])
+    {:ok, view, _html} = conn |> signed_in("u-ruth", :estimator) |> live(~p"/dashboard")
+
+    assert {texts(view, "#funnel h2"), texts(view, "#funnel li")} ==
+             {["Where the 12 inquiries went"],
+              ["Received 12", "Priced 7", "Sent 4", "Accepted 1", "Handed over 0"]}
   end
 
   test "the table shows the same weeks, as the charts' accessible twin", %{conn: conn} do

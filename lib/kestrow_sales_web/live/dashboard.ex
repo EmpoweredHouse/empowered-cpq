@@ -76,7 +76,6 @@ defmodule KestrowSalesWeb.Dashboard do
       dx = (:erlang.phash2(quote.quote_id, 1000) / 1000 - 0.5) * 26
 
       %{
-        dx: dx,
         x: 32 + i * 50 + 25 + dx,
         h: min(seconds / 3600, 7.9),
         kind: if(seconds > @four_hours, do: :broken, else: :kept)
@@ -232,7 +231,7 @@ defmodule KestrowSalesWeb.Dashboard do
   defp n(v), do: v |> Kernel.*(1.0) |> Float.round(2) |> to_string()
 
   # The weekly share priced automatically, from none to all: a point for each week with
-  # inquiries, so a week without any is a gap, and no line at all when none had any.
+  # inquiries, the line joining them over a week without any, and no line when none had any.
   defp spark(weeks) do
     step = 60 / max(length(weeks) - 1, 1)
     points = for w <- weeks, w.total > 0, do: {2 + w.index * step, 20 - w.auto / w.total * 18}
