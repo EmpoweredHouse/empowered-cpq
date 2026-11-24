@@ -70,6 +70,32 @@ defmodule KestrowSales.InquiryReaderImpl do
 
   @months ~w(january february march april may june july august september october november december)
 
+  # The patterns built from parts, compiled once, when this module compiles.
+  @needed_by Regex.compile!("\\bby the end of (#{Enum.join(@months, "|")})\\b", "i")
+
+  # "between 11 and 29 January", "from 11 January to 29 January", or "1–12 February": a month
+  # written with its capital, so "2 may need" is no window.
+  @month "(" <> Enum.map_join(@months, "|", &String.capitalize/1) <> ")"
+  @day "(\\d{1,2})(?:st|nd|rd|th)?"
+  @start "#{@day}(?:\\s+#{@month})?(?:\\s+\\d{4})?"
+  @finish "#{@day}\\s+#{@month}(?:\\s+(\\d{4}))?"
+  @windows [
+    Regex.compile!(
+      "\\b(?:[Bb]etween|[Ff]rom)\\s+#{@start}\\s+(?:and|to|until|-|–)\\s+#{@finish}"
+    ),
+    Regex.compile!("\\b#{@start}\\s*(?:-|–)\\s*#{@finish}")
+  ]
+
+  # A sign-off is followed by a comma or a line break, or by the name alone at the end of its
+  # line: "Thank you. We need…" names nobody. The role is the line under the name, up to a comma
+  # ("Package Manager, Calder Vale Construction Ltd").
+  @word "[A-Z][A-Za-z'’]*[a-z]"
+  @name "#{@word}(?:[ -]#{@word})?"
+  @sign_off "(?i:many thanks|thank you|thanks|kind regards|best regards|regards|best wishes|cheers)(?! (?i:in advance))"
+  @after_sign_off ",\\s*|[!.]?[ \\t]*\\r?\\n\\s*|[ \\t]+(?=#{@name}[ \\t]*(?:\\r?\\n|$))"
+  @role "(?:[ \\t]*\\r?\\n[ \\t]*(?!Sent from)([A-Z][A-Za-z&'’ -]{1,60}?)[ \\t]*(?:,|\\r?\\n|$))?"
+  @contact Regex.compile!("\\b#{@sign_off}\\b(?:#{@after_sign_off})(#{@name})#{@role}")
+
   @impl true
   def read(text, received_on) do
     found =
@@ -225,29 +251,14 @@ defmodule KestrowSales.InquiryReaderImpl do
   end
 
   defp needed_by(text, received_on) do
-    case Regex.run(~r/\bby the end of (#{Enum.join(@months, "|")})\b/i, text) do
+    case Regex.run(@needed_by, text) do
       [_match, month] -> end_of_next(month, received_on)
       nil -> nil
     end
   end
 
-  # "between 11 and 29 January", "from 11 January to 29 January", or "1–12 February": a month
-  # written with its capital, so "2 may need" is no window.
-  defp window(text, received_on) do
-    months = "(" <> Enum.map_join(@months, "|", &String.capitalize/1) <> ")"
-    day = "(\\d{1,2})(?:st|nd|rd|th)?"
-    start = "#{day}(?:\\s+#{months})?(?:\\s+\\d{4})?"
-    finish = "#{day}\\s+#{months}(?:\\s+(\\d{4}))?"
-
-    [
-      Regex.compile!(
-        "\\b(?:[Bb]etween|[Ff]rom)\\s+#{start}\\s+(?:and|to|until|-|–)\\s+#{finish}"
-      ),
-      Regex.compile!("\\b#{start}\\s*(?:-|–)\\s*#{finish}")
-    ]
-    |> Enum.find_value(&Regex.run(&1, text))
-    |> dated_window(received_on)
-  end
+  defp window(text, received_on),
+    do: @windows |> Enum.find_value(&Regex.run(&1, text)) |> dated_window(received_on)
 
   defp dated_window([_match, from_day, from_month, to_day, to_month | year], received_on),
     do: dated_window(from_day, from_month, to_day, to_month, year, received_on)
@@ -294,27 +305,7 @@ defmodule KestrowSales.InquiryReaderImpl do
 
   defp month_number(month), do: Enum.find_index(@months, &(&1 == String.downcase(month))) + 1
 
-  # A sign-off is followed by a comma or a line break, or by the name alone at the end of its line:
-  # "Thank you. We need…" names nobody. The role is the line under the name, up to a comma
-  # ("Package Manager, Calder Vale Construction Ltd").
-  defp contact(text) do
-    word = "[A-Z][A-Za-z'’]*[a-z]"
-    name = "#{word}(?:[ -]#{word})?"
-
-    sign_off =
-      "(?i:many thanks|thank you|thanks|kind regards|best regards|regards|best wishes|cheers)(?! (?i:in advance))"
-
-    after_sign_off = ",\\s*|[!.]?[ \\t]*\\r?\\n\\s*|[ \\t]+(?=#{name}[ \\t]*(?:\\r?\\n|$))"
-
-    role =
-      "(?:[ \\t]*\\r?\\n[ \\t]*(?!Sent from)([A-Z][A-Za-z&'’ -]{1,60}?)[ \\t]*(?:,|\\r?\\n|$))?"
-
-    "\\b#{sign_off}\\b(?:#{after_sign_off})(#{name})#{role}"
-    |> Regex.compile!()
-    |> Regex.scan(text)
-    |> List.last()
-    |> signed()
-  end
+  defp contact(text), do: @contact |> Regex.scan(text) |> List.last() |> signed()
 
   defp signed(nil), do: {nil, nil}
   defp signed([_match, name]), do: {name, nil}

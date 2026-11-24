@@ -17,7 +17,7 @@ defmodule KestrowSales.Quoting.Quotes do
 
   import Ecto.Query, only: [from: 2]
 
-  alias KestrowSales.Domain.Values.QuoteLine
+  alias KestrowSales.Quoting.Lines
 
   @no_estimate [
     earliest_start: nil,
@@ -72,12 +72,13 @@ defmodule KestrowSales.Quoting.Quotes do
 
   @impl true
   def line_evaluated(%LineEvaluated{} = event),
-    do: change(event.quote_id, &[lines: put_line(&1.lines, line(event))])
+    do: change(event.quote_id, &[lines: put_line(&1.lines, Lines.checked(event))])
 
   @impl true
   def line_corrected(%LineCorrected{} = event) do
     change(event.quote_id, fn row ->
-      [lines: put_line(row.lines, line(event)), status: :in_review, total: nil] ++ @no_estimate
+      [lines: put_line(row.lines, Lines.checked(event)), status: :in_review, total: nil] ++
+        @no_estimate
     end)
   end
 
@@ -194,24 +195,11 @@ defmodule KestrowSales.Quoting.Quotes do
     :ok
   end
 
-  defp line(event) do
-    %QuoteLine{
-      line_id: event.line_id,
-      fields: event.fields,
-      evaluation: event.evaluation,
-      progress: :checked
-    }
-  end
-
   defp referred(event, progress, route) do
     change(event.quote_id, fn row ->
       lines =
-        Enum.map(row.lines, fn
-          %QuoteLine{line_id: id} = line when id == event.line_id ->
-            %{line | progress: progress, referred_with: with_reasons(line, event.reasons)}
-
-          line ->
-            line
+        Lines.change(row.lines, event.line_id, fn line ->
+          %{line | progress: progress, referred_with: with_reasons(line, event.reasons)}
         end)
 
       [lines: lines, status: :in_review, route: senior(row.route, route)]
@@ -240,17 +228,9 @@ defmodule KestrowSales.Quoting.Quotes do
     end)
   end
 
-  defp changed_line(event, changes, change) do
-    change(event.quote_id, fn row ->
-      lines =
-        Enum.map(row.lines, fn
-          %QuoteLine{line_id: id} = line when id == event.line_id -> change.(line)
-          line -> line
-        end)
-
-      [{:lines, lines} | changes]
-    end)
-  end
+  defp changed_line(event, changes, change),
+    do:
+      change(event.quote_id, &[{:lines, Lines.change(&1.lines, event.line_id, change)} | changes])
 
   # A quote an estimator read by hand needed a person, whatever its lines need after.
   defp read_route(:estimator), do: :estimator
@@ -269,17 +249,14 @@ defmodule KestrowSales.Quoting.Quotes do
 
   # A line checked again keeps the reasons it was referred with before, and loses an engineer's
   # decision, which was on the line as it stood: a line referred again waits for a new one.
-  defp put_line(lines, line) do
-    case Enum.find_index(lines, &(&1.line_id == line.line_id)) do
-      nil ->
-        List.insert_at(lines, -1, line)
+  defp put_line(lines, line),
+    do: Lines.put(lines, line, &%{&2 | referred_with: &1.referred_with})
 
-      index ->
-        List.update_at(lines, index, &%{line | referred_with: &1.referred_with})
-    end
+  # A change that needs nothing of the row: a quote this read model has no row of changes nothing.
+  defp set(quote_id, changes) do
+    repo().update_all(from(r in Row, where: r.quote_id == ^quote_id), set: changes)
+    :ok
   end
-
-  defp set(quote_id, changes), do: change(quote_id, fn _row -> changes end)
 
   # A quote this read model has no row of has nothing to change.
   defp change(quote_id, changes) do

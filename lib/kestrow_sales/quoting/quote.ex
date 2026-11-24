@@ -20,7 +20,7 @@ defmodule KestrowSales.Quoting.Quote do
   alias KestrowSales.Catalog
   alias KestrowSales.Catalog.Rules
   alias KestrowSales.Domain.Values.{Correction, LineField, QuoteLine}
-  alias KestrowSales.Quoting.EstimateRequest
+  alias KestrowSales.Quoting.{EstimateRequest, Lines}
 
   # The days after the day it is sent, which is the first of its 14.
   @valid_days_after 13
@@ -212,6 +212,8 @@ defmodule KestrowSales.Quoting.Quote do
   defp price(command, line, state) do
     others = Enum.reject(state.lines, &(&1.line_id == line.line_id))
 
+    # Each emit names its events as literals, which the engine checks against `emits:` when this
+    # compiles: so the line's price is written once for each way it is priced.
     cond do
       not priceable?(line) ->
         reject(:priced_when_nothing_stops_it)
@@ -361,31 +363,8 @@ defmodule KestrowSales.Quoting.Quote do
 
   defp line(state, line_id), do: Enum.find(state.lines, &(&1.line_id == line_id))
 
-  defp checked(state, event) do
-    line = %QuoteLine{
-      line_id: event.line_id,
-      fields: event.fields,
-      evaluation: event.evaluation,
-      progress: :checked
-    }
+  defp checked(state, event), do: %{state | lines: Lines.put(state.lines, Lines.checked(event))}
 
-    %{state | lines: put_line(state.lines, line)}
-  end
-
-  defp progressed(state, line_id, progress) do
-    lines =
-      Enum.map(state.lines, fn
-        %QuoteLine{line_id: ^line_id} = line -> %{line | progress: progress}
-        line -> line
-      end)
-
-    %{state | lines: lines}
-  end
-
-  defp put_line(lines, line) do
-    case Enum.find_index(lines, &(&1.line_id == line.line_id)) do
-      nil -> List.insert_at(lines, -1, line)
-      index -> List.replace_at(lines, index, line)
-    end
-  end
+  defp progressed(state, line_id, progress),
+    do: %{state | lines: Lines.change(state.lines, line_id, &%{&1 | progress: progress})}
 end
