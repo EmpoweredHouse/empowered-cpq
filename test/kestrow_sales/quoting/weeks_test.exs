@@ -80,6 +80,14 @@ defmodule KestrowSales.Quoting.WeeksTest do
     assert week.referred_for == %{missing: 1, uncertain: 1, incompatible: 0, non_standard: 0}
   end
 
+  test "a quote counts in the week of its London day" do
+    # 23:30 UTC on Sunday 6 June 2027 is 00:30 on Monday 7 June in London.
+    quote = row(received_at: ~U[2027-06-06 23:30:00.000000Z])
+    weeks = Weeks.weeks([quote], ~D[2027-05-31], ~U[2027-06-08 12:00:00.000000Z])
+
+    assert Enum.map(weeks, &{&1.week, &1.received}) == [{~D[2027-05-31], 0}, {~D[2027-06-07], 1}]
+  end
+
   defp row(changes), do: build(:accepted_quote, [received_at: @received] ++ changes)
 
   defp line_referred_with(kinds),

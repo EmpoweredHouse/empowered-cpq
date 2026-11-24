@@ -265,6 +265,42 @@ defmodule KestrowSales.QuotingTest do
              {Date.beginning_of_week(DateTime.to_date(@received_at)), 2, 1, 1}
   end
 
+  test "a quote sent after midnight in London summer time is valid from London's day", %{
+    actor: actor,
+    session: session
+  } do
+    quote_id = priced_with_site(actor)
+
+    stub(KestrowSales.FieldServiceMock, :estimate_installation_window, fn _, _ ->
+      {:ok, build(:installation_estimate)}
+    end)
+
+    {:ok, _estimate} = Quoting.estimate_installation(actor, session, quote_id)
+
+    EhOsContract.Clock.at(~U[2027-06-01 23:30:00Z], fn ->
+      command(actor, "send_quote", %{"quote_id" => quote_id})
+    end)
+
+    # 00:30 on 2 June in London: valid through 15 June, the day before it lapses.
+    assert {:ok, %{valid_until: ~D[2027-06-15]}} = Quoting.quote_detail(actor, quote_id)
+  end
+
+  test "an inquiry received after midnight in London summer time is read on London's day", %{
+    actor: actor
+  } do
+    quote_id = Ecto.UUID.generate()
+    params = Map.put(build(:leeds_inquiry), "raw_text", "12 FD30 doors, by the end of June.")
+
+    EhOsContract.Clock.at(~U[2027-06-30 23:30:00Z], fn ->
+      {:ok, ^quote_id} = Quoting.receive_inquiry(actor, quote_id, params)
+    end)
+
+    Testing.drain()
+
+    # 00:30 on 1 July in London: the end of June next is a year away.
+    assert {:ok, %{needed_by: ~D[2028-06-30]}} = Quoting.quote_detail(actor, quote_id)
+  end
+
   test "the dashboard's weeks go back two years at most", %{actor: actor} do
     stub(KestrowSales.ClockMock, :now, fn -> @received_at end)
     today = DateTime.to_date(@received_at)

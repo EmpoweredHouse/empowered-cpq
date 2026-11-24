@@ -123,7 +123,7 @@ defmodule KestrowSales.Quoting.Quote do
 
   @impl true
   def send_quote(%SendQuote{} = command, %State{site_confirmed: true, estimated: true}) do
-    sent_on = DateTime.to_date(command.__meta__.occurred_at)
+    sent_on = KestrowSales.Clock.date(command.__meta__.occurred_at)
 
     emit(%SentToCustomer{
       quote_id: command.quote_id,

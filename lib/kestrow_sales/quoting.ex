@@ -321,7 +321,7 @@ defmodule KestrowSales.Quoting do
 
   # By the Monday of each week, since every week from the week of `from` is built.
   defp within_reach(from, now) do
-    this_week = now |> DateTime.to_date() |> Date.beginning_of_week(:monday)
+    this_week = now |> Clock.date() |> Date.beginning_of_week(:monday)
     earliest = Date.add(this_week, -7 * @most_weeks)
 
     if Date.compare(Date.beginning_of_week(from, :monday), earliest) == :lt,

@@ -8,6 +8,8 @@
 import Config
 
 config :kestrow_sales, KestrowSales.Clock, impl: KestrowSales.ClockImpl
+# Kestrow works in London: business dates are London's (`KestrowSales.Clock`).
+config :elixir, :time_zone_database, Tz.TimeZoneDatabase
 config :kestrow_sales, KestrowSales.Seed, production_environments: ["production"]
 config :kestrow_sales, KestrowSales.Access, impl: KestrowSales.AccessImpl
 config :kestrow_sales, KestrowSales.InquiryReader, impl: KestrowSales.InquiryReaderImpl

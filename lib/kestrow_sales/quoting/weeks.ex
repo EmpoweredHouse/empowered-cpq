@@ -3,8 +3,8 @@ defmodule KestrowSales.Quoting.Weeks do
   The dashboard's weeks, folded from the quotes the pipeline answers: pure, so a page's figures
   are those of the rows it is given.
 
-  A week starts on a Monday, by the UTC day of each time. Each figure is counted in the week of
-  the time it is about:
+  A week starts on a Monday, by the London day of each time (`KestrowSales.Clock.date/1`). Each
+  figure is counted in the week of the time it is about:
 
   - by when the inquiry was **received**: `received`; by route, `without_a_person`,
     `through_estimator` and `through_engineer` (a quote counts once its route is known); the
@@ -16,6 +16,8 @@ defmodule KestrowSales.Quoting.Weeks do
   - by when the customer **answered**: `accepted`, `accepted_value` and `declined`; a quote that
     lapsed counts as `lapsed` in the week its 14 days ended.
   """
+
+  alias KestrowSales.Clock
 
   @four_hours 4 * 60 * 60
   @validity_days 14
@@ -43,7 +45,7 @@ defmodule KestrowSales.Quoting.Weeks do
   @doc "The weeks from the week of `from` to the week of `now`, from `quotes`."
   @spec weeks([struct()], Date.t(), DateTime.t()) :: [week()]
   def weeks(quotes, from, now) do
-    mondays = mondays(monday(from), monday(DateTime.to_date(now)))
+    mondays = mondays(monday(from), monday(Clock.date(now)))
     empty = Map.new(mondays, &{&1, empty(&1)})
 
     quotes
@@ -145,7 +147,7 @@ defmodule KestrowSales.Quoting.Weeks do
     }
   end
 
-  defp week_of(%DateTime{} = time), do: time |> DateTime.to_date() |> monday()
+  defp week_of(%DateTime{} = time), do: time |> Clock.date() |> monday()
 
   defp monday(date), do: Date.beginning_of_week(date, :monday)
 

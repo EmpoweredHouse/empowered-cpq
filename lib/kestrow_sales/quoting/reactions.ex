@@ -82,7 +82,7 @@ defmodule KestrowSales.Quoting.ReadInquiry do
   """
   @spec read(InquiryReceived.t()) :: {:ok, EhOsContract.Receipt.t()} | {:error, term()}
   def read(%InquiryReceived{} = event) do
-    received_on = DateTime.to_date(event.__meta__.occurred_at)
+    received_on = KestrowSales.Clock.date(event.__meta__.occurred_at)
 
     with {:ok, reading} <-
            Dependency.observe(Quoting, :inquiry_reader, fn ->

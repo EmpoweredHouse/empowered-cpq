@@ -213,6 +213,11 @@ Before the demonstration, on its installation:
 
 ## Decisions
 
+- **Business dates are London's** (`KestrowSales.Clock`, with the `tz` time zone database): a
+  quote's last valid day, the day an inquiry arrived, which the reader dates "the end of June"
+  from, and the dashboard's weeks. Rejected: the UTC day, which in summer time dates a quote sent
+  after midnight a day early.
+
 - **References are a sequence the host supplies** (`supplied_by: :host`). Rejected: a number the
   decision computes, which would read outside state; a Postgres sequence, whose first number
   cannot change without DDL; the `KS-` and the end of the quote's id, which a non-UUID id at
@@ -265,8 +270,7 @@ Before the demonstration, on its installation:
   demonstration (23 November), and the seed's actor records KQ-0129's handover too; narrowing it
   to the application's own actor needs the process owner's agreement.
 - **The weeks know no outage.** `Weeks` counts a quote answered after four hours as late even
-  while the reader was out, which suspends the promise; the engine's report says which. Weeks
-  are by the UTC day.
+  while the reader was out, which suspends the promise; the engine's report says which.
 - **A line of a product the catalogue lacks has no way forward.** It arises when an estimator
   records a reading by hand with a mistyped family: no command changes a line's family or closes
   a quote never sent, and a second reading is not checked.
