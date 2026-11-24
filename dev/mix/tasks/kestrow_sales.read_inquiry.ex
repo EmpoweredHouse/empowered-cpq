@@ -17,9 +17,9 @@ defmodule Mix.Tasks.KestrowSales.ReadInquiry do
     * `--received` is the day the inquiry arrived, as an ISO date; today, London's, by default.
     * `--deadline` gives the call that many milliseconds instead of the reader's 12,000, to see
       how long Claude takes where it takes longer.
-    * `--record PATH` writes Anthropic's whole answer to `PATH`: the recorded answer
+    * `--record PATH` writes Anthropic's whole answer to `PATH`: the answer
       `test/kestrow_sales/inquiry_reader_llm_test.exs` reads is
-      `test/fixtures/inquiry_reader_llm/calder_vale.json`. It holds the words Claude quoted from
+      `test/fixtures/inquiry_reader_llm/calder_vale.json`, written by hand until it is recorded. It holds the words Claude quoted from
       the inquiry, so record only an inquiry that is made up, as the demonstration's are.
     * `--story` reads every inquiry of the demonstration's story (`KestrowSales.Demo`) on the
       day it is received there, with Claude and with phrases, and prints where the two differ: a

@@ -373,7 +373,7 @@ defmodule KestrowSales.InquiryReaderLLMTest do
     end
   end
 
-  # Anthropic's answer as it came, byte for byte.
+  # Calder Vale's answer, in Anthropic's shape: written by hand until the smoke task records one.
   defp recorded(conn) do
     conn
     |> Plug.Conn.put_resp_content_type("application/json")

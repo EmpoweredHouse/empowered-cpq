@@ -138,9 +138,10 @@ replaces one. The `ehos-app:elixir` skill has the examples.
 
 - `test/kestrow_sales_web/quoting_api_test.exs` is the pattern for a command over `/api`: every
   capability refused without its credential, and each command taken with one.
-- The language model's reader is tested against a stub of Anthropic, a recorded answer among
-  them (`test/fixtures/inquiry_reader_llm/`); no test calls Anthropic, and `config/runtime.exs`
-  gives tests no key.
+- The language model's reader is tested against a stub of Anthropic. Calder Vale's answer
+  (`test/fixtures/inquiry_reader_llm/`) is in Anthropic's shape, written by hand until
+  `mix kestrow_sales.read_inquiry --record` records a real one. No test calls Anthropic, and
+  `config/runtime.exs` gives tests no key.
 - `setup_mocks/1` stubs `KestrowSales.InquiryReaderMock` with the phrase reader;
   `KestrowSales.FieldServiceMock` has no default, so a test that reaches field service expects it.
 - A test that dispatches drains once first (`EhOsContract.Testing.drain/0`): the log before the

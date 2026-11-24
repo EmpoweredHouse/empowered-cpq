@@ -87,9 +87,11 @@ it is the router's pipelines' and the context's, which takes the actor.
 
 ## This application's rules
 
-- **Behaviours**: `KestrowSales.InquiryReader`, the external `inquiry_reader`, whose
-  implementation reads with Claude over HTTP (`KestrowSales.InquiryReaderLLM`), and by phrases
-  where it has no key or Claude gives no reading; and
+- **Behaviours**: `KestrowSales.InquiryReader`, the external `inquiry_reader`, which has two
+  real implementations. `KestrowSales.InquiryReaderLLM`, in a file of its own, is the configured
+  one and reads with Claude over HTTP. `KestrowSales.InquiryReaderImpl`, beside the behaviour, is
+  the phrase reader, a pure module that the LLM reader and the seed name directly, where they
+  mean it and no other; and
   `KestrowSales.FieldService`, the external `field_service`, called over HTTP as the person.
   Both are mocked in `test/support/mocks.ex`; the reader's mock defaults to the phrase reader,
   which reaches nothing outside the application.

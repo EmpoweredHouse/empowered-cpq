@@ -42,8 +42,8 @@ the form and nothing more.
   a window that ends before it starts is empty, a line of no family the catalogue has is left out.
 - **Without `ANTHROPIC_API_KEY`** (`config/runtime.exs`) it reads by phrases and calls no one:
   in tests, and in development unless the key is set when the server starts.
-- **An inquiry costs 2 to 3 US cents**, at Anthropic's prices of November 2026: some 2,000
-  tokens of prompt, read from the cache within five minutes of the last inquiry and written to
+- **An inquiry should cost 2 to 3 US cents**, at Anthropic's prices of November 2026, an
+  estimate until the smoke task measures it: some 2,000 tokens of prompt, read from the cache within five minutes of the last inquiry and written to
   it otherwise, and 600 to 1,000 of output, thinking included, which is most of the cost.
 - **To try it for real**, with the key in the shell, `mix kestrow_sales.read_inquiry --demo`
   reads Calder Vale's inquiry and prints the reading, the time and the tokens; `--story`
@@ -51,9 +51,9 @@ the form and nothing more.
   Anthropic's answer as the fixture the reader's test reads.
 - **The first reading of the day is the slowest**: Anthropic compiles a new schema on its first
   request and keeps it 24 hours, and the prompt's cache lasts five minutes, each per workspace.
-  Before a demonstration, read Calder Vale's inquiry with the smoke task and the installation's
-  key, not on the installation, where it would take the reference the presenter's inquiry is
-  to have.
+  Before a demonstration, read Calder Vale's inquiry with the smoke task and a key of the
+  installation's Anthropic workspace, not on the installation, where it would take the
+  reference the presenter's inquiry is to have.
 
 ## The catalogue and its rules
 
@@ -258,9 +258,9 @@ Before the demonstration, on its installation:
 - **Where Claude gives no reading, the phrase reader reads at once**, in the same job: no answer
   within 12 seconds for the whole call, Anthropic unreachable, a 429, a 5xx or any other status,
   a refusal, the tokens run out, or an answer with no line of the catalogue. So every inquiry is
-  read, the four-hour promise is never suspended for Anthropic, and the inquiry page, which shows
+  read, and the four-hour promise is never suspended for Anthropic. The inquiry page, which shows
   the reader unavailable 15 seconds after an inquiry arrives, shows it for the development
-  stand-in alone. A failure is logged by its kind, a key Anthropic refuses as an error. Rejected:
+  stand-in, or where a reading waits more than 3 seconds in the queue behind 10 others. A failure is logged by its kind, a key Anthropic refuses as an error. Rejected:
   `{:error, :unavailable}`, which has the effect retry Claude later while the inquiry waits
   unread and an estimator fills it by hand; and asking again for an answer that does not hold,
   which a schema-held answer seldom needs and the 15 seconds leave no time for.
@@ -268,11 +268,13 @@ Before the demonstration, on its installation:
   takes little thought; `fallbacks: "default"` runs a request Claude declines again on the model
   Anthropic names. Rejected: a forced tool for the JSON, which Opus 5.5 refuses, and fast mode,
   at twice the price, until the smoke task shows the deadline is too short.
-- **The seed reads by phrases** (`ReadInquiry.read/2` with `KestrowSales.InquiryReaderImpl`):
-  the story's later steps were written for the phrase reader's readings, and the seed runs at
-  every start of an ephemeral environment, which has the key. Rejected: the configured reader,
-  which would call Claude two dozen times a start and could stop the seed where it reads
-  otherwise.
+- **The seed reads its sample inquiries by phrases, with the effect's own function**
+  (`KestrowSales.Quoting.ReadInquiry.read/2` with `KestrowSales.InquiryReaderImpl`), under the
+  effect's key, since no queue runs while it seeds. The story's later steps were written for the
+  phrase reader's readings. The effect's job for each of the 13 inquiries still runs once the
+  queues start, and asks the configured reader, Claude where the key is set, before its recording
+  finds the seed's and records nothing more. Rejected: the configured reader for the seed, which
+  can read otherwise and stop the seed at a later step.
 - **Which reader read an inquiry is logged, not recorded**: both are the reading assistant,
   which `read_by` already says, and the log gives each Claude reading's model, time and tokens.
   Rejected: a field of `inquiry_read`, a change to the contract nothing reads yet.
@@ -334,9 +336,6 @@ Before the demonstration, on its installation:
 - **"Vision panels" is an option of its own**, `vision_panel`, glass not stated, which a
   `requires` rule completes from the fire rating. Rejected: the reader choosing standard or
   fire-rated glass, which would be the reader judging.
-- **The seed reads its sample inquiries with the effect's own function**
-  (`KestrowSales.Quoting.ReadInquiry.read/1`), under the effect's key, since no queue runs while
-  it seeds; the effect's later run records nothing more.
 
 ## Gotchas
 
