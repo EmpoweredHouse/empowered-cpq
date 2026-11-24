@@ -256,6 +256,7 @@ defmodule KestrowSales.InquiryReaderLLMTest do
         {&Req.Test.json(&1, %{message(one_line()) | "stop_reason" => "refusal"}), :refusal},
         {&Req.Test.json(&1, %{message(one_line()) | "stop_reason" => "max_tokens"}), :max_tokens},
         {&Req.Test.text(&1, "<html>Bad gateway</html>"), :not_json},
+        {&broken_json/1, :not_json},
         {&Req.Test.json(&1, text_message("{\"lines\": [")), :not_json},
         {&Req.Test.json(&1, message(%{"lines" => []})), :no_line},
         {&Req.Test.json(&1, message(%{"lines" => [%{"family" => "window", "fields" => %{}}]})),
@@ -377,6 +378,13 @@ defmodule KestrowSales.InquiryReaderLLMTest do
   end
 
   defp answers(answer), do: &Req.Test.json(&1, message(answer))
+
+  # JSON by its type, which Req cannot decode.
+  defp broken_json(conn) do
+    conn
+    |> Plug.Conn.put_resp_content_type("application/json")
+    |> Plug.Conn.send_resp(200, "{\"lines\": [")
+  end
 
   defp status(conn, status) do
     conn

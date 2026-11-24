@@ -169,6 +169,10 @@ defmodule KestrowSales.InquiryReaderLLM do
       {:ok, {:error, %Req.TransportError{reason: :timeout}}} ->
         {:error, :timeout}
 
+      # JSON by its type that Req could not decode.
+      {:ok, {:error, %Jason.DecodeError{}}} ->
+        {:error, :not_json}
+
       {:ok, {:error, _exception}} ->
         {:error, :unreachable}
 
