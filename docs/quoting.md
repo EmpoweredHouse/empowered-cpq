@@ -327,10 +327,11 @@ Before the demonstration, on its installation:
 - **The dashboard's twelve weeks move four weeks at a time**, back as far as the weeks reach and
   forward to this week, and the URL's `to` names the last week shown, so a reload keeps them
   (`KestrowSalesWeb.Dashboard.window/2`). Every figure follows the window: "Priced" and "Handed
-  over" count the quotes received in it that reached that stage before it ends. Only the promise
-  is judged now: a quote still unanswered past its four hours is broken in the week it was
-  received. Michał asked for it on 24 November, so that every chart can move. Rejected: a free
-  range of days, which the design has no control for.
+  over" count the quotes received in it that reached that stage before it ends. The promise, a
+  quote's route and the reasons its lines were referred with are judged now: a quote still
+  unanswered past its four hours is broken in the week it was received, and one referred after
+  the window ends counts as referred in it. Michał asked for it on 24 November, so that every
+  chart can move. Rejected: a free range of days, which the design has no control for.
 
 - **The catalogue is a constant of the release**, read at compile time. A decision may read
   nothing a replay would see differently, and a broken catalogue then fails the build. Rejected:
