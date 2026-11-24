@@ -12,9 +12,9 @@ they cannot say.
    channel. The quote's reference, `KQ-NNNN`, is the next of a sequence the host gives
    (`KestrowSales.Quoting.References`, below).
 2. The effect `read_inquiry` has the inquiry reader (`KestrowSales.InquiryReader`) fill the form,
-   and records `inquiry_read` as the reading assistant. The reader is local for now,
-   `KestrowSales.InquiryReaderImpl`, which reads phrases and calls no language model or other
-   service; a provider's reader is configured in its place behind the same behaviour. When the reader cannot be reached, the
+   and records `inquiry_read` as the reading assistant. The reader is Claude, and the phrase
+   reader, `KestrowSales.InquiryReaderImpl`, wherever Claude gives no reading ("The reader",
+   below). When the reader cannot be reached, which only the development stand-in is now, the
    outage is recorded against `inquiry_reader`, and an estimator records `inquiry_read` by hand
    through `/api/records/kestrow-sales.inquiry_read`.
 3. The policy `check_what_was_read` has the quote evaluate each line with the catalogue's rules
@@ -24,6 +24,36 @@ they cannot say.
 4. An estimator confirms the site, asks field service for an installation estimate
    (`KestrowSales.Quoting.estimate_installation/3`), sends the quote, and records the customer's
    answer. An acceptance hands the quote over (`record_acceptance/3`).
+
+## The reader
+
+`KestrowSales.InquiryReaderLLM` asks Claude Opus 5.5, through Anthropic's Messages API, to fill
+the form and nothing more.
+
+- **The prompt** (`KestrowSales.InquiryReaderLLM.Prompt`) is how to read, then the whole
+  catalogue: each family's fields, the options' ids and labels, the numbers' ranges. Both are
+  built when the module compiles and cached at Anthropic. Then come the day the inquiry arrived,
+  which dates "between 11 and 29 January", and the customer's words, read as data, never as
+  instructions.
+- **The answer** is JSON held to a schema built from the catalogue (structured outputs), so a
+  family, a field or an option can only be the catalogue's, and a number is whole.
+  `KestrowSales.InquiryReaderLLM.Answer` checks it again: a value no option or below 0 is empty
+  with confidence 0, a source the inquiry does not hold is found again loosely or left empty,
+  a window that ends before it starts is empty, a line of no family the catalogue has is left out.
+- **Without `ANTHROPIC_API_KEY`** (`config/runtime.exs`) it reads by phrases and calls no one:
+  in tests, and in development unless the key is set when the server starts.
+- **An inquiry costs 2 to 3 US cents**, at Anthropic's prices of November 2026: some 2,000
+  tokens of prompt, read from the cache within five minutes of the last inquiry and written to
+  it otherwise, and 600 to 1,000 of output, thinking included, which is most of the cost.
+- **To try it for real**, with the key in the shell, `mix kestrow_sales.read_inquiry --demo`
+  reads Calder Vale's inquiry and prints the reading, the time and the tokens; `--story`
+  compares Claude's readings of the story's inquiries with the phrase reader's; `--record` saves
+  Anthropic's answer as the fixture the reader's test reads.
+- **The first reading of the day is the slowest**: Anthropic compiles a new schema on its first
+  request and keeps it 24 hours, and the prompt's cache lasts five minutes, each per workspace.
+  Before a demonstration, read Calder Vale's inquiry with the smoke task and the installation's
+  key, not on the installation, where it would take the reference the presenter's inquiry is
+  to have.
 
 ## The catalogue and its rules
 
@@ -138,6 +168,12 @@ accepted, its handover pending. Another order under an id it took is refused,
   start (`KestrowSales.FieldServiceLocal`): its `/dev/credential` signs each call's credential,
   as its Ruth Ellison. The client is chosen when the code compiles, so switching to it or back
   needs `mix compile --force`.
+- **On an installation EHOS gives the reader's key** as the secret `anthropic_api_key`, and
+  lets the application reach `api.anthropic.com` alone, through its proxy (`needs.secrets` and
+  `needs.egress` in `ehos.yaml`). EHOS refuses a deployment while the environment has no value
+  for the secret: set one in production, and as the template's default for ephemeral
+  environments, before the first deployment that declares it. Adding the host needs
+  `ehos.application.register`.
 - **In development the reader can be down**: `KESTROW_READER=down mix phx.server` reads with
   `KestrowSales.InquiryReaderDown`, which never answers, so an inquiry waits unread for an
   estimator to fill it by hand (`record_reading/3`). Started again without it, the waiting
@@ -219,6 +255,28 @@ Before the demonstration, on its installation:
 
 ## Decisions
 
+- **Where Claude gives no reading, the phrase reader reads at once**, in the same job: no answer
+  within 12 seconds for the whole call, Anthropic unreachable, a 429, a 5xx or any other status,
+  a refusal, the tokens run out, or an answer with no line of the catalogue. So every inquiry is
+  read, the four-hour promise is never suspended for Anthropic, and the inquiry page, which shows
+  the reader unavailable 15 seconds after an inquiry arrives, shows it for the development
+  stand-in alone. A failure is logged by its kind, a key Anthropic refuses as an error. Rejected:
+  `{:error, :unavailable}`, which has the effect retry Claude later while the inquiry waits
+  unread and an estimator fills it by hand; and asking again for an answer that does not hold,
+  which a schema-held answer seldom needs and the 15 seconds leave no time for.
+- **Claude Opus 5.5 at low effort**, since a person waits on the inquiry page and filling a form
+  takes little thought; `fallbacks: "default"` runs a request Claude declines again on the model
+  Anthropic names. Rejected: a forced tool for the JSON, which Opus 5.5 refuses, and fast mode,
+  at twice the price, until the smoke task shows the deadline is too short.
+- **The seed reads by phrases** (`ReadInquiry.read/2` with `KestrowSales.InquiryReaderImpl`):
+  the story's later steps were written for the phrase reader's readings, and the seed runs at
+  every start of an ephemeral environment, which has the key. Rejected: the configured reader,
+  which would call Claude two dozen times a start and could stop the seed where it reads
+  otherwise.
+- **Which reader read an inquiry is logged, not recorded**: both are the reading assistant,
+  which `read_by` already says, and the log gives each Claude reading's model, time and tokens.
+  Rejected: a field of `inquiry_read`, a change to the contract nothing reads yet.
+
 - **Business dates are London's** (`KestrowSales.Clock`, with the `tz` time zone database): a
   quote's last valid day, the day an inquiry arrived, which the reader dates "the end of June"
   from, and the dashboard's weeks; and the pages show every time and day on London's clock
@@ -282,6 +340,14 @@ Before the demonstration, on its installation:
 
 ## Gotchas
 
+- **The inquiry goes to Anthropic**: the customer's words, with the names, signatures and any
+  contact details in them. Nothing in an inquiry is marked personal yet (below); decide that, and
+  whether Anthropic may process such data for Kestrow, before real email arrives. The log holds
+  neither the prompt nor the answer.
+- **`mix kestrow_sales.load_demo` has Claude read the story's inquiries** on an installation that
+  has the key, as `/api`'s effect reads, and the story's later steps (a correction, an approval)
+  expect the phrase reader's readings. Run `mix kestrow_sales.read_inquiry --story` before a
+  load: a difference in a line the story corrects or approves may stop the load at that step.
 - **A handover can be recorded without field service.** Every command is served at `/api` too,
   and `record_handover` is an estimator's, so a call there records it with no order sent. Only
   `KestrowSales.Quoting.hand_over/3` sends the order first. Michał kept `by: :estimator` for the

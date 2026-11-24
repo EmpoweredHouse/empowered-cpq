@@ -88,7 +88,8 @@ it is the router's pipelines' and the context's, which takes the actor.
 ## This application's rules
 
 - **Behaviours**: `KestrowSales.InquiryReader`, the external `inquiry_reader`, whose
-  implementation reads by phrases until a language model's adapter replaces it; and
+  implementation reads with Claude over HTTP (`KestrowSales.InquiryReaderLLM`), and by phrases
+  where it has no key or Claude gives no reading; and
   `KestrowSales.FieldService`, the external `field_service`, called over HTTP as the person.
   Both are mocked in `test/support/mocks.ex`; the reader's mock defaults to the phrase reader,
   which reaches nothing outside the application.
@@ -99,5 +100,9 @@ it is the router's pipelines' and the context's, which takes the actor.
   the tools a developer runs from a shell, which no release needs: the demonstration's load
   (`mix kestrow_sales.load_demo`, `KestrowSales.DemoLoad`), which may read the environment as a
   Mix task does.
+- **A way out's own test stubs its HTTP with Req's `plug:` option, given as an argument**
+  (`KestrowSales.InquiryReaderLLM.read/3`, `KestrowSales.DemoLoad.run/2`), never through
+  configuration: the stub is the test's own, so the test stays `async`. Its callers' tests mock
+  its behaviour as usual.
 - **The catalogue is read at compile time** (`KestrowSales.Catalog`), so a decision that reads it
   stays pure; changing `priv/catalog/doorsets.json` recompiles it.

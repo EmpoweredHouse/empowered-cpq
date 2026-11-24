@@ -82,8 +82,8 @@ asked for what is missing, within four hours; every quote sent is answered withi
 
 ## Principles
 
-1. **The reader reads, the rules decide.** The reader, today a set of phrases and later a
-   language model, fills the form and says how sure it is; it never prices, completes or judges a
+1. **The reader reads, the rules decide.** The reader, a language model, with a set of phrases
+   where the model gives no reading, fills the form and says how sure it is; it never prices, completes or judges a
    line. So a better reader changes how often a person is asked, never what a quote says.
 2. **One rules engine, which knows no product.** The catalogue (`priv/catalog/doorsets.json`)
    holds the products and four kinds of rule: requires, excludes, range, qualification. A new
@@ -104,7 +104,6 @@ asked for what is missing, within four hours; every quote sent is answered withi
 
 ## Where it is heading
 
-The pages for estimators and engineers come next, then the language model's reader behind the
-same behaviour. Still open: which fields of an inquiry are personal data, before real email
+Still open: which fields of an inquiry are personal data, before real email
 arrives, and the event delivery between the two applications that EHOS plans, which would let an
 order's progress reach sales without a person asking.

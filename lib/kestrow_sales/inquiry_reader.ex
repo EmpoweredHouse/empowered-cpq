@@ -54,8 +54,9 @@ end
 defmodule KestrowSales.InquiryReaderImpl do
   @moduledoc """
   Reads a doorset inquiry by the phrases customers use ("12 FD60 double-leaf doorsets",
-  "4no. FD 30 doors", "1800 wide", "some with glass", "non-glazed"), deterministically, until the language model's adapter
-  replaces it. A phrase that hedges ("about", "some") is read with low confidence. Whatever the
+  "4no. FD 30 doors", "1800 wide", "some with glass", "non-glazed"), deterministically: the
+  reader where no key for Claude is set or Claude gives no reading
+  (`KestrowSales.InquiryReaderLLM`), and the seed's. A phrase that hedges ("about", "some") is read with low confidence. Whatever the
   text, it answers one doorset line, with empty fields for what it did not recognise. The window
   asked for is read from "between 11 and 29 January", "from 11 January to 29 January" or
   "1–12 February", the site from the place before a postcode district, and the
