@@ -64,8 +64,8 @@ defmodule KestrowSales.InquiryReaderLLM do
           | :no_line
 
   @typedoc """
-  How a reading went: the model that answered, which a refusal may change, the milliseconds the
-  call took, the tokens it used, and Anthropic's whole answer.
+  How a reading went: the model that answered, the milliseconds the call took, the tokens it
+  used, and Anthropic's whole answer.
   """
   @type report :: %{
           model: String.t() | nil,
@@ -244,10 +244,19 @@ defmodule KestrowSales.InquiryReaderLLM do
   defp tokens(_count), do: 0
 
   defp read_by(%{usage: usage} = report) do
-    "Inquiry read by #{report.model} in #{report.milliseconds} ms: #{usage.input} input tokens, " <>
+    "Inquiry read by #{model_name(report.model)} in #{report.milliseconds} ms: " <>
+      "#{usage.input} input tokens, " <>
       "#{usage.cache_read} read from the cache and #{usage.cache_write} written to it, " <>
       "#{usage.output} output tokens"
   end
+
+  # A model's id, as Anthropic names its models: anything else, which another system on the way
+  # could have written, stays out of the log.
+  defp model_name(model) when is_binary(model) and byte_size(model) <= 64 do
+    if model =~ ~r/\A[a-z0-9.-]+\z/, do: model, else: "an unnamed model"
+  end
+
+  defp model_name(_model), do: "an unnamed model"
 
   # A request Anthropic refuses for what it is, a key it does not take among them, stays refused
   # until someone changes it; anything else may pass by itself.

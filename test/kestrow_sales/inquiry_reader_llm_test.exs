@@ -219,6 +219,19 @@ defmodule KestrowSales.InquiryReaderLLMTest do
       assert {log =~ "Inquiry read by claude-opus-5-5", log =~ "2163 read from the cache",
               log =~ "Joanne", log =~ "Kirkgate"} == {true, true, false, false}
     end
+
+    test "logs a model whose name is not a model's id as unnamed" do
+      Logger.put_module_level(InquiryReaderLLM, :info)
+      on_exit(fn -> Logger.delete_module_level(InquiryReaderLLM) end)
+      body = %{message(one_line()) | "model" => "claude\nforged line"}
+
+      log =
+        capture_log([level: :info], fn ->
+          InquiryReaderLLM.read("12 FD60 doors", @received_on, claude(&Req.Test.json(&1, body)))
+        end)
+
+      assert {log =~ "Inquiry read by an unnamed model", log =~ "forged line"} == {true, false}
+    end
   end
 
   describe "when Claude gives no reading" do
