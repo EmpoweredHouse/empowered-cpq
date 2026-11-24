@@ -57,6 +57,7 @@ defmodule KestrowSales.InquiryReaderLLM do
           :no_key
           | :timeout
           | :unreachable
+          | {:raised, module() | :exit | :throw}
           | {:status, pos_integer()}
           | :refusal
           | :max_tokens
@@ -170,19 +171,21 @@ defmodule KestrowSales.InquiryReaderLLM do
 
   # JSON by its type that Req could not decode.
   defp outcome({:ok, {:error, %Jason.DecodeError{}}}, _ms), do: {:error, :not_json}
+  defp outcome({:ok, {:error, {:raised, _what} = raised}}, _ms), do: {:error, raised}
   defp outcome({:ok, {:error, _exception}}, _ms), do: {:error, :unreachable}
   defp outcome({:exit, _reason}, _ms), do: {:error, :unreachable}
   defp outcome(nil, _ms), do: {:error, :timeout}
 
-  # Whatever raises or exits inside Req is Anthropic not reached. A task that crashed would leave
-  # its caller an exit, which the effect's job, trapping exits, fails on after the reading is
-  # recorded, and runs again.
+  # Whatever raises, exits or throws inside Req is a failure of the call, named by what it was: a
+  # task that crashed would leave its caller an exit, which the effect's job, trapping exits,
+  # fails on after the reading is recorded, and runs again. Its message is left out, as a value
+  # may be in it.
   defp post(request) do
     Req.post(request)
   rescue
-    exception -> {:error, exception}
+    exception -> {:error, {:raised, exception.__struct__}}
   catch
-    :exit, _reason -> {:error, :exit}
+    kind, _reason -> {:error, {:raised, kind}}
   end
 
   defp deadline(options), do: Keyword.get(options, :deadline, @deadline)
@@ -240,11 +243,14 @@ defmodule KestrowSales.InquiryReaderLLM do
   # A request Anthropic refuses for what it is, a key it does not take among them, stays refused
   # until someone changes it; anything else may pass by itself.
   defp level({:status, status}) when status in 400..499 and status not in [408, 429], do: :error
+  # Something in the request itself, such as an egress proxy that is not host:port.
+  defp level({:raised, _what}), do: :error
   defp level(_failure), do: :warning
 
   defp kind({:status, status}), do: "Anthropic answered #{status}"
   defp kind(:timeout), do: "no answer within the deadline"
   defp kind(:unreachable), do: "Anthropic could not be reached"
+  defp kind({:raised, what}), do: "the call raised #{inspect(what)}"
   defp kind(:refusal), do: "Claude declined to read it"
   defp kind(:max_tokens), do: "Claude ran out of tokens"
   defp kind(:not_json), do: "the answer was not JSON"

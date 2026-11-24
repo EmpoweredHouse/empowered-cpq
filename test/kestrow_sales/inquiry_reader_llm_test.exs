@@ -278,24 +278,38 @@ defmodule KestrowSales.InquiryReaderLLMTest do
                Enum.map(failures, fn {_serve, failure} -> {{:error, failure}, by_phrases} end)
     end
 
-    test "reads by phrases when the call raises, and leaves its caller no exit to fail on" do
+    test "reads by phrases when the call raises, exits or throws, and leaves its caller no exit" do
       # The effect's job traps exits, and fails on a crash left in its mailbox; a normal exit is
       # nothing to it.
       Process.flag(:trap_exit, true)
       text = Demo.typed_inquiry()
-      raises = claude(fn _conn -> raise "the stub broke" end)
 
-      {read, _log} =
-        with_log(fn ->
-          {InquiryReaderLLM.ask(text, @received_on, raises),
-           InquiryReaderLLM.read(text, @received_on, raises)}
-        end)
+      breaks = [
+        {fn _conn -> raise "the stub broke" end, RuntimeError},
+        {fn _conn -> exit(:the_stub_broke) end, :exit},
+        {fn _conn -> throw(:the_stub_broke) end, :throw}
+      ]
 
-      assert {read, crashes()} ==
-               {{{:error, :unreachable}, InquiryReaderImpl.read(text, @received_on)}, []}
+      read =
+        for {break, _what} <- breaks do
+          {read, log} =
+            with_log(fn ->
+              {InquiryReaderLLM.ask(text, @received_on, claude(break)),
+               InquiryReaderLLM.read(text, @received_on, claude(break))}
+            end)
+
+          {read, log =~ "[error]", crashes()}
+        end
+
+      assert read ==
+               Enum.map(breaks, fn {_break, what} ->
+                 {{{:error, {:raised, what}}, InquiryReaderImpl.read(text, @received_on)}, true,
+                  []}
+               end)
     end
 
-    test "gives up at the deadline and reads by phrases" do
+    test "gives up at the deadline, reads by phrases, and leaves its caller no exit" do
+      Process.flag(:trap_exit, true)
       text = Demo.typed_inquiry()
 
       slow = fn conn ->
@@ -311,7 +325,8 @@ defmodule KestrowSales.InquiryReaderLLMTest do
            InquiryReaderLLM.read(text, @received_on, late)}
         end)
 
-      assert read == {{:error, :timeout}, InquiryReaderImpl.read(text, @received_on)}
+      assert {read, crashes()} ==
+               {{{:error, :timeout}, InquiryReaderImpl.read(text, @received_on)}, []}
     end
 
     test "logs the kind of failure, never the inquiry" do
