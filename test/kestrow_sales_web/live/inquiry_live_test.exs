@@ -56,6 +56,34 @@ defmodule KestrowSalesWeb.InquiryLiveTest do
     assert has_element?(view, "#next", "Open quote")
   end
 
+  test "the reveal plays at the design's times, its places held until each value lands", %{
+    conn: conn
+  } do
+    {:ok, view, _html} = conn |> signed_in("u-ruth", :estimator) |> live(~p"/inquiries/new")
+
+    view
+    |> form("#inquiry-form",
+      inquiry: %{customer_name: "Calder Vale Construction Ltd", raw_text: calder_vale()}
+    )
+    |> render_submit()
+
+    assert_patch(view)
+    EhOsContract.Testing.drain()
+    send(view.pid, :tick)
+
+    # Nine fields from 450 ms, one each 300; checking at 3400; seven rules from 3760, one each
+    # 360; the verdict at 6370.
+    assert view |> element("#fields li:first-child .k-until") |> render() =~ "450ms"
+    assert view |> element("#fields li:first-child .k-rise") |> render() =~ "450ms"
+    assert view |> element("#fields li:last-child .k-until") |> render() =~ "2850ms"
+    assert view |> element("#status-line .k-until") |> render() =~ "· reading"
+    assert view |> element("#status-line .k-between") |> render() =~ "3400ms, 6370ms"
+    assert view |> element("#status-line .k-fade") |> render() =~ "read and checked"
+    assert view |> element("#rules-wait-live-0") |> render() =~ "3760ms"
+    assert view |> element("#rule-live-0-6") |> render() =~ "5920ms"
+    assert view |> element("#next") |> render() =~ "6370ms"
+  end
+
   test "the demonstration's inquiry, typed after the seed, is numbered next and priced", %{
     conn: conn
   } do

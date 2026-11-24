@@ -17,6 +17,15 @@ defmodule KestrowSalesWeb.InquiryLive do
   @every 400
   @reader_gives_up 15
 
+  # The reveal's times, in ms, as the design's: the first field lands 450 after the reading, then
+  # one each 300; checking starts 250 after the last; a rule each 360; the verdict 450 after the
+  # last rule.
+  @lead 450
+  @per_field 300
+  @to_checking 250
+  @per_rule 360
+  @to_verdict 450
+
   @impl true
   def mount(_params, _session, socket) do
     {:ok,
@@ -116,7 +125,7 @@ defmodule KestrowSalesWeb.InquiryLive do
     fields = InquiryView.fields(if(quote && quote.lines != [], do: quote))
     rules = if quote, do: InquiryView.rules(quote), else: []
     live? = assigns.reveal == :live
-    first_rule = length(fields) * 300 + 250
+    checking_at = @lead + length(fields) * @per_field + @to_checking
 
     assigns =
       assign(assigns,
@@ -125,11 +134,13 @@ defmodule KestrowSalesWeb.InquiryLive do
         rules: rules,
         verdict: quote && InquiryView.verdict(quote),
         live?: live?,
-        first_rule: first_rule,
-        verdict_at: first_rule + length(rules) * 360 + 450,
+        checking_at: checking_at,
+        first_rule: checking_at + @per_rule,
+        verdict_at: checking_at + length(rules) * @per_rule + @to_verdict,
         segments: segments(quote),
         channel: if(quote, do: Atom.to_string(quote.channel), else: assigns.channel),
         status_line: status_line(phase, quote),
+        reading_line: quote && status_line(:reading, quote),
         key: "#{assigns.reveal}-#{assigns.replay}"
       )
 
@@ -149,7 +160,22 @@ defmodule KestrowSalesWeb.InquiryLive do
             </span>
           </div>
           <div style="display: flex; align-items: center; gap: 14px">
-            <span class="eh-record" id="status-line">{@status_line}</span>
+            <span :if={!(@live? and @phase == :done)} class="eh-record" id="status-line">
+              {@status_line}
+            </span>
+            <%!-- While the reveal plays, the line steps with it: reading, checking, then done. --%>
+            <span :if={@live? and @phase == :done} class="eh-record k-stack" id="status-line">
+              <span class="k-until" style={"animation-delay: #{@checking_at}ms"}>
+                {@reading_line}
+              </span>
+              <span
+                class="k-between"
+                style={"animation-delay: #{@checking_at}ms, #{@verdict_at}ms"}
+              >
+                {status_line(:checking, @quote)}
+              </span>
+              <span class="k-fade" style={"animation-delay: #{@verdict_at}ms"}>{@status_line}</span>
+            </span>
             <.link
               :if={@phase == :done and @verdict}
               id="next"
@@ -288,29 +314,37 @@ defmodule KestrowSalesWeb.InquiryLive do
                       <span class="k-empty-val" style="width: 64px"></span>
                       <span></span>
                     <% f.value == nil -> %>
-                      <span
-                        class="k-empty-val k-fade"
-                        style={delayed("justify-self: start", @live?, i * 300)}
-                      >
-                        {f.absent}
-                      </span>
+                      <.landing live?={@live?} at={field_at(i)}>
+                        <span
+                          class="k-empty-val k-fade"
+                          style={delayed("justify-self: start", @live?, field_at(i))}
+                        >
+                          {f.absent}
+                        </span>
+                      </.landing>
                       <span></span>
                     <% true -> %>
-                      <span
-                        class={["k-rise", f.mono? && "k-mono"]}
-                        style={
-                          delayed("font-size: 14px; color: var(--text-primary)", @live?, i * 300)
-                        }
-                      >
-                        {f.value}
-                      </span>
+                      <.landing live?={@live?} at={field_at(i)}>
+                        <span
+                          class={["k-rise", f.mono? && "k-mono"]}
+                          style={
+                            delayed(
+                              "font-size: 14px; color: var(--text-primary)",
+                              @live?,
+                              field_at(i)
+                            )
+                          }
+                        >
+                          {f.value}
+                        </span>
+                      </.landing>
                       <span
                         class="k-mono k-fade"
                         style={
                           delayed(
                             "font-size: 12px; color: var(--text-tertiary); text-align: right",
                             @live?,
-                            i * 300
+                            field_at(i)
                           )
                         }
                       >
@@ -340,46 +374,57 @@ defmodule KestrowSalesWeb.InquiryLive do
                 do: "Waits for the line, filled by hand.",
                 else: "Waits for the reading."}
             </p>
-            <ul style="display: flex; flex-direction: column">
-              <li
-                :for={{r, j} <- Enum.with_index(@rules)}
-                id={"rule-#{@key}-#{j}"}
-                class="k-rise"
-                title={"#{r.kind} · #{r.id}"}
-                style={
-                  delayed(
-                    "display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border-faint)",
-                    @live?,
-                    @first_rule + j * 360
-                  )
-                }
+            <div style="position: relative">
+              <%!-- While the reveal plays, the caption holds the place of the first rule. --%>
+              <p
+                :if={@live? and @rules != []}
+                class="eh-caption k-until"
+                id={"rules-wait-#{@key}"}
+                style={"position: absolute; inset: 0 0 auto 0; padding: 16px 0; font-size: 13px; animation-delay: #{@first_rule}ms"}
               >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  aria-hidden="true"
-                  style={"margin-top: 1px; #{r.style}"}
-                  stroke-width="1.6"
+                Waits for the reading.
+              </p>
+              <ul style="display: flex; flex-direction: column">
+                <li
+                  :for={{r, j} <- Enum.with_index(@rules)}
+                  id={"rule-#{@key}-#{j}"}
+                  class="k-rise"
+                  title={"#{r.kind} · #{r.id}"}
+                  style={
+                    delayed(
+                      "display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border-faint)",
+                      @live?,
+                      rule_at(@first_rule, j)
+                    )
+                  }
                 >
-                  <circle cx="8" cy="8" r="6.5" style="stroke: var(--border-soft)"></circle>
-                  <path d={r.icon}></path>
-                </svg>
-                <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
-                  <p style="font-size: 13px; line-height: 1.4; color: var(--text-primary)">
-                    {r.text}
-                  </p>
-                  <p
-                    :if={r.adds}
-                    class="k-mono"
-                    style="font-size: 11px; line-height: 1.4; color: var(--accent-ink)"
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    aria-hidden="true"
+                    style={"margin-top: 1px; #{r.style}"}
+                    stroke-width="1.6"
                   >
-                    {r.adds}
-                  </p>
-                </div>
-              </li>
-            </ul>
+                    <circle cx="8" cy="8" r="6.5" style="stroke: var(--border-soft)"></circle>
+                    <path d={r.icon}></path>
+                  </svg>
+                  <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+                    <p style="font-size: 13px; line-height: 1.4; color: var(--text-primary)">
+                      {r.text}
+                    </p>
+                    <p
+                      :if={r.adds}
+                      class="k-mono"
+                      style="font-size: 11px; line-height: 1.4; color: var(--accent-ink)"
+                    >
+                      {r.adds}
+                    </p>
+                  </div>
+                </li>
+              </ul>
+            </div>
             <div style="flex: 1"></div>
             <div
               :if={@verdict && @verdict.kind == :priced}
@@ -446,6 +491,25 @@ defmodule KestrowSalesWeb.InquiryLive do
     """
   end
 
+  # A value of the reveal: until it lands, the dashed placeholder holds its place.
+  attr :live?, :boolean, required: true
+  attr :at, :integer, required: true
+  slot :inner_block, required: true
+
+  defp landing(%{live?: false} = assigns), do: ~H"{render_slot(@inner_block)}"
+
+  defp landing(assigns) do
+    ~H"""
+    <span class="k-stack">
+      <span class="k-empty-val k-until" style={"width: 64px; animation-delay: #{@at}ms"}></span>
+      {render_slot(@inner_block)}
+    </span>
+    """
+  end
+
+  defp field_at(i), do: @lead + i * @per_field
+  defp rule_at(first, j), do: first + j * @per_rule
+
   defp delayed(style, false, _ms), do: style
   defp delayed("", true, ms), do: "animation-delay: #{ms}ms"
   defp delayed(style, true, ms), do: "#{style}; animation-delay: #{ms}ms"
@@ -468,7 +532,7 @@ defmodule KestrowSalesWeb.InquiryLive do
         |> Enum.reject(&is_nil/1)
         |> Enum.min(fn -> 0 end)
 
-      Map.merge(segment, %{i: i, at: row * 300})
+      Map.merge(segment, %{i: i, at: field_at(row)})
     end)
   end
 

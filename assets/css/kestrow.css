@@ -267,6 +267,13 @@ button.k-qcard, a.k-qcard { width: 100%; text-align: left; cursor: pointer; font
 /* What leaves as the page changes: a card out of its column, a question that no longer applies. */
 .k-leave-fade { animation: k-fade-out var(--dur-hover) var(--ease) both; }
 .k-leave { animation: k-out var(--dur-hover) var(--ease) both; }
+/* The app's own, for a reveal LiveView renders at once and times in CSS (the page sets
+   animation-delay): a placeholder that leaves as what replaces it lands; a step of a status line
+   that comes, then leaves (two delays); and a slot that stacks them in one place. */
+.k-until { animation: k-out 200ms var(--ease) both; }
+.k-between { animation: k-fade var(--dur-reveal) var(--ease) both, k-out 200ms var(--ease) forwards; }
+.k-stack { display: inline-grid; }
+.k-stack > * { grid-area: 1 / 1; }
 /* An entrance that hands back to the element's own styles once it has played (hover dimming, highlights). */
 .k-appear { animation: k-fade var(--dur-reveal) var(--ease) backwards; animation-delay: calc(var(--i, 0) * 45ms + 250ms); }
 
@@ -280,4 +287,5 @@ button.k-qcard, a.k-qcard { width: 100%; text-align: left; cursor: pointer; font
 
 @media (prefers-reduced-motion: reduce) {
   .k-app *, .k-app *::before, .k-app *::after { animation: none !important; transition-duration: 0.01ms !important; }
+  .k-app .k-until, .k-app .k-between { display: none !important; }
 }

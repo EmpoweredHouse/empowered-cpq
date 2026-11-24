@@ -101,7 +101,14 @@ rewrites it. Write this application's own rules below it.
 - **Nothing pushes a change to a page**: a page that waits on the contract reads again on a timer
   (the pipeline every two seconds, an inquiry being read every 400 ms), every page's `now` moves
   on at each minute (`SignedIn`), and a call to field service runs in the background and shows
-  its progress bar for one pass at least.
+  its progress bar for one pass at least (reading an order again, 900 ms, as the design's
+  refresh; the read as the send page opens, none).
+- **A reveal is timed in CSS**: LiveView renders the inquiry's reading at once, so each value,
+  rule and step of the status line carries its `animation-delay`, at the design's times
+  (`InquiryLive`), and what waits for it (a dashed placeholder, "Waits for the reading.") leaves
+  at that time (`k-until`, `k-between`, `k-stack` in `kestrow.css`). Under reduced motion these
+  are hidden and everything shows at once. On coming back to the pipeline, a card that reached
+  its stage in the last ten seconds is washed (`Pipeline.moved_lately/3`), as one seen moving is.
 - **The way out is in the person's menu** of the top bar, since the design's top bar takes the
   place of the root layout's bar on these pages (`assigns[:shell]` hides it there). This narrows
   "The way in and out is at the top of the root layout" above: pages outside the shell keep it.
