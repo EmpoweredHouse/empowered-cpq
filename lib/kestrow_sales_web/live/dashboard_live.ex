@@ -5,29 +5,36 @@ defmodule KestrowSalesWeb.DashboardLive do
   needed and where the inquiries went; or the same figures as a table. Every figure is the log's
   (`KestrowSalesWeb.Dashboard`).
 
+  The twelve weeks end with this week unless the URL's `to` names an earlier one, so a reload
+  keeps them; "‹" and "›" move them four weeks, and "This week" brings them back.
+
   Hovering a week lights it in both charts and shows its figures; it is drawn in the browser
   (a colocated hook), since it changes nothing the server holds.
   """
   use KestrowSalesWeb, :live_view
 
   alias KestrowSales.{Clock, Quoting}
-  alias KestrowSalesWeb.{Dashboard, Format}
+  alias KestrowSalesWeb.Dashboard
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(_params, _session, socket),
+    do: {:ok, assign(socket, page_title: "Dashboard", view: :charts)}
+
+  @impl true
+  def handle_params(params, _uri, socket) do
     now = Clock.current().now()
     actor = socket.assigns.actor
+    window = Dashboard.window(params["to"], now)
+    socket = assign(socket, now: now, window: window)
 
-    socket = assign(socket, page_title: "Dashboard", now: now, view: :charts)
-
-    with {:ok, weeks} <- Quoting.weeks(actor, Dashboard.from(now)),
-         {:ok, quotes} <- Quoting.pipeline(actor) do
-      {:ok, assign(socket, :d, Dashboard.build(weeks, quotes, now))}
+    with {:ok, weeks} <- Quoting.weeks(actor, window.from),
+         {:ok, quotes} <- Quoting.pipeline(actor, nil, before: Dashboard.until(window)) do
+      {:noreply, assign(socket, :d, Dashboard.build(weeks, quotes, now, window))}
     else
       {:error, _reason} ->
-        {:ok,
+        {:noreply,
          socket
-         |> assign(:d, Dashboard.build([], [], now))
+         |> assign(:d, Dashboard.build([], [], now, window))
          |> put_flash(:error, "The dashboard could not be read")}
     end
   end
@@ -48,9 +55,37 @@ defmodule KestrowSalesWeb.DashboardLive do
         <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px">
           <div style="display: flex; align-items: baseline; gap: 16px">
             <h1 class="k-title">How quoting is going</h1>
-            <p class="eh-caption" id="dashboard-caption">12 weeks to {Format.day(@now)}</p>
+            <p class="eh-caption" id="dashboard-caption">12 weeks to {@d.ends}</p>
           </div>
           <div style="display: flex; align-items: center; gap: 12px">
+            <div class="k-seg" role="group" aria-label="Weeks">
+              <button
+                type="button"
+                id="weeks-back"
+                aria-label="Four weeks back"
+                disabled={is_nil(@window.back)}
+                phx-click={@window.back && JS.patch(weeks_path(@window.back, @window))}
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                id="weeks-this"
+                aria-pressed={to_string(@d.this_week?)}
+                phx-click={JS.patch(~p"/dashboard")}
+              >
+                This week
+              </button>
+              <button
+                type="button"
+                id="weeks-forward"
+                aria-label="Four weeks forward"
+                disabled={is_nil(@window.forward)}
+                phx-click={@window.forward && JS.patch(weeks_path(@window.forward, @window))}
+              >
+                ›
+              </button>
+            </div>
             <div class="k-seg" role="group" aria-label="View">
               <button
                 type="button"
@@ -208,6 +243,7 @@ defmodule KestrowSalesWeb.DashboardLive do
                 <line x1="32" x2="632" y1="236.5" y2="236.5" style="stroke: var(--border-strong)">
                 </line>
                 <text
+                  :if={@d.this_week?}
                   x="614"
                   y={@d.last_label_y}
                   text-anchor="middle"
@@ -568,4 +604,8 @@ defmodule KestrowSalesWeb.DashboardLive do
     </Layouts.shell>
     """
   end
+
+  # This week's window is the page's own path, so it holds no `to`.
+  defp weeks_path(monday, %{this_week: monday}), do: ~p"/dashboard"
+  defp weeks_path(monday, _window), do: ~p"/dashboard?#{[to: Date.to_iso8601(monday)]}"
 end
