@@ -245,6 +245,11 @@ Before the demonstration, on its installation:
 - **One aggregate, the quote, from inquiry to handover**, with its lines inside. Nothing decides
   over an inquiry alone, and pricing the quote needs every line. Rejected: an inquiry and a quote
   apart.
+- **Each line read is checked under an id of its own.** A line whose id an earlier line of the
+  reading has, which a reading recorded by hand may give, is checked under the next free
+  `line-N`, so no line replaces another. Rejected: refusing such a reading, which the engine
+  cannot do for a recording but on a value's invariant, nor through its check, which would leave
+  the reading recorded and the quote unchecked for good.
 - **The reading is recorded, not decided** (`recorded_by: [:reading_assistant, :estimator]`): it
   is what the reader saw. The decision is the evaluation that follows. Rejected: a command for the
   reading, which would decide nothing.

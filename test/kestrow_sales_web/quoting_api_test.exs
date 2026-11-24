@@ -173,6 +173,26 @@ defmodule KestrowSalesWeb.QuotingApiTest do
              conn |> query(token, "quote_detail", %{quote_id: id}) |> json_response(200)
   end
 
+  test "a reading by hand that gives two lines one id keeps both lines", %{
+    conn: conn,
+    estimator: token
+  } do
+    id = Ecto.UUID.generate()
+
+    assert command(conn, token, "receive_inquiry", Map.put(build(:leeds_inquiry), :quote_id, id)).status ==
+             200
+
+    fields = [%{attribute: "quantity", value: "2", confidence: 100, given_by: "estimator"}]
+    line = %{line_id: "line-1", family: "doorset", fields: fields}
+
+    assert record(conn, token, "inquiry_read", %{quote_id: id, lines: [line, line]}).status == 200
+
+    %{"row" => %{"lines" => lines}} =
+      conn |> query(token, "quote_detail", %{quote_id: id}) |> json_response(200)
+
+    assert Enum.map(lines, & &1["line_id"]) == ["line-1", "line-2"]
+  end
+
   test "a call without a credential is refused", %{conn: conn} do
     assert %{status: 401} = post(conn, "/api/commands/kestrow-sales.receive_inquiry", %{})
   end

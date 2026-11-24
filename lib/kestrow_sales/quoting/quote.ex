@@ -43,15 +43,34 @@ defmodule KestrowSales.Quoting.Quote do
 
   def evaluate_lines(%EvaluateLines{quote_id: id}, %State{read_lines: read}) do
     emit(
-      for line <- read do
+      for {line, line_id} <- Enum.zip(read, line_ids(read)) do
         %LineEvaluated{
           quote_id: id,
-          line_id: line.line_id,
+          line_id: line_id,
           fields: line.fields,
           evaluation: Rules.evaluate(line.family, line.fields)
         }
       end
     )
+  end
+
+  # Each line read is checked under an id of its own, so none replaces another: a line whose id
+  # an earlier one has, as a reading recorded by hand may give, takes the next free `line-N`.
+  defp line_ids(read) do
+    {ids, _taken} =
+      Enum.map_reduce(read, MapSet.new(), fn line, taken ->
+        id = if line.line_id in taken, do: free_id(taken, length(read)), else: line.line_id
+        {id, MapSet.put(taken, id)}
+      end)
+
+    ids
+  end
+
+  defp free_id(taken, count) do
+    Enum.find_value(1..(count + MapSet.size(taken)), fn n ->
+      id = "line-#{n}"
+      if id in taken, do: nil, else: id
+    end)
   end
 
   @impl true

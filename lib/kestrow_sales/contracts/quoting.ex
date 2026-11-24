@@ -608,6 +608,21 @@ defmodule KestrowSales.Contracts.Quoting do
     expect :line_evaluated, %{line_id: "line-1"}
   end
 
+  scenario "two lines read under one id are both checked, each under an id of its own" do
+    given :inquiry_received, @received
+
+    given :inquiry_read, %{
+      lines: [
+        %{line_id: "line-1", family: "doorset", fields: @leeds_fields},
+        %{line_id: "line-1", family: "doorset", fields: @leeds_fields}
+      ]
+    }
+
+    command :evaluate_lines
+    expect :line_evaluated, %{line_id: "line-1"}
+    expect :line_evaluated, %{line_id: "line-2"}
+  end
+
   scenario "a line read is checked once" do
     given :inquiry_received, @received
     given :inquiry_read, @read
