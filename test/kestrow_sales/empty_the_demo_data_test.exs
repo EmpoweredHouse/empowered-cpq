@@ -19,6 +19,7 @@ defmodule KestrowSales.EmptyTheDemoDataTest do
 
     migrations = count("schema_migrations")
     events = count("eh_os_contract_events")
+    references = references()
     assert events > 0
     # The test database ran it already, at `mix test`: run it again here.
     Repo.query!("DELETE FROM schema_migrations WHERE version = $1", [@version])
@@ -33,7 +34,7 @@ defmodule KestrowSales.EmptyTheDemoDataTest do
 
     # The application works on the emptied tables: the story is recorded again, as it was at first.
     seeded()
-    assert {count("eh_os_contract_events"), count("kestrow_sales_quotes")} == {events, 13}
+    assert {count("eh_os_contract_events"), references()} == {events, references}
   end
 
   test "the migration empties the schema the search_path reaches the log in, and no other" do
@@ -67,7 +68,7 @@ defmodule KestrowSales.EmptyTheDemoDataTest do
   end
 
   test "a rollback past the migration stops there, so that it cannot empty the database twice" do
-    unless Code.ensure_loaded?(@migration), do: Code.require_file(@path)
+    load_migration()
 
     assert_raise Ecto.MigrationError, ~r/nothing gives it back/, fn ->
       Ecto.Migrator.down(Repo, @version, @migration, log: false, migration_lock: false)
@@ -78,10 +79,17 @@ defmodule KestrowSales.EmptyTheDemoDataTest do
   end
 
   defp migrate do
-    unless Code.ensure_loaded?(@migration), do: Code.require_file(@path)
+    load_migration()
     # The sandbox has one connection, and the lock would hold it while the migration waits for it.
     Ecto.Migrator.up(Repo, @version, @migration, log: false, migration_lock: false)
   end
+
+  defp load_migration do
+    unless Code.ensure_loaded?(@migration), do: Code.require_file(@path)
+  end
+
+  defp references,
+    do: Repo.query!("SELECT reference FROM kestrow_sales_quotes ORDER BY reference").rows
 
   defp count(table), do: Repo.query!("SELECT count(*) FROM #{table}").rows |> hd() |> hd()
 

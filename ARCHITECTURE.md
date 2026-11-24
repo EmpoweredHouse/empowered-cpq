@@ -348,13 +348,13 @@ that reaches it, a link to its official documentation, and what happens when it 
 <!-- One entry per decision that is not obvious from the code: what was chosen, why, and what was
 rejected. Newest first. -->
 
-- **Production was emptied once, by a migration**, `20261124211052_empty_the_demo_data`, so that
-  the demonstration could be loaded again after the London Build rehearsal. It empties every
-  table of the application's schema but `schema_migrations` and EHOS's public keys: the log, the
-  read models, the commands, the sessions and the Authorizer's record go, and the references
-  start again. Michał decided it on 24 November, knowing what it takes. This history of a
-  rehearsal's made-up story is the one the vision's "traceable history" gives up. A migration,
-  because it runs as the tables' owner, who alone may switch off the log's `no_truncate` trigger;
-  it runs once per database, and its `down` refuses. Rejected: a data session, which may not,
-  and production has none; and a console, which the rules forbid
+- **Production is emptied once, by a migration**, `20261124211052_empty_the_demo_data`, so that
+  the demonstration can be loaded again after the London Build rehearsal. It empties every table
+  of the application's schema but `schema_migrations` and EHOS's public keys: the log, the read
+  models, the commands, the sessions, the Authorizer's record and Oban's jobs go, and the
+  references start again. Michał decided it on 24 November, knowing what it takes. This history
+  of a rehearsal's made-up story is the one the vision's "traceable history" gives up. A
+  migration, because it runs as the tables' owner, who alone may switch off the log's
+  `no_truncate` trigger; it runs once per database, and its `down` refuses. Rejected: a data
+  session, whose role is not the owner; and a console, which the rules forbid
   ([docs/platform-issues.md](docs/platform-issues.md) names the gap).
