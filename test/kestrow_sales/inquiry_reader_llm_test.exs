@@ -303,12 +303,15 @@ defmodule KestrowSales.InquiryReaderLLMTest do
         recorded(conn)
       end
 
-      {asked, _log} =
+      late = claude(slow) ++ [deadline: 20]
+
+      {read, _log} =
         with_log(fn ->
-          InquiryReaderLLM.ask(text, @received_on, claude(slow) ++ [deadline: 20])
+          {InquiryReaderLLM.ask(text, @received_on, late),
+           InquiryReaderLLM.read(text, @received_on, late)}
         end)
 
-      assert asked == {:error, :timeout}
+      assert read == {{:error, :timeout}, InquiryReaderImpl.read(text, @received_on)}
     end
 
     test "logs the kind of failure, never the inquiry" do
