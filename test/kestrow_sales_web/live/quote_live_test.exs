@@ -6,7 +6,6 @@ defmodule KestrowSalesWeb.QuoteLiveTest do
   import Phoenix.LiveViewTest
   import KestrowSalesWeb.Pages
 
-  @calder_vale "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0147"
   @ironbridge "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0145"
   @brindley "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0148"
 
@@ -18,8 +17,10 @@ defmodule KestrowSalesWeb.QuoteLiveTest do
 
   describe "a quote priced without a person" do
     test "shows its line, the parts a rule added, and the price's parts", %{conn: conn} do
+      quote_id = typed(conn)
+
       {:ok, view, _html} =
-        conn |> signed_in("u-ruth", :estimator) |> live(~p"/quotes/#{@calder_vale}")
+        conn |> signed_in("u-ruth", :estimator) |> live(~p"/quotes/#{quote_id}")
 
       assert view |> element("#quote h1") |> render() =~ "Calder Vale Construction Ltd"
       assert has_element?(view, "#line-line-1 h2", "12 × FD60 double-leaf doorset")
@@ -100,7 +101,22 @@ defmodule KestrowSalesWeb.QuoteLiveTest do
     assert {:error, {:live_redirect, %{to: "/"}}} =
              conn
              |> signed_in("someone", ["kestrow-sales.pipeline"])
-             |> live(~p"/quotes/#{@calder_vale}")
+             |> live(~p"/quotes/#{@ironbridge}")
+  end
+
+  # The demonstration's inquiry, typed as the presenter types it, then read and priced.
+  defp typed(conn) do
+    {:ok, view, _html} = conn |> signed_in("u-ruth", :estimator) |> live(~p"/inquiries/new")
+
+    view
+    |> form("#inquiry-form",
+      inquiry: %{customer_name: "Calder Vale Construction Ltd", raw_text: calder_vale()}
+    )
+    |> render_submit()
+
+    "/inquiries/" <> quote_id = assert_patch(view)
+    EhOsContract.Testing.drain()
+    quote_id
   end
 
   defp confirm_site(view) do

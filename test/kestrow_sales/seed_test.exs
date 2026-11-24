@@ -48,16 +48,12 @@ defmodule KestrowSales.SeedTest do
                 ~D[2026-12-02]}
     end
 
-    test "leaves KQ-0147 where the demonstration starts, and KQ-0129 handed over as KO-0091" do
+    test "leaves Calder Vale's inquiry to the demonstration, and KQ-0129 handed over as KO-0091" do
       Seed.add("small")
       {:ok, quotes} = EhOsContract.query(Quoting, %Quoting.Queries.Pipeline{}, actor: reader())
-      quotes = Map.new(quotes, &{&1.reference, &1})
-      [line] = quotes["KQ-0147"].lines
 
-      assert {quotes["KQ-0147"].postcode, quotes["KQ-0147"].contact_name,
-              quotes["KQ-0147"].requested_from_hint, line.evaluation.crew_hours,
-              quotes["KQ-0129"].order_reference} ==
-               {"LS2", "Joanne Pryce", ~D[2027-01-11], 96, "KO-0091"}
+      assert {Enum.filter(quotes, &(&1.customer_name =~ "Calder Vale")),
+              Enum.find(quotes, &(&1.reference == "KQ-0129")).order_reference} == {[], "KO-0091"}
     end
 
     test "adds nothing the second time, in every profile" do

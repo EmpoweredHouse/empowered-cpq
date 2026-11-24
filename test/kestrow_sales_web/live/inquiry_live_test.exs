@@ -6,18 +6,6 @@ defmodule KestrowSalesWeb.InquiryLiveTest do
   import Phoenix.LiveViewTest
   import KestrowSalesWeb.Pages
 
-  @calder_vale """
-  Hi Kestrow team,
-
-  We're the main contractor on the Kirkgate Student Residence, Leeds LS2. Could you quote for 12 FD60 double-leaf doorsets, 1800 x 2100, with fire-rated vision panels and panic bars on all of them?
-
-  We'd need them installed between 11 and 29 January 2027.
-
-  Thanks,
-  Joanne Pryce
-  Package Manager, Calder Vale Construction Ltd
-  """
-
   @pennine "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0152"
 
   setup do
@@ -44,7 +32,7 @@ defmodule KestrowSalesWeb.InquiryLiveTest do
 
     view
     |> form("#inquiry-form",
-      inquiry: %{customer_name: "Calder Vale Construction Ltd", raw_text: @calder_vale}
+      inquiry: %{customer_name: "Calder Vale Construction Ltd", raw_text: calder_vale()}
     )
     |> render_submit()
 
@@ -66,6 +54,30 @@ defmodule KestrowSalesWeb.InquiryLiveTest do
 
     assert view |> render() =~ "Priced without a person"
     assert has_element?(view, "#next", "Open quote")
+  end
+
+  test "the demonstration's inquiry, typed after the seed, is numbered next and priced", %{
+    conn: conn
+  } do
+    seeded()
+    now(~U[2026-11-25 08:41:00Z])
+
+    {:ok, view, _html} = conn |> signed_in("u-ruth", :estimator) |> live(~p"/inquiries/new")
+
+    view
+    |> form("#inquiry-form",
+      inquiry: %{customer_name: "Calder Vale Construction Ltd", raw_text: calder_vale()}
+    )
+    |> render_submit()
+
+    assert_patch(view)
+    assert has_element?(view, "#reference", "KQ-0152")
+
+    EhOsContract.Testing.drain()
+    send(view.pid, :tick)
+
+    assert view |> render() =~ "£30,750.72"
+    assert view |> render() =~ "12 doorsets · 96 crew hours"
   end
 
   test "an inquiry without the customer's words is refused under the button", %{conn: conn} do

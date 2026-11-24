@@ -1,8 +1,9 @@
 defmodule KestrowSales.DemoPipeline do
   @moduledoc """
   The Sales design's pipeline at 08:40 on 25 November, as the seed and the load through `/api`
-  both leave it: each quote's reference, customer, status, route, total in pence and order
-  number, from the catalogue. The numbers between the references are ones the sequence skips.
+  both leave it, without Calder Vale's quote, which the demonstration types: each quote's
+  reference, customer, status, route, total in pence and order number, from the catalogue. The
+  numbers between the references are ones the sequence skips.
   """
 
   @doc "Each quote, by reference."
@@ -17,12 +18,11 @@ defmodule KestrowSales.DemoPipeline do
       {"KQ-0144", "Castlegate Retail Park", :in_review, :estimator, nil, nil},
       {"KQ-0145", "Ironbridge Logistics", :priced, :auto, 908_460, nil},
       {"KQ-0146", "Marlowe Street Medical Centre", :in_review, :estimator, nil, nil},
-      {"KQ-0147", "Calder Vale Construction Ltd", :priced, :auto, 3_075_072, nil},
-      {"KQ-0148", "Brindley & Hart Builders", :in_review, :estimator, nil, nil},
-      {"KQ-0149", "Ashcombe Homes", :in_review, :engineer, nil, nil},
-      {"KQ-0150", "Wolds Living Ltd", :priced, :auto, 1_061_466, nil},
-      {"KQ-0151", "Trentside Schools Trust", :priced, :auto, 1_610_416, nil},
-      {"KQ-0152", "Pennine Hotels Group", :in_review, :estimator, nil, nil}
+      {"KQ-0147", "Brindley & Hart Builders", :in_review, :estimator, nil, nil},
+      {"KQ-0148", "Ashcombe Homes", :in_review, :engineer, nil, nil},
+      {"KQ-0149", "Wolds Living Ltd", :priced, :auto, 1_061_466, nil},
+      {"KQ-0150", "Trentside Schools Trust", :priced, :auto, 1_610_416, nil},
+      {"KQ-0151", "Pennine Hotels Group", :in_review, :estimator, nil, nil}
     ]
   end
 end

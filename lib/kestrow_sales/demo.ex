@@ -2,7 +2,9 @@ defmodule KestrowSales.Demo do
   @moduledoc """
   The Sales design's demonstration of 25 November 2026, as the steps that make it: the quotes its
   pipeline shows at 08:40, KQ-0129 to KQ-0152 without the security quotes, which are field
-  service's own orders. Every company, person and figure is made up.
+  service's own orders, and without Calder Vale's, the design's KQ-0147. That one is the
+  demonstration itself: the presenter types it, and it goes the whole way from there, numbered
+  next, KQ-0152. Every company, person and figure is made up.
 
   One story, told two ways: `KestrowSales.Seed` issues each step as the seed's actor, stamped at
   its time in the story moved to the present, and `mix kestrow_sales.load_demo` sends it to `/api`
@@ -13,8 +15,14 @@ defmodule KestrowSales.Demo do
   (`:estimator`, `:engineer`, or `:reading_assistant` for a reading, which `/api` makes itself);
   and either `command`, a command's name and its params as `/api` takes
   them, or `read`, the key of the step that received the inquiry read. The quotes are received
-  in reference order, so the reference sequence gives each its design's number, though the
-  design's times are not always in that order (KQ-0145 and KQ-0146; KQ-0147 to KQ-0149).
+  in the order they are listed, which the reference sequence numbers, though their times are not
+  always in that order (KQ-0145 and KQ-0146; KQ-0147 and KQ-0148). Up to KQ-0146 each gets its
+  design's number; the design's KQ-0148 to KQ-0152 get KQ-0147 to KQ-0151.
+
+  A step's key and a quote's id keep the design's number (`kq-0148`, `…0c1a2b3c0148` for
+  KQ-0147): a database seeded before holds them, and a seed run there again finds each step
+  under its key. Under a new key the inquiry would be sent again, refused as received already,
+  and the seed would stop.
   """
 
   @typedoc "One step of the story."
@@ -39,7 +47,6 @@ defmodule KestrowSales.Demo do
   @castlegate "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0144"
   @ironbridge "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0145"
   @marlowe "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0146"
-  @calder_vale "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0147"
   @brindley "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0148"
   @ashcombe "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0149"
   @wolds "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0150"
@@ -61,7 +68,7 @@ defmodule KestrowSales.Demo do
       castlegate() ++
       ironbridge() ++
       marlowe() ++
-      calder_vale() ++ brindley() ++ ashcombe() ++ wolds() ++ trentside() ++ pennine()
+      brindley() ++ ashcombe() ++ wolds() ++ trentside() ++ pennine()
   end
 
   # Accepted on Wednesday 11 November, the tenth day, and handed over as KO-0091 as field service
@@ -295,30 +302,6 @@ defmodule KestrowSales.Demo do
             "How wide is each doorset, in millimetres?"
           ]
         })
-      ]
-  end
-
-  # The demonstration's own quote: priced without a person, its site confirmed, not yet sent.
-  defp calder_vale do
-    inquiry("kq-0147", @calder_vale, ~U[2026-11-25 08:31:00Z], "Calder Vale Construction Ltd", """
-    Hi Kestrow team,
-
-    We’re the main contractor on the Kirkgate Student Residence, Leeds LS2. Could you quote for \
-    12 FD60 double-leaf doorsets, 1800 x 2100, with fire-rated vision panels and panic bars on \
-    all of them?
-
-    We’d need them installed between 11 and 29 January 2027.
-
-    Thanks,
-    Joanne Pryce
-    Package Manager, Calder Vale Construction Ltd
-    """) ++
-      [
-        site("kq-0147", @calder_vale, ~U[2026-11-25 08:36:00Z],
-          address: "Kirkgate Student Residence, Leeds",
-          postcode: "LS2",
-          requested: {"2027-01-11", "2027-01-29"}
-        )
       ]
   end
 

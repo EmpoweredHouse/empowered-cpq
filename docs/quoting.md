@@ -129,9 +129,10 @@ accepted, its handover pending. Another order under an id it took is refused,
   `mix compile --force`, or `mix phx.server` refuses to start on a value that differs.
 - **The demonstration is one story, `KestrowSales.Demo`**: the Sales design's pipeline at 08:40
   on 25 November, KQ-0129 to KQ-0152 without the security quotes, which are field service's own
-  orders. Received in reference order, from the first number 129 and
-  without the numbers the sequence skips, each quote gets its design's number, and a live
-  inquiry then gets KQ-0153.
+  orders, and without Calder Vale's inquiry, the design's KQ-0147, which the presenter types.
+  Received in the order the story lists them, from the first number 129 and without the numbers
+  the sequence skips, the quotes up to KQ-0146 get their design's numbers, the design's KQ-0148
+  to KQ-0152 get KQ-0147 to KQ-0151, and the inquiry typed at the demonstration gets KQ-0152.
 - **In development the seed tells it** (`mix ecto.reset`): every event stamped at its time in the
   story, moved so that the story's 08:40 is when the seed runs. So the pipeline looks as the
   design's does right after a reset, and moves on from there: reset again before showing it.
@@ -145,10 +146,11 @@ accepted, its handover pending. Another order under an id it took is refused,
 - **Where both depart from the design**, the design is to follow the application:
   - the prices are the catalogue's, so KQ-0136, FD60 double, is £23,063.04 and 72 crew hours
     with the setting-out labour, where the design copied £22,214.43 and 60;
-  - reading and checking an inquiry is one step, so no quote waits "prefilled": KQ-0150 is
-    priced, and KQ-0152 is with an estimator, leaves and width missing, at 08:40;
-  - the reader is always there, so KQ-0151 is read and priced without a person, not left to fill
-    by hand;
+  - reading and checking an inquiry is one step, so no quote waits "prefilled": Wolds Living's
+    KQ-0149 is priced, and Pennine Hotels' KQ-0151 is with an estimator, leaves and width
+    missing, at 08:40;
+  - the reader is always there, so Trentside's KQ-0150 is read and priced without a person, not
+    left to fill by hand;
   - a quote is valid through the day before it lapses: KQ-0136, sent 12 November, is valid until
     25 November and lapses on the 26th;
   - the seed's actor, not Ruth Ellison or Tom Hadley, approves KQ-0136's line and records KQ-0129's
@@ -193,7 +195,7 @@ sends the order, and field service numbers it next in its series.
 Before the demonstration, on its installation:
 
 - field service's demonstration load has run (`mix kestrow_field_service.load --until handover`),
-  so KQ-0129's order is KO-0091 and the live KQ-0147 becomes KO-0093;
+  so KQ-0129's order is KO-0091 and the inquiry typed live, KQ-0152, becomes KO-0093;
 - the installation of `kestrow-sales` is fresh, and its estimator has the role that holds field
   service's `sales_coordinator` capabilities;
 - someone who manages people at EHOS has agreed to `people: read` for the environment, or the
@@ -209,8 +211,13 @@ Before the demonstration, on its installation:
   quotes the customer declined in their place, which the dashboard counts and the design does
   not show; inquiries refused on purpose to use up numbers, which the load would send to
   production.
-- **KQ-0147 is 96 crew hours**, by a `labour` rule for FD60 double doorsets, as Michał chose on
-  23 November. Rejected: the design's figures at the catalogue's 79 hours.
+- **The demonstration's own inquiry is not in the story**: the presenter types Calder Vale's,
+  and it goes the whole way from there, read, priced, estimated, sent, accepted, handed over, and
+  its order's progress, under the next reference, as Michał asked on 24 November. Rejected:
+  seeding it priced as KQ-0147, which had the presenter type an inquiry and then switch to
+  another quote.
+- **Calder Vale's quote is 96 crew hours**, by a `labour` rule for FD60 double doorsets, as
+  Michał chose on 23 November. Rejected: the design's figures at the catalogue's 79 hours.
 - **The weeks before the application ran are not imported**: production loads through `/api`,
   which stamps the present, so a page that shows them shows a fixture of its own. Rejected: a
   backdated seed, which production cannot run.

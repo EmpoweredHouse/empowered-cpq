@@ -9,7 +9,7 @@ defmodule KestrowSalesWeb.SendLiveTest do
   @holme_moss "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0129"
   @kelham "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0136"
   @wharfedale "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0140"
-  @calder_vale "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0147"
+  @ironbridge "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0145"
 
   setup do
     seeded()
@@ -127,7 +127,7 @@ defmodule KestrowSalesWeb.SendLiveTest do
   end
 
   test "a quote without an estimate cannot be sent yet", %{conn: conn} do
-    {:ok, view, _html} = send_page(conn, @calder_vale)
+    {:ok, view, _html} = send_page(conn, @ironbridge)
 
     assert has_element?(view, "#send-quote[disabled]")
   end

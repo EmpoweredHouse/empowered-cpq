@@ -76,6 +76,25 @@ defmodule KestrowSalesWeb.Pages do
     :ok
   end
 
+  @doc """
+  Calder Vale's inquiry, as the presenter types it at the demonstration: the seed leaves it out,
+  so it takes the next reference.
+  """
+  @spec calder_vale() :: String.t()
+  def calder_vale do
+    """
+    Hi Kestrow team,
+
+    We're the main contractor on the Kirkgate Student Residence, Leeds LS2. Could you quote for 12 FD60 double-leaf doorsets, 1800 x 2100, with fire-rated vision panels and panic bars on all of them?
+
+    We'd need them installed between 11 and 29 January 2027.
+
+    Thanks,
+    Joanne Pryce
+    Package Manager, Calder Vale Construction Ltd
+    """
+  end
+
   @doc "Fixes `KestrowSales.Clock` at `now`, for the page and what it starts."
   @spec now(DateTime.t()) :: :ok
   def now(now) do
