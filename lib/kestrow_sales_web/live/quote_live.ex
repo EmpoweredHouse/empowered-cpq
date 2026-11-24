@@ -14,6 +14,9 @@ defmodule KestrowSalesWeb.QuoteLive do
 
   # One pass of the progress bar: a call to field service shows at least this long.
   @pass 1_400
+  # Reading an order again, after a handover or on Refresh, shows its bar this long at least, as
+  # the design's refresh does; the read as the page opens shows the progress at once.
+  @order_pass 900
 
   @impl true
   def mount(%{"quote_id" => quote_id}, _session, socket) do
@@ -72,7 +75,7 @@ defmodule KestrowSalesWeb.QuoteLive do
 
   defp opened(socket, :send) do
     if connected?(socket) and socket.assigns.quote.status == :handed_over,
-      do: read_order(socket),
+      do: read_order(socket, 0),
       else: socket
   end
 
@@ -165,7 +168,7 @@ defmodule KestrowSalesWeb.QuoteLive do
   def handle_event("retry", _params, socket),
     do: {:noreply, hand_over(socket, &Quoting.hand_over/3)}
 
-  def handle_event("refresh", _params, socket), do: {:noreply, read_order(socket)}
+  def handle_event("refresh", _params, socket), do: {:noreply, read_order(socket, @order_pass)}
 
   def handle_event(event, params, %{assigns: %{screen: :estimator}} = socket),
     do: EstimatorComponents.handle_event(event, params, socket)
@@ -181,14 +184,16 @@ defmodule KestrowSalesWeb.QuoteLive do
     |> start_async(:handover, fn -> at_least(@pass, fn -> call.(actor, session, id) end) end)
   end
 
-  defp read_order(socket) do
+  defp read_order(socket, at_least) do
     %{actor: actor, ehos_session: session, quote_id: id} = socket.assigns
     last = last_read(socket.assigns.order)
 
     socket
     |> assign(:order, :reading)
     |> assign(:last_read, last)
-    |> start_async(:order, fn -> Quoting.order_status(actor, session, id) end)
+    |> start_async(:order, fn ->
+      at_least(at_least, fn -> Quoting.order_status(actor, session, id) end)
+    end)
   end
 
   defp last_read({:ok, _status, at}), do: at
@@ -206,7 +211,7 @@ defmodule KestrowSalesWeb.QuoteLive do
     do: {:noreply, assign(socket, :estimate, {:failed, estimate_failure(:unavailable)})}
 
   def handle_async(:handover, {:ok, {:ok, _order_id}}, socket),
-    do: {:noreply, socket |> assign(:handover, :idle) |> reread() |> read_order()}
+    do: {:noreply, socket |> assign(:handover, :idle) |> reread() |> read_order(@order_pass)}
 
   def handle_async(:handover, {:ok, {:error, {:handover_pending, reason}}}, socket),
     do: {:noreply, socket |> assign(:handover, {:failed, reason}) |> reread()}

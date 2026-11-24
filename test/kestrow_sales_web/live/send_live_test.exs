@@ -121,6 +121,27 @@ defmodule KestrowSalesWeb.SendLiveTest do
     assert view |> element("#order-progress") |> render() =~ "confirmed 08:14 by Rachel Hirst"
   end
 
+  test "a refresh reads the order again, its progress bar shown one pass at least", %{
+    conn: conn
+  } do
+    stub(KestrowSales.FieldServiceMock, :order_status, fn _session, _order_id ->
+      {:ok, build(:order_status, order_reference: "KO-0091")}
+    end)
+
+    {:ok, view, _html} = send_page(conn, @holme_moss)
+    render_async(view, 3_000)
+
+    started = System.monotonic_time(:millisecond)
+    view |> element("#refresh") |> render_click()
+    assert has_element?(view, "#order .k-meter")
+
+    render_async(view, 3_000)
+
+    assert System.monotonic_time(:millisecond) - started >= 900
+    refute has_element?(view, "#order .k-meter")
+    assert has_element?(view, "#order-stage")
+  end
+
   test "a window field service names nobody for shows when it was confirmed alone", %{
     conn: conn
   } do
