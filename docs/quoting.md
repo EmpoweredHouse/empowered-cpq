@@ -270,9 +270,14 @@ Before the demonstration, on its installation:
   unread and an estimator fills it by hand; and asking again for an answer that does not hold,
   which a schema-held answer seldom needs and the 15 seconds leave no time for.
 - **Claude Opus 5.5 at low effort**, since a person waits on the inquiry page and filling a form
-  takes little thought; `fallbacks: "default"` runs a request Claude declines again on the model
-  Anthropic names. Rejected: a forced tool for the JSON, which Opus 5.5 refuses, and fast mode,
-  at twice the price, until the smoke task shows the deadline is too short.
+  takes little thought. Rejected: a forced tool for the JSON, which Opus 5.5 refuses; fast mode,
+  at twice the price, until the smoke task shows the deadline is too short; and `fallbacks`, a
+  beta whose use with structured outputs Anthropic's docs do not confirm, where a refusal reads
+  by phrases anyway.
+- **The schema keeps within structured outputs' limits**: at most 16 parameters of a union type,
+  and 24 optional ones, or Anthropic answers 400. So text, a day and an option are empty strings
+  where the inquiry does not give them, only a number is null, and the families are a union only
+  where the catalogue has more than one; a test holds it.
 - **The seed reads its sample inquiries by phrases, with the effect's own function**
   (`KestrowSales.Quoting.ReadInquiry.read/2` with `KestrowSales.InquiryReaderImpl`), under the
   effect's key, since no queue runs while it seeds. The story's later steps were written for the

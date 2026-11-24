@@ -36,8 +36,6 @@ defmodule KestrowSales.InquiryReaderLLM do
   @model "claude-opus-5-5"
   @url "https://api.anthropic.com/v1/messages"
   @api_version "2026-10-21"
-  # A request Claude declines is run again on the model Anthropic names for its kind of refusal.
-  @betas "server-side-fallback-2026-07-01"
   # Filling a form takes little thought, and a person waits for the reading on the inquiry page.
   @effort "low"
   @max_tokens 16_000
@@ -129,13 +127,11 @@ defmodule KestrowSales.InquiryReaderLLM do
       url: @url,
       headers: [
         {"x-api-key", key},
-        {"anthropic-version", @api_version},
-        {"anthropic-beta", @betas}
+        {"anthropic-version", @api_version}
       ],
       json: %{
         model: @model,
         max_tokens: @max_tokens,
-        fallbacks: "default",
         output_config: %{
           effort: @effort,
           format: %{type: "json_schema", schema: Prompt.schema()}
@@ -213,10 +209,10 @@ defmodule KestrowSales.InquiryReaderLLM do
   defp answer(%{"stop_reason" => "refusal"}), do: {:error, :refusal}
   defp answer(%{"stop_reason" => "max_tokens"}), do: {:error, :max_tokens}
 
-  # The text of the answer, after the last model that declined it, where one did.
+  # The text of the answer: its thinking, which comes empty, is no part of it.
   defp answer(%{"content" => content}) when is_list(content) do
     json =
-      for %{"type" => "text", "text" => text} when is_binary(text) <- answered(content),
+      for %{"type" => "text", "text" => text} when is_binary(text) <- content,
           into: "",
           do: text
 
@@ -227,13 +223,6 @@ defmodule KestrowSales.InquiryReaderLLM do
   end
 
   defp answer(_body), do: {:error, :not_json}
-
-  defp answered(content) do
-    content
-    |> Enum.reverse()
-    |> Enum.take_while(&(not match?(%{"type" => "fallback"}, &1)))
-    |> Enum.reverse()
-  end
 
   defp report(body, milliseconds) do
     usage = if is_map(body["usage"]), do: body["usage"], else: %{}

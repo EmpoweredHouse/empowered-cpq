@@ -11,7 +11,7 @@
     },
     {
       "type": "text",
-      "text": "{\"lines\":[{\"family\":\"doorset\",\"fields\":{\"quantity\":{\"source\":\"12\",\"value\":12,\"confidence\":95},\"fire_rating\":{\"source\":\"FD60\",\"value\":\"FD60\",\"confidence\":95},\"leaves\":{\"source\":\"double-leaf\",\"value\":\"double\",\"confidence\":95},\"width_mm\":{\"source\":\"1800 x 2100\",\"value\":1800,\"confidence\":85},\"height_mm\":{\"source\":\"1800 x 2100\",\"value\":2100,\"confidence\":85},\"glazing\":{\"source\":\"fire-rated vision panels\",\"value\":\"vision_panel_fire_rated\",\"confidence\":90},\"hardware\":{\"source\":\"panic bars\",\"value\":\"panic_bar\",\"confidence\":90}}}],\"site\":\"Kirkgate Student Residence, Leeds LS2\",\"requested_from\":\"2027-01-11\",\"requested_to\":\"2027-01-29\",\"needed_by\":null,\"contact_name\":\"Joanne Pryce\",\"contact_role\":\"Package Manager\"}"
+      "text": "{\"lines\":[{\"family\":\"doorset\",\"fields\":{\"quantity\":{\"source\":\"12\",\"value\":12,\"confidence\":95},\"fire_rating\":{\"source\":\"FD60\",\"value\":\"FD60\",\"confidence\":95},\"leaves\":{\"source\":\"double-leaf\",\"value\":\"double\",\"confidence\":95},\"width_mm\":{\"source\":\"1800 x 2100\",\"value\":1800,\"confidence\":85},\"height_mm\":{\"source\":\"1800 x 2100\",\"value\":2100,\"confidence\":85},\"glazing\":{\"source\":\"fire-rated vision panels\",\"value\":\"vision_panel_fire_rated\",\"confidence\":90},\"hardware\":{\"source\":\"panic bars\",\"value\":\"panic_bar\",\"confidence\":90}}}],\"site\":\"Kirkgate Student Residence, Leeds LS2\",\"requested_from\":\"2027-01-11\",\"requested_to\":\"2027-01-29\",\"needed_by\":\"\",\"contact_name\":\"Joanne Pryce\",\"contact_role\":\"Package Manager\"}"
     }
   ],
   "stop_reason": "end_turn",

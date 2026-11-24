@@ -90,11 +90,10 @@ defmodule KestrowSales.InquiryReaderLLMTest do
       assert_received {:asked, headers, body}
 
       assert {header(headers, "x-api-key"), header(headers, "anthropic-version"),
-              header(headers, "anthropic-beta")} ==
-               {"test-key", "2026-10-21", "server-side-fallback-2026-07-01"}
+              header(headers, "anthropic-beta")} == {"test-key", "2026-10-21", nil}
 
-      assert {body["model"], body["output_config"]["effort"], body["fallbacks"]} ==
-               {"claude-opus-5-5", "low", "default"}
+      assert {body["model"], body["output_config"]["effort"], Map.has_key?(body, "fallbacks")} ==
+               {"claude-opus-5-5", "low", false}
 
       assert body["output_config"]["format"] ==
                %{"type" => "json_schema", "schema" => decoded(Prompt.schema())}
@@ -202,25 +201,6 @@ defmodule KestrowSales.InquiryReaderLLMTest do
       assert {String.starts_with?(asked, "Received on Sunday 20 December 2026 (2026-12-20)."),
               reading.requested_from, reading.requested_to, reading.contact_name} ==
                {true, ~D[2026-12-28], ~D[2027-01-08], "Dan"}
-    end
-
-    test "reads the answer of the model a refused request fell back to" do
-      content = [
-        %{"type" => "text", "text" => "{\"lines\": ["},
-        %{
-          "type" => "fallback",
-          "from" => %{"model" => "claude-opus-5-5"},
-          "to" => %{"model" => "claude-opus-5"}
-        },
-        %{"type" => "text", "text" => Jason.encode!(one_line())}
-      ]
-
-      body = %{message(one_line()) | "content" => content, "model" => "claude-opus-5"}
-
-      {:ok, reading, report} =
-        InquiryReaderLLM.ask("12 FD60 doors", @received_on, claude(&Req.Test.json(&1, body)))
-
-      assert {values(hd(reading.lines))["quantity"], report.model} == {"12", "claude-opus-5"}
     end
 
     test "logs the model, the time and the tokens, never the inquiry or the answer" do
@@ -364,28 +344,31 @@ defmodule KestrowSales.InquiryReaderLLMTest do
   end
 
   test "the schema names only the catalogue's families, fields and options, and whole numbers" do
-    %{"properties" => %{"lines" => %{"items" => %{"anyOf" => [doorset]}}}} =
-      decoded(Prompt.schema())
-
+    %{"properties" => %{"lines" => %{"items" => doorset}}} = decoded(Prompt.schema())
     fields = doorset["properties"]["fields"]["properties"]
-    value = &get_in(fields, [&1, "properties", "value", "anyOf"])
+    value = &get_in(fields, [&1, "properties", "value"])
 
     assert {doorset["properties"]["family"], fields |> Map.keys() |> Enum.sort(),
             value.("glazing"), value.("width_mm"), value.("quantity")} ==
              {%{"type" => "string", "const" => "doorset"}, Enum.sort(Catalog.fields("doorset")),
-              [
-                %{
-                  "type" => "string",
-                  "enum" => [
-                    "none",
-                    "vision_panel",
-                    "vision_panel_standard",
-                    "vision_panel_fire_rated"
-                  ]
-                },
-                %{"type" => "null"}
-              ], [%{"type" => "integer"}, %{"type" => "null"}],
-              [%{"type" => "integer"}, %{"type" => "null"}]}
+              %{
+                "type" => "string",
+                "enum" => [
+                  "none",
+                  "vision_panel",
+                  "vision_panel_standard",
+                  "vision_panel_fire_rated",
+                  ""
+                ]
+              }, %{"type" => ["integer", "null"]}, %{"type" => ["integer", "null"]}}
+  end
+
+  # Anthropic refuses, with a 400, a schema of more than 16 parameters of a union type or more
+  # than 24 optional ones.
+  test "the schema stays within the limits structured outputs set" do
+    schema = decoded(Prompt.schema())
+
+    assert {unions(schema) <= 16, optional(schema)} == {true, []}
   end
 
   defp claude(serve), do: [api_key: "test-key", req: [plug: serve]]
@@ -457,4 +440,24 @@ defmodule KestrowSales.InquiryReaderLLMTest do
   defp header(headers, name), do: Enum.find_value(headers, fn {k, v} -> k == name && v end)
 
   defp decoded(schema), do: schema |> Jason.encode!() |> Jason.decode!()
+
+  # The parameters of a union type in a schema: an `anyOf`, or a type array.
+  defp unions(%{} = schema) do
+    own = if Map.has_key?(schema, "anyOf") or is_list(schema["type"]), do: 1, else: 0
+    own + (schema |> Map.values() |> Enum.map(&unions/1) |> Enum.sum())
+  end
+
+  defp unions(list) when is_list(list), do: list |> Enum.map(&unions/1) |> Enum.sum()
+  defp unions(_other), do: 0
+
+  # The properties an object of the schema does not require.
+  defp optional(%{} = schema) do
+    own =
+      Map.keys(Map.get(schema, "properties", %{})) -- Map.get(schema, "required", [])
+
+    own ++ (schema |> Map.values() |> Enum.flat_map(&optional/1))
+  end
+
+  defp optional(list) when is_list(list), do: Enum.flat_map(list, &optional/1)
+  defp optional(_other), do: []
 end
