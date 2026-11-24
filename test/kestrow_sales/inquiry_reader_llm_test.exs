@@ -280,13 +280,13 @@ defmodule KestrowSales.InquiryReaderLLMTest do
                InquiryReaderLLM.read(text, @received_on, claude(break))}
             end)
 
-          {read, log =~ "[error]", crashes()}
+          {read, level(log), crashes()}
         end
 
       assert read ==
                Enum.map(breaks, fn {_break, what} ->
-                 {{{:error, {:raised, what}}, InquiryReaderImpl.read(text, @received_on)}, true,
-                  []}
+                 {{{:error, {:raised, what}}, InquiryReaderImpl.read(text, @received_on)},
+                  "error", []}
                end)
     end
 
@@ -323,8 +323,8 @@ defmodule KestrowSales.InquiryReaderLLMTest do
           capture_log(fn -> InquiryReaderLLM.read(text, @received_on, claude(serve)) end)
         end
 
-      assert Enum.map(logged, &{&1 =~ "[warning]", &1 =~ "[error]", &1 =~ "Joanne"}) ==
-               [{true, false, false}, {false, true, false}, {false, true, false}]
+      assert Enum.map(logged, &{level(&1), &1 =~ "Joanne"}) ==
+               [{"warning", false}, {"error", false}, {"error", false}]
 
       assert Enum.map(logged, &Regex.run(~r/Anthropic answered [^):]*/, &1)) == [
                ["Anthropic answered 429, api_error"],
@@ -372,6 +372,11 @@ defmodule KestrowSales.InquiryReaderLLMTest do
   end
 
   defp claude(serve), do: [api_key: "test-key", req: [plug: serve]]
+
+  # The level of the reader's own line: a capture holds what other processes log meanwhile too.
+  defp level(log) do
+    with [_line, level] <- Regex.run(~r/\[(\w+)\] Claude read no inquiry/, log), do: level
+  end
 
   # The exits a linked process left the test, trapping exits, other than a normal one.
   defp crashes do
