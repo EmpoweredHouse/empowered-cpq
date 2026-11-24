@@ -1,14 +1,15 @@
 defmodule KestrowSalesWeb.Dashboard do
   @moduledoc """
-  The dashboard of the Sales design, "How quoting is going": twelve weeks to now, the weeks before
-  the log began from `KestrowSalesWeb.DashboardHistory`, the others from the weeks
-  `KestrowSales.Quoting.weeks/2` folds and the quotes the pipeline answers. Pure: it shapes the
+  The dashboard of the Sales design, "How quoting is going": twelve weeks to now, every figure
+  from the log alone, the weeks `KestrowSales.Quoting.weeks/2` folds and the quotes the pipeline
+  answers (docs/quoting.md, "Decisions"). A week the log holds nothing for is drawn empty: no
+  column, no dot, "–" for its share and median, as a share of nothing is. Pure: it shapes the
   figures and the charts' geometry, in the design's coordinates (columns 24 px in bands of 50,
   a 228 px plot above a baseline at 236).
   """
 
   alias KestrowSales.Clock
-  alias KestrowSalesWeb.{DashboardHistory, Format}
+  alias KestrowSalesWeb.Format
 
   @four_hours 4 * 3600
   @kinds [
@@ -27,36 +28,26 @@ defmodule KestrowSalesWeb.Dashboard do
   """
   @spec build([map()], [struct()], DateTime.t()) :: map()
   def build(log_weeks, quotes, now) do
-    history = Map.new(DashboardHistory.weeks(), &{&1.monday, &1})
+    from = from(now)
     log = Map.new(log_weeks, &{&1.week, &1})
-    begins = DashboardHistory.log_begins()
-    live = Enum.filter(quotes, &(Date.compare(Clock.date(&1.received_at), begins) != :lt))
+    # The quotes received in the twelve weeks, as the weeks count `received`.
+    received = Enum.filter(quotes, &(Date.compare(Clock.date(&1.received_at), from) != :lt))
 
     weeks =
-      from(now)
+      from
       |> Stream.iterate(&Date.add(&1, 7))
       |> Enum.take(12)
       |> Enum.with_index()
-      |> Enum.map(fn {monday, i} -> week(monday, i, history, log, live, now) end)
+      |> Enum.map(fn {monday, i} -> week(monday, i, Map.get(log, monday), received) end)
 
-    totals(weeks, log_weeks, live, begins)
+    totals(weeks, log_weeks, received)
     |> Map.merge(%{weeks: weeks, now: now})
     |> charts()
   end
 
-  defp week(monday, i, history, log, live, now) do
-    case Map.fetch(history, monday) do
-      {:ok, week} ->
-        %{week | index: i, dots: Enum.map(week.dots, &Map.put(&1, :x, 32 + i * 50 + 25 + &1.dx))}
-
-      :error ->
-        log_week(monday, i, Map.get(log, monday), live, now)
-    end
-  end
-
-  defp log_week(monday, i, figures, live, now) do
+  defp week(monday, i, figures, quotes) do
     figures = figures || %{received: 0, without_a_person: 0, answered_late: 0, answer_due: 0}
-    dots = dots(monday, i, live, now)
+    dots = dots(monday, i, quotes)
     kept = dots |> Enum.filter(&(&1.kind == :kept)) |> Enum.map(& &1.h) |> Enum.sort()
 
     %{
@@ -75,7 +66,7 @@ defmodule KestrowSalesWeb.Dashboard do
 
   # One dot for each quote of the week a person handled and answered: the hours to its price or
   # question. One not answered yet, late or not, has no time, so no dot.
-  defp dots(monday, i, quotes, _now) do
+  defp dots(monday, i, quotes) do
     for quote <- quotes,
         quote.route in [:estimator, :engineer],
         Date.beginning_of_week(Clock.date(quote.received_at), :monday) == monday,
@@ -100,28 +91,25 @@ defmodule KestrowSalesWeb.Dashboard do
     end
   end
 
-  defp totals(weeks, log_weeks, live, begins) do
-    history = DashboardHistory.totals()
-    logged = Enum.filter(log_weeks, &(Date.compare(&1.week, begins) != :lt))
-    sum = fn key -> logged |> Enum.map(&Map.get(&1, key, 0)) |> Enum.sum() end
+  defp totals(weeks, log_weeks, quotes) do
+    sum = fn key -> log_weeks |> Enum.map(&Map.get(&1, key, 0)) |> Enum.sum() end
 
     received = weeks |> Enum.map(& &1.total) |> Enum.sum()
     auto = weeks |> Enum.map(& &1.auto) |> Enum.sum()
     broken = weeks |> Enum.map(& &1.broken) |> Enum.sum()
     suspended = weeks |> Enum.map(& &1.suspended) |> Enum.sum()
-    due = weeks |> Enum.map(&Map.get(&1, :due, 0)) |> Enum.sum()
-    accepted = history.accepted + sum.(:accepted)
-    declined = history.declined + sum.(:declined)
-    lapsed = history.lapsed + sum.(:lapsed)
+    due = weeks |> Enum.map(& &1.due) |> Enum.sum()
+    accepted = sum.(:accepted)
+    declined = sum.(:declined)
+    lapsed = sum.(:lapsed)
 
     reasons =
       for {kind, label} <- @kinds do
         n =
-          history.reasons[kind] +
-            (logged
-             |> Enum.map(&get_in(&1, [:referred_for, kind]))
-             |> Enum.reject(&is_nil/1)
-             |> Enum.sum())
+          log_weeks
+          |> Enum.map(&get_in(&1, [:referred_for, kind]))
+          |> Enum.reject(&is_nil/1)
+          |> Enum.sum()
 
         {label, n}
       end
@@ -133,18 +121,18 @@ defmodule KestrowSalesWeb.Dashboard do
       suspended: suspended,
       due: due,
       kept: received - broken - suspended - due,
-      to_estimator: history.to_estimator + sum.(:through_estimator),
-      to_engineer: history.to_engineer + sum.(:through_engineer),
+      to_estimator: sum.(:through_estimator),
+      to_engineer: sum.(:through_engineer),
       accepted: accepted,
       declined: declined,
       lapsed: lapsed,
       reasons: reasons,
       funnel: [
         {"Received", received},
-        {"Priced", history.priced + Enum.count(live, &(&1.priced_at != nil))},
-        {"Sent", history.sent + sum.(:sent)},
+        {"Priced", Enum.count(quotes, &(&1.priced_at != nil))},
+        {"Sent", sum.(:sent)},
         {"Accepted", accepted},
-        {"Handed over", history.handed_over + Enum.count(live, &(&1.status == :handed_over))}
+        {"Handed over", Enum.count(quotes, &(&1.status == :handed_over))}
       ]
     }
   end
@@ -152,7 +140,8 @@ defmodule KestrowSalesWeb.Dashboard do
   defp charts(d) do
     weeks = Enum.map(d.weeks, &geometry/1)
     full = Enum.drop(weeks, -1)
-    shares = Enum.map(full, &share/1)
+    first = hd(full)
+    last = List.last(full)
     person = d.received - d.auto
     answered = d.accepted + d.declined + d.lapsed
 
@@ -163,24 +152,24 @@ defmodule KestrowSalesWeb.Dashboard do
         Map.merge(
           %{
             label: "Priced automatically",
-            value: "#{percent(d.auto, d.received)}%",
-            note: "#{round(List.last(shares))}% last week"
+            value: percent(d.auto, d.received),
+            note: "#{last.share} last week"
           },
-          spark(shares, 40, 70)
+          spark(full)
         ),
         %{
           label: "Win rate",
-          value: "#{percent(d.accepted, answered)}%",
+          value: percent(d.accepted, answered),
           note: "#{d.accepted} of #{answered} answered"
         },
         %{
           label: "Answered in 14 days",
-          value: "#{percent(d.accepted + d.declined, answered)}%",
+          value: percent(d.accepted + d.declined, answered),
           note: "#{d.accepted + d.declined} of #{answered} · #{d.lapsed} lapsed"
         }
       ],
       share_caption:
-        "Automatic: #{round(hd(shares))}% in early September, #{round(List.last(shares))}% last week",
+        "Automatic: #{first.share} in the week of #{first.label}, #{last.share} last week",
       person: person,
       grid_a: for(v <- [0, 10, 20, 30], do: %{y: y_a(v) + 0.5, top: y_a(v) - 7, label: "#{v}"}),
       grid_b: for(h <- [0, 2, 4, 6, 8], do: %{y: y_b(h) + 0.5, top: y_b(h) - 7, label: "#{h} h"}),
@@ -218,11 +207,9 @@ defmodule KestrowSalesWeb.Dashboard do
     })
   end
 
-  defp share(%{total: 0}), do: 0
-  defp share(week), do: week.auto / week.total * 100
-
-  defp percent(_part, 0), do: 0
-  defp percent(part, whole), do: round(part / whole * 100)
+  # A share of nothing is no figure: "–", as a week's share and median are.
+  defp percent(_part, 0), do: "–"
+  defp percent(part, whole), do: "#{round(part / whole * 100)}%"
 
   defp y_a(v), do: 236 - v * (228 / 35)
   defp y_b(h), do: 236 - h * (228 / 8)
@@ -244,14 +231,17 @@ defmodule KestrowSalesWeb.Dashboard do
 
   defp n(v), do: v |> Kernel.*(1.0) |> Float.round(2) |> to_string()
 
-  defp spark(values, lo, hi) do
-    step = 60 / max(length(values) - 1, 1)
+  # The weekly share priced automatically, from none to all: a point for each week with
+  # inquiries, so a week without any is a gap, and no line at all when none had any.
+  defp spark(weeks) do
+    step = 60 / max(length(weeks) - 1, 1)
+    points = for w <- weeks, w.total > 0, do: {2 + w.index * step, 20 - w.auto / w.total * 18}
+    spark_points(points)
+  end
 
-    points =
-      values
-      |> Enum.with_index()
-      |> Enum.map(fn {v, i} -> {2 + i * step, 20 - (v - lo) / (hi - lo) * 18} end)
+  defp spark_points([]), do: %{}
 
+  defp spark_points(points) do
     {last_x, last_y} = List.last(points)
 
     %{
@@ -264,8 +254,9 @@ defmodule KestrowSalesWeb.Dashboard do
     }
   end
 
+  # Each row's bar against `of`, or the longest row; never against nothing, as none received is.
   defp bars(rows, of \\ nil) do
-    top = of || rows |> Enum.map(&elem(&1, 1)) |> Enum.max(fn -> 1 end) |> max(1)
+    top = max(of || rows |> Enum.map(&elem(&1, 1)) |> Enum.max(fn -> 1 end), 1)
 
     rows
     |> Enum.with_index()

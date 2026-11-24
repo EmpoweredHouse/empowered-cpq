@@ -2,8 +2,8 @@ defmodule KestrowSalesWeb.DashboardLive do
   @moduledoc """
   The dashboard, "How quoting is going": the four-hour promise over twelve weeks, three tiles,
   the inquiries a week and who priced them, the hours to a price or a question, why a person was
-  needed and where the inquiries went; or the same figures as a table. The weeks before the
-  application's log began are demonstration data, and the page says so.
+  needed and where the inquiries went; or the same figures as a table. Every figure is the log's
+  (`KestrowSalesWeb.Dashboard`).
 
   Hovering a week lights it in both charts and shows its figures; it is drawn in the browser
   (a colocated hook), since it changes nothing the server holds.
@@ -48,11 +48,7 @@ defmodule KestrowSalesWeb.DashboardLive do
         <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px">
           <div style="display: flex; align-items: baseline; gap: 16px">
             <h1 class="k-title">How quoting is going</h1>
-            <p class="eh-caption" id="dashboard-caption">
-              12 weeks to {Format.day(@now)} · history before {Format.short(
-                KestrowSalesWeb.DashboardHistory.log_begins()
-              )}: demo data
-            </p>
+            <p class="eh-caption" id="dashboard-caption">12 weeks to {Format.day(@now)}</p>
           </div>
           <div style="display: flex; align-items: center; gap: 12px">
             <div class="k-seg" role="group" aria-label="View">
@@ -91,7 +87,7 @@ defmodule KestrowSalesWeb.DashboardLive do
                 class="k-drop"
                 style="font-size: 52px; font-weight: 500; letter-spacing: -0.035em; line-height: 0.95; color: var(--text-primary)"
               >
-                {@d.hero}%
+                {@d.hero}
               </span>
               <span style="font-size: 12px; line-height: 1.35; color: var(--text-secondary)">
                 {@d.kept} of {@d.received - @d.suspended - @d.due} kept<br />{@d.broken} broken · {@d.suspended} suspended{if @d.due >
@@ -376,15 +372,6 @@ defmodule KestrowSalesWeb.DashboardLive do
                 <% end %>
                 <line x1="32" x2="632" y1="236.5" y2="236.5" style="stroke: var(--border-strong)">
                 </line>
-                <text
-                  :if={@d.suspended > 0}
-                  x="257"
-                  y="20"
-                  text-anchor="middle"
-                  style="fill: var(--text-secondary); font-family: var(--mono); font-size: 10px"
-                >
-                  {@d.suspended} suspended: reader down
-                </text>
               </svg>
               <span
                 :for={g <- @d.grid_b}
