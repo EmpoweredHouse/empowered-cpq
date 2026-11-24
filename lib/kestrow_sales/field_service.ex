@@ -61,9 +61,10 @@ defmodule KestrowSales.FieldService do
 
   @typedoc """
   An order's progress: field service's number of the order (`KO-NNNN`), the furthest `stage`
-  reached and the `status` it stands in, the window a planner confirmed or proposed, the kit, the
-  `crew` booked for the confirmed window, by name, and in `reached` when each stage was first
-  reached.
+  reached and the `status` it stands in, the window a planner confirmed or proposed, and who
+  confirmed it (`confirmed_by`: their EHOS id, and their name when EHOS's people give one; `nil`
+  where field service names nobody, as for its sample data), the kit, the `crew` booked for the
+  confirmed window, by name, and in `reached` when each stage was first reached.
   """
   @type order_status :: %{
           order_reference: String.t() | nil,
@@ -71,6 +72,7 @@ defmodule KestrowSales.FieldService do
           status: String.t() | nil,
           confirmed_from: Date.t() | nil,
           confirmed_to: Date.t() | nil,
+          confirmed_by: %{id: String.t(), name: String.t() | nil} | nil,
           proposed_from: Date.t() | nil,
           proposed_to: Date.t() | nil,
           kit_status: String.t() | nil,
@@ -304,6 +306,7 @@ defmodule KestrowSales.FieldService.Wire do
          status: row["status"],
          confirmed_from: confirmed_from,
          confirmed_to: confirmed_to,
+         confirmed_by: confirmed_by(row["window_confirmed_by"], row["window_confirmed_by_name"]),
          proposed_from: proposed_from,
          proposed_to: proposed_to,
          kit_status: row["kit_status"],
@@ -314,6 +317,13 @@ defmodule KestrowSales.FieldService.Wire do
        }}
     end
   end
+
+  # Who confirmed the window: the person field service names by id, with the name EHOS gave it
+  # when the order was read, if any.
+  defp confirmed_by(id, name) when is_binary(id) and id != "",
+    do: %{id: id, name: if(is_binary(name) and name != "", do: name)}
+
+  defp confirmed_by(_id, _name), do: nil
 
   # The installers booked for the confirmed window, by name: a crew member booked for a window
   # rescheduled since stays in field service's row until it releases them.

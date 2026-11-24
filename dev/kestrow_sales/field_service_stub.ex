@@ -45,6 +45,7 @@ defmodule KestrowSales.FieldServiceStub do
        status: "received",
        confirmed_from: nil,
        confirmed_to: nil,
+       confirmed_by: nil,
        proposed_from: nil,
        proposed_to: nil,
        kit_status: nil,

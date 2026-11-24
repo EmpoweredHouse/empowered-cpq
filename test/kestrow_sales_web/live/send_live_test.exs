@@ -102,8 +102,13 @@ defmodule KestrowSalesWeb.SendLiveTest do
        build(:order_status,
          order_reference: "KO-0091",
          stage: "scheduled",
+         confirmed_by: %{id: "u-rachel", name: "Rachel Hirst"},
          crew_assigned: true,
-         crew: ["Dan Whitfield", "Joe Barraclough"]
+         crew: ["Dan Whitfield", "Joe Barraclough"],
+         reached: %{
+           "received_at" => "2026-11-25T08:10:00Z",
+           "window_confirmed_at" => "2026-11-25T08:14:00Z"
+         }
        )}
     end)
 
@@ -113,6 +118,23 @@ defmodule KestrowSalesWeb.SendLiveTest do
     assert has_element?(view, "#order-stage", "Scheduled")
     assert has_element?(view, "#order-progress", "Dan Whitfield")
     assert view |> element("#order-progress") |> render() =~ "Mon 18 – Tue 26 Jan 2027"
+    assert view |> element("#order-progress") |> render() =~ "confirmed 08:14 by Rachel Hirst"
+  end
+
+  test "a window field service names nobody for shows when it was confirmed alone", %{
+    conn: conn
+  } do
+    expect(KestrowSales.FieldServiceMock, :order_status, fn _session, _order_id ->
+      {:ok,
+       build(:order_status,
+         reached: %{"window_confirmed_at" => "2026-11-25T08:14:00Z"}
+       )}
+    end)
+
+    {:ok, view, _html} = send_page(conn, @holme_moss)
+    render_async(view, 3_000)
+
+    assert view |> element("#order-progress") |> render() =~ ~r|confirmed 08:14\s*</dd>|
   end
 
   test "field service not answering a read says so, and keeps the page", %{conn: conn} do

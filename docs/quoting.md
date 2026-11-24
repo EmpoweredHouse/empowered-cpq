@@ -102,6 +102,11 @@ signs in through EHOS, so `KestrowSales.FieldServiceStub` (`dev/`) answers inste
 | a handover | command `accept_order`, then query `order_status` for its number | the order id the acceptance named, the quote's reference, the customer, the site and the dates, and each line with its configuration, quantity, components, qualifications and minutes per unit |
 | an order's progress | query `order_status` | the order id |
 
+`order_status` also names who confirmed the window (`window_confirmed_by`, and the name EHOS's
+people give, `window_confirmed_by_name`). The send page shows "confirmed 10:14 by Rachel Hirst",
+or "by a planner" when EHOS gives no name. When field service names nobody, as for its sample
+data, it shows the time alone.
+
 Field service holds its own account of this interface, `integration.md` among its docs. A
 line's configuration goes as a list of attribute and value pairs, field service's contract having
 no map type, and a component's `quantity` is per unit of its line, as `install_minutes_per_unit`
@@ -122,6 +127,11 @@ accepted, its handover pending. Another order under an id it took is refused,
   estimator needs the role that holds its `sales_coordinator` capabilities there.
 - **In development field service is a stand-in** (`KestrowSales.FieldServiceStub`, in `dev/`),
   since nobody signs in through EHOS there; it answers plausible estimates and takes every order.
+  Field service running on this computer in its own development mode is called for real with
+  `KESTROW_FIELD_URL`, its address, and `KESTROW_FIELD_DEV_TOKEN`, the token it printed at its
+  start (`KestrowSales.FieldServiceLocal`): its `/dev/credential` signs each call's credential,
+  as its Ruth Ellison. The client is chosen when the code compiles, so switching to it or back
+  needs `mix compile --force`.
 - **In development the reader can be down**: `KESTROW_READER=down mix phx.server` reads with
   `KestrowSales.InquiryReaderDown`, which never answers, so an inquiry waits unread for an
   estimator to fill it by hand (`record_reading/3`). Started again without it, the waiting

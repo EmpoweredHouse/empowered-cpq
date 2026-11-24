@@ -485,12 +485,17 @@ defmodule KestrowSalesWeb.SendComponents do
 
   defp window_note(%{confirmed_from: %Date{}} = status, now) do
     case reached(status, "window_confirmed_at") do
-      nil -> "confirmed"
-      at -> "confirmed #{Format.when_(at, now)}"
+      nil -> "confirmed" <> confirmer(status)
+      at -> "confirmed #{Format.when_(at, now)}" <> confirmer(status)
     end
   end
 
   defp window_note(_status, _now), do: "a planner confirms it"
+
+  # Field service names who confirmed it, but for its sample data; EHOS may give no name.
+  defp confirmer(%{confirmed_by: %{name: name}}) when is_binary(name), do: " by " <> name
+  defp confirmer(%{confirmed_by: %{}}), do: " by a planner"
+  defp confirmer(_status), do: ""
 
   defp kit(%{kit_status: nil}), do: "Lines open"
   defp kit(%{kit_status: kit}), do: humanize(kit)

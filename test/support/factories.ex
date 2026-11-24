@@ -161,6 +161,7 @@ defmodule KestrowSales.Factories do
       status: "window_confirmed",
       confirmed_from: ~D[2027-01-18],
       confirmed_to: ~D[2027-01-26],
+      confirmed_by: nil,
       proposed_from: nil,
       proposed_to: nil,
       kit_status: "to_pick",

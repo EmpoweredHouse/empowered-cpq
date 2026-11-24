@@ -141,6 +141,22 @@ defmodule KestrowSales.FieldService.WireTest do
     assert unconfirmed.crew == []
   end
 
+  test "an order's window names who confirmed it, by id and by the name EHOS gave" do
+    confirmers =
+      for {id, name} <- [{"u-rachel", "Rachel Hirst"}, {"u-rachel", nil}, {nil, nil}, {"", "X"}] do
+        row = %{"window_confirmed_by" => id, "window_confirmed_by_name" => name}
+        {:ok, progress} = Wire.order_status(%{"row" => row})
+        progress.confirmed_by
+      end
+
+    assert confirmers == [
+             %{id: "u-rachel", name: "Rachel Hirst"},
+             %{id: "u-rachel", name: nil},
+             nil,
+             nil
+           ]
+  end
+
   test "an order's number that is not one word is left out" do
     numbers =
       for reference <- ["KO 0093", "", 93] do
