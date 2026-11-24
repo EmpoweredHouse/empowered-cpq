@@ -49,7 +49,8 @@ the form and nothing more.
 - **To try it for real**, with the key in the shell, `mix kestrow_sales.read_inquiry --demo`
   reads Calder Vale's inquiry and prints the reading, the time and the tokens; `--story`
   compares Claude's readings of the story's inquiries with the phrase reader's; `--record` saves
-  Anthropic's answer as the fixture the reader's test reads.
+  Anthropic's answer as the fixture the reader's test reads. Where Anthropic refuses the
+  request, it prints Anthropic's error, its type and its message; the log names the type alone.
 - **The first reading of the day is the slowest**: Anthropic compiles a new schema on its first
   request and keeps it 24 hours, and the prompt's cache lasts five minutes, each per workspace.
   Before a demonstration, read Calder Vale's inquiry with the smoke task and a key of the

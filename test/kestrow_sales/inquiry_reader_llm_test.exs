@@ -249,15 +249,15 @@ defmodule KestrowSales.InquiryReaderLLMTest do
       failures = [
         {&Req.Test.transport_error(&1, :timeout), :timeout},
         {&Req.Test.transport_error(&1, :econnrefused), :unreachable},
-        {&status(&1, 429), {:status, 429}},
-        {&status(&1, 500), {:status, 500}},
-        {&status(&1, 529), {:status, 529}},
-        {&status(&1, 401), {:status, 401}},
+        {&status(&1, 429), {:status, 429, anthropic_error()}},
+        {&status(&1, 500), {:status, 500, anthropic_error()}},
+        {&status(&1, 529), {:status, 529, anthropic_error()}},
+        {&status(&1, 401), {:status, 401, anthropic_error()}},
         {&Req.Test.json(&1, %{message(one_line()) | "stop_reason" => "refusal"}), :refusal},
         {&Req.Test.json(&1, %{message(one_line()) | "stop_reason" => "max_tokens"}), :max_tokens},
         {&Req.Test.text(&1, "<html>Bad gateway</html>"), :not_json},
         {&broken_json(&1, 200), :not_json},
-        {&broken_json(&1, 401), {:status, 401}},
+        {&broken_json(&1, 401), {:status, 401, %{}}},
         {&Req.Test.json(&1, text_message("{\"lines\": [")), :not_json},
         {&Req.Test.json(&1, message(%{"lines" => []})), :no_line},
         {&Req.Test.json(&1, message(%{"lines" => [%{"family" => "window", "fields" => %{}}]})),
@@ -338,8 +338,8 @@ defmodule KestrowSales.InquiryReaderLLMTest do
           InquiryReaderLLM.read(text, @received_on, claude(&status(&1, 429)))
         end)
 
-      assert {log =~ "Anthropic answered 429", log =~ "read by phrases", log =~ "Joanne"} ==
-               {true, true, false}
+      assert {log =~ "Anthropic answered 429, api_error", log =~ "read by phrases",
+              log =~ "Joanne"} == {true, true, false}
     end
 
     test "reads by phrases without a key, and calls no one" do
@@ -408,8 +408,10 @@ defmodule KestrowSales.InquiryReaderLLMTest do
   defp status(conn, status) do
     conn
     |> Plug.Conn.put_status(status)
-    |> Req.Test.json(%{"type" => "error", "error" => %{"type" => "api_error"}})
+    |> Req.Test.json(%{"type" => "error", "error" => anthropic_error()})
   end
+
+  defp anthropic_error, do: %{"type" => "api_error", "message" => "Joanne's request failed"}
 
   defp message(answer), do: text_message(Jason.encode!(answer))
 

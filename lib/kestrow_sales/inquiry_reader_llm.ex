@@ -50,13 +50,16 @@ defmodule KestrowSales.InquiryReaderLLM do
   """
   @type option :: {:api_key, String.t() | nil} | {:deadline, pos_integer()} | {:req, keyword()}
 
-  @typedoc "Why Claude gave no reading."
+  @typedoc """
+  Why Claude gave no reading. A status Anthropic answered comes with its error's `type` and
+  `message`, where it gave them: the log names the type alone, and the smoke task shows both.
+  """
   @type failure ::
           :no_key
           | :timeout
           | :unreachable
           | {:raised, module() | :exit | :throw}
-          | {:status, pos_integer()}
+          | {:status, pos_integer(), %{optional(String.t()) => String.t()}}
           | :refusal
           | :max_tokens
           | :not_json
@@ -164,7 +167,8 @@ defmodule KestrowSales.InquiryReaderLLM do
   defp outcome({:ok, {:ok, %Req.Response{status: 200, body: body}}}, milliseconds),
     do: decoded(Jason.decode(body), milliseconds)
 
-  defp outcome({:ok, {:ok, %Req.Response{status: status}}}, _ms), do: {:error, {:status, status}}
+  defp outcome({:ok, {:ok, %Req.Response{status: status, body: body}}}, _ms),
+    do: {:error, {:status, status, error(body)}}
 
   defp outcome({:ok, {:error, %Req.TransportError{reason: :timeout}}}, _ms),
     do: {:error, :timeout}
@@ -176,6 +180,21 @@ defmodule KestrowSales.InquiryReaderLLM do
 
   defp decoded({:ok, %{} = body}, milliseconds), do: {:ok, body, milliseconds}
   defp decoded(_not_an_object, _milliseconds), do: {:error, :not_json}
+
+  # Anthropic's error, `{"type": "error", "error": {"type": …, "message": …}}`: its type and its
+  # message, where it gave them as text.
+  defp error(body) do
+    case Jason.decode(body) do
+      {:ok, %{"error" => %{} = error}} ->
+        for {key, text} <- Map.take(error, ["type", "message"]),
+            is_binary(text),
+            into: %{},
+            do: {key, text}
+
+      _no_error ->
+        %{}
+    end
+  end
 
   # Whatever raises, exits or throws inside Req is a failure of the call, named by what it was: a
   # task that crashed would leave its caller an exit, which the effect's job, trapping exits,
@@ -243,12 +262,15 @@ defmodule KestrowSales.InquiryReaderLLM do
 
   # A request Anthropic refuses for what it is, a key it does not take among them, stays refused
   # until someone changes it; anything else may pass by itself.
-  defp level({:status, status}) when status in 400..499 and status not in [408, 429], do: :error
+  defp level({:status, status, _error}) when status in 400..499 and status not in [408, 429],
+    do: :error
+
   # Something in the request itself, such as an egress proxy that is not host:port.
   defp level({:raised, _what}), do: :error
   defp level(_failure), do: :warning
 
-  defp kind({:status, status}), do: "Anthropic answered #{status}"
+  defp kind({:status, status, %{"type" => type}}), do: "Anthropic answered #{status}, #{type}"
+  defp kind({:status, status, _error}), do: "Anthropic answered #{status}"
   defp kind(:timeout), do: "no answer within the deadline"
   defp kind(:unreachable), do: "Anthropic could not be reached"
   defp kind({:raised, what}), do: "the call raised #{inspect(what)}"
