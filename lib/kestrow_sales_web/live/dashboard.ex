@@ -100,7 +100,7 @@ defmodule KestrowSalesWeb.Dashboard do
       |> Enum.with_index()
       |> Enum.map(fn {monday, i} -> week(monday, i, Map.get(log, monday), received) end)
 
-    totals(weeks, log_weeks, received)
+    totals(weeks, log_weeks, received, until(window))
     |> Map.merge(%{
       weeks: weeks,
       now: now,
@@ -155,8 +155,10 @@ defmodule KestrowSalesWeb.Dashboard do
     end
   end
 
-  defp totals(weeks, log_weeks, quotes) do
+  defp totals(weeks, log_weeks, quotes, until) do
     sum = fn key -> log_weeks |> Enum.map(&Map.get(&1, key, 0)) |> Enum.sum() end
+    # A stage counts once its quote reached it before the window ends, as an earlier view showed.
+    reached = fn at -> at != nil and DateTime.compare(at, until) == :lt end
 
     received = weeks |> Enum.map(& &1.total) |> Enum.sum()
     auto = weeks |> Enum.map(& &1.auto) |> Enum.sum()
@@ -193,10 +195,10 @@ defmodule KestrowSalesWeb.Dashboard do
       reasons: reasons,
       funnel: [
         {"Received", received},
-        {"Priced", Enum.count(quotes, &(&1.priced_at != nil))},
+        {"Priced", Enum.count(quotes, &reached.(&1.priced_at))},
         {"Sent", sum.(:sent)},
         {"Accepted", accepted},
-        {"Handed over", Enum.count(quotes, &(&1.status == :handed_over))}
+        {"Handed over", Enum.count(quotes, &reached.(&1.handed_over_at))}
       ]
     }
   end

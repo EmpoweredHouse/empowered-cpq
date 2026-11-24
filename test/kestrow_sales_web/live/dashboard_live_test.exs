@@ -119,7 +119,7 @@ defmodule KestrowSalesWeb.DashboardLiveTest do
     assert_patch(view, ~p"/dashboard?to=2026-10-26")
 
     # The twelve weeks to 1 November hold KQ-0129 alone: received and priced in the week of 26
-    # October, and sent and accepted after it, so neither counts here.
+    # October, and sent, accepted and handed over after it, so none of those counts here.
     assert texts(view, "#dashboard-caption") == ["12 weeks to Sun 1 Nov"]
 
     assert texts(view, "#hero") == [
@@ -141,7 +141,7 @@ defmodule KestrowSalesWeb.DashboardLiveTest do
 
     assert {texts(view, "#funnel h2"), texts(view, "#funnel li")} ==
              {["Where the 1 inquiries went"],
-              ["Received 1", "Priced 1", "Sent 0", "Accepted 0", "Handed over 1"]}
+              ["Received 1", "Priced 1", "Sent 0", "Accepted 0", "Handed over 0"]}
 
     assert texts(view, "#reasons li") == [
              "Missing 0",

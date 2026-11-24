@@ -326,11 +326,11 @@ Before the demonstration, on its installation:
   a contract query, which answers read-model rows, not computed weeks.
 - **The dashboard's twelve weeks move four weeks at a time**, back as far as the weeks reach and
   forward to this week, and the URL's `to` names the last week shown, so a reload keeps them
-  (`KestrowSalesWeb.Dashboard.window/2`). Every figure follows the window, but a quote is judged
-  as it is now: one still unanswered past its four hours is broken in the week it was received,
-  and "Priced" and "Handed over" count the stage its quote has reached today. Michał asked for it
-  on 24 November, so that every chart can move. Rejected: a free range of days, which the design
-  has no control for.
+  (`KestrowSalesWeb.Dashboard.window/2`). Every figure follows the window: "Priced" and "Handed
+  over" count the quotes received in it that reached that stage before it ends. Only the promise
+  is judged now: a quote still unanswered past its four hours is broken in the week it was
+  received. Michał asked for it on 24 November, so that every chart can move. Rejected: a free
+  range of days, which the design has no control for.
 
 - **The catalogue is a constant of the release**, read at compile time. A decision may read
   nothing a replay would see differently, and a broken catalogue then fails the build. Rejected:
