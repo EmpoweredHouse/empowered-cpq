@@ -48,10 +48,13 @@ defmodule KestrowSales.Quoting.Quotes do
 
   @impl true
   def inquiry_read(%InquiryRead{} = event) do
+    read_by = reader(event.__meta__.actor)
+
     change(event.quote_id, fn
       %Row{status: :received} ->
         [
           status: :read,
+          route: read_route(read_by),
           site_hint: event.site_hint,
           needed_by: event.needed_by,
           requested_from_hint: event.requested_from_hint,
@@ -59,7 +62,7 @@ defmodule KestrowSales.Quoting.Quotes do
           contact_name: event.contact_name,
           contact_role: event.contact_role,
           read_at: event.__meta__.occurred_at,
-          read_by: reader(event.__meta__.actor)
+          read_by: read_by
         ]
 
       _read_before ->
@@ -248,6 +251,10 @@ defmodule KestrowSales.Quoting.Quotes do
       [{:lines, lines} | changes]
     end)
   end
+
+  # A quote an estimator read by hand needed a person, whatever its lines need after.
+  defp read_route(:estimator), do: :estimator
+  defp read_route(:reading_assistant), do: nil
 
   # Who recorded a reading, by the actor the log names: the reading assistant (an atom in a
   # contract's scenarios), or else a person, an estimator, by hand.

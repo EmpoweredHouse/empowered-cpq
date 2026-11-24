@@ -72,7 +72,8 @@ renamed a part sends the order field service took before.
 
 The read model `quotes` keeps what the pipeline and the dashboard ask without replaying events:
 
-- `route`: the most senior person any line needed, `engineer`, else `estimator`, else `auto`.
+- `route`: the most senior person any line needed, `engineer`, else `estimator`, else `auto`;
+  an inquiry an estimator read by hand needed an estimator, whatever its lines need after.
 - `priced_at`, `information_requested_at` (each the first) and `answered_at`: what the four-hour
   promise and the customer's answer are measured by.
 - on each line, `referred_with`: every reason it was referred to a person with, kept through

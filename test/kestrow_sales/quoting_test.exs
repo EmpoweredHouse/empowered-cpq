@@ -267,10 +267,35 @@ defmodule KestrowSales.QuotingTest do
              Quoting.record_reading(actor, quote_id, %{"lines" => %{"0" => line}})
 
     {:ok, quote} = Quoting.quote_detail(actor, quote_id)
-    assert {quote.status, quote.read_by} == {:in_review, :estimator}
+    assert {quote.status, quote.read_by, quote.route} == {:in_review, :estimator, :estimator}
 
     assert Quoting.record_reading(actor, quote_id, %{"lines" => %{"0" => line}}) ==
              {:error, :already_read}
+  end
+
+  test "a quote an estimator read by hand counts through an estimator, though priced at once", %{
+    actor: actor
+  } do
+    quote_id = Ecto.UUID.generate()
+    {:ok, ^quote_id} = Quoting.receive_inquiry(actor, quote_id, build(:leeds_inquiry))
+
+    fields =
+      [{"quantity", "12"}, {"fire_rating", "FD60"}, {"leaves", "double"}, {"width_mm", "1800"}]
+      |> Enum.with_index()
+      |> Map.new(fn {{attribute, value}, index} ->
+        {"#{index}",
+         %{
+           "attribute" => attribute,
+           "value" => value,
+           "confidence" => "100",
+           "given_by" => "estimator"
+         }}
+      end)
+
+    line = %{"line_id" => "line-1", "family" => "doorset", "fields" => fields}
+    {:ok, _receipt} = Quoting.record_reading(actor, quote_id, %{"lines" => %{"0" => line}})
+
+    assert {:ok, %{status: :priced, route: :estimator}} = Quoting.quote_detail(actor, quote_id)
   end
 
   test "the dashboard's weeks count this week's quotes", %{actor: actor} do
