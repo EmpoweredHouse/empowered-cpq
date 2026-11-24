@@ -155,34 +155,24 @@ defmodule KestrowSales.InquiryReaderLLM do
   defp call(request, options) do
     started = System.monotonic_time(:millisecond)
     task = Task.async(fn -> post(request) end)
-
-    case Task.yield(task, deadline(options)) || Task.shutdown(task, :brutal_kill) do
-      {:ok, {:ok, %Req.Response{status: 200, body: %{} = body}}} ->
-        {:ok, body, System.monotonic_time(:millisecond) - started}
-
-      {:ok, {:ok, %Req.Response{status: 200}}} ->
-        {:error, :not_json}
-
-      {:ok, {:ok, %Req.Response{status: status}}} ->
-        {:error, {:status, status}}
-
-      {:ok, {:error, %Req.TransportError{reason: :timeout}}} ->
-        {:error, :timeout}
-
-      # JSON by its type that Req could not decode.
-      {:ok, {:error, %Jason.DecodeError{}}} ->
-        {:error, :not_json}
-
-      {:ok, {:error, _exception}} ->
-        {:error, :unreachable}
-
-      {:exit, _reason} ->
-        {:error, :unreachable}
-
-      nil ->
-        {:error, :timeout}
-    end
+    result = Task.yield(task, deadline(options)) || Task.shutdown(task, :brutal_kill)
+    outcome(result, System.monotonic_time(:millisecond) - started)
   end
+
+  defp outcome({:ok, {:ok, %Req.Response{status: 200, body: %{} = body}}}, milliseconds),
+    do: {:ok, body, milliseconds}
+
+  defp outcome({:ok, {:ok, %Req.Response{status: 200}}}, _ms), do: {:error, :not_json}
+  defp outcome({:ok, {:ok, %Req.Response{status: status}}}, _ms), do: {:error, {:status, status}}
+
+  defp outcome({:ok, {:error, %Req.TransportError{reason: :timeout}}}, _ms),
+    do: {:error, :timeout}
+
+  # JSON by its type that Req could not decode.
+  defp outcome({:ok, {:error, %Jason.DecodeError{}}}, _ms), do: {:error, :not_json}
+  defp outcome({:ok, {:error, _exception}}, _ms), do: {:error, :unreachable}
+  defp outcome({:exit, _reason}, _ms), do: {:error, :unreachable}
+  defp outcome(nil, _ms), do: {:error, :timeout}
 
   # Whatever raises or exits inside Req is Anthropic not reached. A task that crashed would leave
   # its caller an exit, which the effect's job, trapping exits, fails on after the reading is
