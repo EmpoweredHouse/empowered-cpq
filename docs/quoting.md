@@ -216,7 +216,8 @@ accepted, its handover pending. Another order under an id it took is refused,
 `mix kestrow_sales.load_demo` (`KestrowSales.DemoLoad`, in `dev/`) sends the story to an
 installation's `/api`, from a developer's computer. Run it once, on a fresh installation: it
 refuses one that holds quotes of its own, since the reference sequence would number the story's
-quotes otherwise. Sent again after a failure, it goes on from the step that failed.
+quotes otherwise. Sent again after a failure, it goes on from the step that failed. Only a
+migration makes an installation that holds quotes fresh again (ARCHITECTURE.md, "Decisions").
 
 | Steps | As | Credential in |
 | --- | --- | --- |
