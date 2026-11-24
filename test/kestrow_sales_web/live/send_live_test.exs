@@ -121,6 +121,64 @@ defmodule KestrowSalesWeb.SendLiveTest do
     assert view |> element("#order-progress") |> render() =~ "confirmed 08:14 by Rachel Hirst"
   end
 
+  # KQ-0129's customer asked for 30 November to 4 December 2026.
+  test "a window confirmed on other dates than asked says it moved", %{conn: conn} do
+    expect(KestrowSales.FieldServiceMock, :order_status, fn _session, _order_id ->
+      {:ok,
+       build(:order_status,
+         confirmed_from: ~D[2027-02-01],
+         confirmed_to: ~D[2027-02-12],
+         confirmed_by: %{id: "u-rachel", name: "Rachel Hirst"}
+       )}
+    end)
+
+    {:ok, view, _html} = send_page(conn, @holme_moss)
+    render_async(view, 3_000)
+
+    assert view |> element("#order-progress") |> render() =~ "Mon 1 – Fri 12 Feb 2027"
+    assert view |> element("#order-progress") |> render() =~ "by Rachel Hirst"
+
+    assert view |> element("#window-moved") |> render() =~
+             "Moved from 30 Nov–4 Dec 2026, the dates the customer asked for."
+  end
+
+  test "a window confirmed as asked says nothing more", %{conn: conn} do
+    expect(KestrowSales.FieldServiceMock, :order_status, fn _session, _order_id ->
+      {:ok, build(:order_status, confirmed_from: ~D[2026-11-30], confirmed_to: ~D[2026-12-04])}
+    end)
+
+    {:ok, view, _html} = send_page(conn, @holme_moss)
+    render_async(view, 3_000)
+
+    assert has_element?(view, "#order-progress", "Mon 30 Nov – Fri 4 Dec 2026")
+    refute has_element?(view, "#window-moved")
+    refute has_element?(view, "#window-proposed")
+  end
+
+  test "a window field service proposed waits for the customer, not confirmed", %{conn: conn} do
+    expect(KestrowSales.FieldServiceMock, :order_status, fn _session, _order_id ->
+      {:ok,
+       build(:order_status,
+         status: "window_proposed",
+         confirmed_from: nil,
+         confirmed_to: nil,
+         proposed_from: ~D[2027-02-01],
+         proposed_to: ~D[2027-02-12]
+       )}
+    end)
+
+    {:ok, view, _html} = send_page(conn, @holme_moss)
+    render_async(view, 3_000)
+
+    assert has_element?(view, "#order-progress", "Not confirmed yet")
+    assert has_element?(view, "#order-progress", "field service proposed other dates")
+
+    assert view |> element("#window-proposed") |> render() =~
+             "Field service proposed Mon 1 – Fri 12 Feb 2027, waiting for the customer."
+
+    refute has_element?(view, "#window-moved")
+  end
+
   test "a refresh reads the order again, its progress bar shown one pass at least", %{
     conn: conn
   } do

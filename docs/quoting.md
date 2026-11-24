@@ -108,7 +108,10 @@ signs in through EHOS, so `KestrowSales.FieldServiceStub` (`dev/`) answers inste
 `order_status` also names who confirmed the window (`window_confirmed_by`, and the name EHOS's
 people give, `window_confirmed_by_name`). The send page shows "confirmed 10:14 by Rachel Hirst",
 or "by a planner" when EHOS gives no name. When field service names nobody, as for its sample
-data, it shows the time alone.
+data, it shows the time alone. Under the order's facts, one line says when the confirmed window
+is not the one the customer asked for ("Moved from 11–29 Jan 2027, …"). While the status is
+`window_proposed`, the line says what field service proposed, waiting for the customer. Neither
+state is in the design. The page reads the order as it opens and on Refresh, never on a timer.
 
 Field service holds its own account of this interface, `integration.md` among its docs. A
 line's configuration goes as a list of attribute and value pairs, field service's contract having

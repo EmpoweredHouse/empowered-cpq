@@ -53,7 +53,11 @@ defmodule KestrowSalesWeb.SendComponents do
         progress: progress(assigns.order)
       )
 
-    assigns = assign(assigns, :handover_line, handover_line(assigns))
+    assigns =
+      assign(assigns,
+        handover_line: handover_line(assigns),
+        window_change: assigns.progress && window_change(assigns.progress.status, quote)
+      )
 
     ~H"""
     <main
@@ -406,6 +410,15 @@ defmodule KestrowSalesWeb.SendComponents do
                 </dd>
               </div>
             </dl>
+            <%!-- Not in the design: one quiet line when the window is not the one asked for. --%>
+            <p
+              :if={@window_change}
+              id={elem(@window_change, 0)}
+              class="eh-caption k-fade"
+              style="--i: 4; font-size: 12px"
+            >
+              {elem(@window_change, 1)}
+            </p>
           </section>
         </div>
       </div>
@@ -493,7 +506,33 @@ defmodule KestrowSalesWeb.SendComponents do
     end
   end
 
+  defp window_note(%{status: "window_proposed", proposed_from: %Date{}}, _now),
+    do: "field service proposed other dates"
+
   defp window_note(_status, _now), do: "a planner confirms it"
+
+  # The window field service proposed, while it waits for the customer; else the window
+  # confirmed, when it is not the one the customer asked for.
+  defp window_change(
+         %{status: "window_proposed", proposed_from: %Date{} = from, proposed_to: %Date{} = to},
+         _quote
+       ),
+       do:
+         {"window-proposed",
+          "Field service proposed #{Format.long_range(from, to)}, waiting for the customer."}
+
+  defp window_change(
+         %{confirmed_from: %Date{} = from, confirmed_to: %Date{} = to},
+         %{requested_from: %Date{} = asked_from, requested_to: %Date{} = asked_to}
+       ) do
+    if Date.compare(from, asked_from) == :eq and Date.compare(to, asked_to) == :eq,
+      do: nil,
+      else:
+        {"window-moved",
+         "Moved from #{Format.range_year(asked_from, asked_to)}, the dates the customer asked for."}
+  end
+
+  defp window_change(_status, _quote), do: nil
 
   # Field service names who confirmed it, but for its sample data; EHOS may give no name.
   defp confirmer(%{confirmed_by: %{name: name}}) when is_binary(name), do: " by " <> name
