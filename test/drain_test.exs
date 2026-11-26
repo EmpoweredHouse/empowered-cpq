@@ -9,8 +9,12 @@ defmodule DrainTest do
   @helper "test/support/data_case.ex"
 
   test "no test drains the engine's queues but through drain/1" do
+    files = Path.wildcard("test/**/*.{ex,exs}")
+    # Run from elsewhere than the project's root, the glob finds nothing and checks nothing.
+    assert @helper in files
+
     strays =
-      for path <- Path.wildcard("test/**/*.{ex,exs}"),
+      for path <- files,
           path not in [@helper, Path.relative_to_cwd(__ENV__.file)],
           path |> File.read!() |> String.match?(~r/Testing\.drain\b/),
           do: path
