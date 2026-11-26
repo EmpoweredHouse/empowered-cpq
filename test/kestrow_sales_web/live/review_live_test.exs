@@ -129,7 +129,7 @@ defmodule KestrowSalesWeb.ReviewLiveTest do
         "raw_text" => "We need 16 new FD30 classroom doors, single leaf, 926 wide."
       })
 
-    EhOsContract.Testing.drain()
+    drain()
 
     {:ok, view, _html} = estimator(conn, quote_id)
     assert has_element?(view, "#summary", "Nothing read yet")

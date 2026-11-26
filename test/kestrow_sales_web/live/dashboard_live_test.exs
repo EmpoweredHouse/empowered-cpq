@@ -6,7 +6,7 @@ defmodule KestrowSalesWeb.DashboardLiveTest do
   import KestrowSalesWeb.Pages
 
   setup do
-    EhOsContract.Testing.drain()
+    drain()
     now(~U[2026-11-25 08:40:00Z])
     :ok
   end

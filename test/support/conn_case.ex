@@ -32,6 +32,7 @@ defmodule KestrowSalesWeb.ConnCase do
       import Plug.Conn
       import Phoenix.ConnTest
       import KestrowSalesWeb.ConnCase
+      import KestrowSales.DataCase, only: [drain: 0, drain: 1]
       import KestrowSales.Factories
     end
   end

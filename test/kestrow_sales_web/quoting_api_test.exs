@@ -3,8 +3,6 @@ defmodule KestrowSalesWeb.QuotingApiTest do
   use KestrowSalesWeb.ConnCase, async: false
   use EhOsContract.Auth.Testing
 
-  alias EhOsContract.Testing
-
   @estimator [
     "kestrow-sales.receive_inquiry",
     "kestrow-sales.inquiry_read",
@@ -24,7 +22,7 @@ defmodule KestrowSalesWeb.QuotingApiTest do
 
   setup %{conn: conn} do
     # The first drain is the deploy: what the log held before it is history.
-    Testing.drain()
+    drain()
     %{conn: conn, estimator: credential("u-estimator", @estimator)}
   end
 
@@ -200,7 +198,7 @@ defmodule KestrowSalesWeb.QuotingApiTest do
   defp received(conn, token, inquiry) do
     id = Ecto.UUID.generate()
     assert command(conn, token, "receive_inquiry", Map.put(inquiry, :quote_id, id)).status == 200
-    Testing.drain()
+    drain()
     id
   end
 

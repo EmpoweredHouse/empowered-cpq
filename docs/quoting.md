@@ -392,7 +392,7 @@ Before the demonstration, on its installation:
   before the window ends, so they undercount once the twelve weeks hold more than 200 quotes.
 - The inquiry reader's mock is stubbed with the phrase reader in every test (`setup_mocks/1`): a
   test that needs another reading expects it.
-- A test that dispatches drains once before it starts (`EhOsContract.Testing.drain/0`): what the
+- A test that dispatches drains once before it starts (`drain/0`, TESTING.md): what the
   log holds before the first drain is history, which no policy takes.
 - `mix eh_os_contract.check` gives notices: `free-text-not-personal`, since nothing in an inquiry
   is marked personal until that is decided, before real email arrives; and `word-without-term`,

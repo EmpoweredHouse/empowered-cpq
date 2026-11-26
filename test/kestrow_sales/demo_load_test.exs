@@ -3,7 +3,7 @@ defmodule KestrowSales.DemoLoadTest do
   use KestrowSalesWeb.ConnCase, async: false
   use EhOsContract.Auth.Testing
 
-  alias EhOsContract.{Actor, Testing}
+  alias EhOsContract.Actor
   alias KestrowSales.DemoLoad
 
   @ruth "u-ruth"
@@ -15,7 +15,7 @@ defmodule KestrowSales.DemoLoadTest do
 
   setup do
     # The first drain is the deploy: what the log held before it is history.
-    Testing.drain()
+    drain()
     :ok
   end
 
@@ -80,7 +80,7 @@ defmodule KestrowSales.DemoLoadTest do
         field: "field-credential"
       },
       req: [plug: &serve/1, retry: false],
-      wait: &Testing.drain/0
+      wait: &drain/0
     }
   end
 
