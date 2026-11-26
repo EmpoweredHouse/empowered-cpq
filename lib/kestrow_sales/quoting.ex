@@ -42,7 +42,7 @@ defmodule KestrowSales.Quoting do
   @spec receive_inquiry(Actor.t(), String.t(), map()) :: {:ok, String.t()} | {:error, term()}
   def receive_inquiry(%Actor{} = actor, quote_id, params) do
     with {:ok, _receipt} <-
-           EhOsContract.call({:command, "kestrow-sales.receive_inquiry"}, params,
+           stamped({:command, "kestrow-sales.receive_inquiry"}, params,
              actor: actor,
              form: true,
              data: %{quote_id: quote_id},
@@ -63,7 +63,7 @@ defmodule KestrowSales.Quoting do
   def record_reading(%Actor{} = actor, quote_id, params) do
     with {:ok, quote} <- quote_detail(actor, quote_id),
          :ok <- unread(quote) do
-      EhOsContract.call({:record, "kestrow-sales.inquiry_read"}, params,
+      stamped({:record, "kestrow-sales.inquiry_read"}, params,
         actor: actor,
         form: true,
         data: %{quote_id: quote_id},
@@ -422,15 +422,21 @@ defmodule KestrowSales.Quoting do
 
   # A page's form, sent as the form sent it, for the quote the page is about.
   defp form_command(actor, name, quote_id, params) do
-    EhOsContract.call({:command, "kestrow-sales.#{name}"}, params,
+    stamped({:command, "kestrow-sales.#{name}"}, params,
       actor: actor,
       form: true,
       data: %{quote_id: quote_id}
     )
   end
 
+  # A command or a record, its events stamped with KestrowSales.Clock's now: the time the
+  # application runs on, which a test fixes, and in production the same as the log's own.
+  defp stamped(name, params, opts) do
+    EhOsContract.Clock.at(Clock.current().now(), fn -> EhOsContract.call(name, params, opts) end)
+  end
+
   defp command(actor, name, fields, idempotency_key \\ nil) do
-    EhOsContract.call({:command, "kestrow-sales.#{name}"}, fields,
+    stamped({:command, "kestrow-sales.#{name}"}, fields,
       actor: actor,
       idempotency_key: idempotency_key
     )
