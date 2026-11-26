@@ -9,7 +9,7 @@ defmodule KestrowSalesWeb.InquiryLiveTest do
   @pennine "6e0d1a29-5b3c-4f1e-8a29-0c1a2b3c0152"
 
   setup do
-    EhOsContract.Testing.drain()
+    drain()
     now(~U[2026-11-25 08:31:00Z])
     :ok
   end
@@ -39,7 +39,7 @@ defmodule KestrowSalesWeb.InquiryLiveTest do
     assert_patch(view)
     assert has_element?(view, "#reference", "KQ-0129")
 
-    EhOsContract.Testing.drain()
+    drain()
     send(view.pid, :tick)
 
     assert has_element?(view, "#fields", "Double leaf")
@@ -68,7 +68,7 @@ defmodule KestrowSalesWeb.InquiryLiveTest do
     |> render_submit()
 
     assert_patch(view)
-    EhOsContract.Testing.drain()
+    drain()
     send(view.pid, :tick)
 
     # Nine fields from 450 ms, one each 300; checking at 3400; seven rules from 3760, one each
@@ -101,7 +101,7 @@ defmodule KestrowSalesWeb.InquiryLiveTest do
     assert_patch(view)
     assert has_element?(view, "#reference", "KQ-0152")
 
-    EhOsContract.Testing.drain()
+    drain()
     send(view.pid, :tick)
 
     assert view |> render() =~ "£30,750.72"

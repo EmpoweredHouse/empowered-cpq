@@ -6,7 +6,6 @@ defmodule KestrowSales.QuotingTest do
   import Hammox
 
   alias EhOsContract.Auth.Session
-  alias EhOsContract.Testing
   alias KestrowSales.Quoting
   alias KestrowSales.Quoting.References
 
@@ -40,7 +39,7 @@ defmodule KestrowSales.QuotingTest do
 
   setup do
     # The first drain is the deploy: what the log held before it is history.
-    Testing.drain()
+    drain()
     session = signed_in("u-estimator", @estimator)
     {:ok, actor} = Session.actor(session)
     %{session: session, actor: actor}
@@ -339,7 +338,7 @@ defmodule KestrowSales.QuotingTest do
       {:ok, ^quote_id} = Quoting.receive_inquiry(actor, quote_id, params)
     end)
 
-    Testing.drain()
+    drain()
 
     # 00:30 on 1 July in London: the end of June next is a year away.
     assert {:ok, %{needed_by: ~D[2028-06-30]}} = Quoting.quote_detail(actor, quote_id)
@@ -693,7 +692,7 @@ defmodule KestrowSales.QuotingTest do
         Quoting.receive_inquiry(actor, quote_id, params)
       end)
 
-    Testing.drain()
+    drain()
     quote_id
   end
 

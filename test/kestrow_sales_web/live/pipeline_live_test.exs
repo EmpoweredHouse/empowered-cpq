@@ -126,7 +126,7 @@ defmodule KestrowSalesWeb.PipelineLiveTest do
         "raw_text" => "We need 16 new FD30 classroom doors."
       })
 
-    EhOsContract.Testing.drain()
+    drain()
     now(DateTime.add(DateTime.utc_now(), 60))
 
     {:ok, view, _html} = conn |> signed_in("u-ruth", :estimator) |> live(~p"/")

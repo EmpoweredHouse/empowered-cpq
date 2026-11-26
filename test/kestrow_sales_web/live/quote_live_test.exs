@@ -115,7 +115,7 @@ defmodule KestrowSalesWeb.QuoteLiveTest do
     |> render_submit()
 
     "/inquiries/" <> quote_id = assert_patch(view)
-    EhOsContract.Testing.drain()
+    drain()
     quote_id
   end
 

@@ -67,11 +67,11 @@ defmodule KestrowSalesWeb.Pages do
   """
   @spec seeded(DateTime.t()) :: :ok
   def seeded(now \\ ~U[2026-11-25 08:40:00Z]) do
-    EhOsContract.Testing.drain()
+    KestrowSales.DataCase.drain()
     # The seed places the story's 08:40 at KestrowSales.Clock's now.
     now(now)
     KestrowSales.Seed.add("small", Application.fetch_env!(:kestrow_sales, KestrowSales.Seed))
-    EhOsContract.Testing.drain()
+    KestrowSales.DataCase.drain()
     Hammox.stub_with(KestrowSales.FieldServiceMock, KestrowSales.FieldServiceStub)
     :ok
   end
