@@ -130,13 +130,13 @@ defmodule KestrowSales.FieldServiceImpl do
   @moduledoc """
   Calls field service over HTTP, at the address EHOS gives for `kestrow-field-service` among the
   applications the pages sign in to (`sign_in: applications:` in `ehos.yaml`), with the person's
-  credential for it (`EhOsContract.Auth.Session.credential/3`). The credential stays on the
+  credential for it (`EhosContract.Auth.Session.credential/3`). The credential stays on the
   server. What goes over the wire is `KestrowSales.FieldService.Wire`'s.
   """
 
   @behaviour KestrowSales.FieldService
 
-  alias EhOsContract.Auth.{Session, SignIn}
+  alias EhosContract.Auth.{Session, SignIn}
   alias KestrowSales.FieldService.Wire
 
   @application "kestrow-field-service"
@@ -207,7 +207,7 @@ end
 
 defmodule KestrowSales.FieldService.Wire do
   @moduledoc """
-  What goes to field service and comes back, as its `EhOsContract.Plug` writes it: a query's
+  What goes to field service and comes back, as its `EhosContract.Plug` writes it: a query's
   `row`, a command's receipt, a refusal's `rejected` or `invalid`. An order's configuration goes
   as a list of attribute and value pairs, field service's contract having no map type. Kept apart from the
   HTTP call so it can be tested without one.

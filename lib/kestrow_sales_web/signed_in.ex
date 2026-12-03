@@ -16,7 +16,7 @@ defmodule KestrowSalesWeb.SignedIn do
   import Phoenix.Component, only: [assign: 3]
   import Phoenix.LiveView, only: [attach_hook: 4, connected?: 1, redirect: 2]
 
-  alias EhOsContract.Auth.Session
+  alias EhosContract.Auth.Session
   alias KestrowSales.Clock
   alias KestrowSalesWeb.Person
 
@@ -67,6 +67,6 @@ defmodule KestrowSalesWeb.SignedIn do
   The actor of the session again, renewed when its credential is about to lapse:
   `{:error, refusal}` once the session names nobody.
   """
-  @spec actor(Phoenix.LiveView.Socket.t()) :: {:ok, EhOsContract.Actor.t()} | {:error, term()}
+  @spec actor(Phoenix.LiveView.Socket.t()) :: {:ok, EhosContract.Actor.t()} | {:error, term()}
   def actor(socket), do: Session.actor(socket.assigns.ehos_session)
 end

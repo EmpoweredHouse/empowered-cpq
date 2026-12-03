@@ -1,9 +1,9 @@
 defmodule KestrowSales.DemoLoadTest do
   # Every append to the engine's log takes one lock, held for the sandbox's whole transaction.
   use KestrowSalesWeb.ConnCase, async: false
-  use EhOsContract.Auth.Testing
+  use EhosContract.Auth.Testing
 
-  alias EhOsContract.Actor
+  alias EhosContract.Actor
   alias KestrowSales.DemoLoad
 
   @ruth "u-ruth"
@@ -61,7 +61,7 @@ defmodule KestrowSales.DemoLoadTest do
 
   test "refuses an installation that holds quotes of its own" do
     {:ok, _receipt} =
-      EhOsContract.call(
+      EhosContract.call(
         {:command, "kestrow-sales.receive_inquiry"},
         Map.put(build(:leeds_inquiry), "quote_id", Ecto.UUID.generate()),
         actor: Actor.credential(@ruth, ["kestrow-sales.receive_inquiry"])

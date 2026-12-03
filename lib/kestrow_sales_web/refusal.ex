@@ -4,7 +4,7 @@ defmodule KestrowSalesWeb.Refusal do
   contract's rule when the engine names one, else what kind of refusal it was.
   """
 
-  alias EhOsContract.Rejection
+  alias EhosContract.Rejection
 
   @rules %{
     received_once: "An inquiry is received once.",

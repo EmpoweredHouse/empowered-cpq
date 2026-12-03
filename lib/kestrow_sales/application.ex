@@ -19,12 +19,13 @@ defmodule KestrowSales.Application do
       KestrowSalesWeb.Telemetry,
       KestrowSales.Repo,
       {Oban, Application.fetch_env!(:kestrow_sales, Oban)},
-      EhOsContract,
-      {EhOsContract.Auth, Application.get_env(:kestrow_sales, EhOsContract.Auth, [])},
-      {KestrowSales.SignIn, Application.get_env(:kestrow_sales, EhOsContract.Auth.SignIn, [])},
-      {EhOsContract.Auth.Development, [url: "http://localhost:4000"]},
+      KestrowSales.InMemoryBus,
+      EhosContract,
+      {EhosContract.Auth, Application.get_env(:kestrow_sales, EhosContract.Auth, [])},
+      {KestrowSales.SignIn, Application.get_env(:kestrow_sales, EhosContract.Auth.SignIn, [])},
+      {EhosContract.Auth.Development, [url: "http://localhost:4000"]},
       # Its own credential at EHOS, to read the people, where EHOS gives it one.
-      workload(Application.get_env(:eh_os_contract_auth, :workload)),
+      workload(Application.get_env(:ehos_contract_auth, :workload)),
       KestrowSalesWeb.Health,
       {DNSCluster, query: Application.get_env(:kestrow_sales, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: KestrowSales.PubSub},
@@ -45,8 +46,8 @@ defmodule KestrowSales.Application do
 
   defp workload(_configured),
     do:
-      {EhOsContract.Auth.Workload,
-       Application.get_env(:kestrow_sales, EhOsContract.Auth.Workload, [])}
+      {EhosContract.Auth.Workload,
+       Application.get_env(:kestrow_sales, EhosContract.Auth.Workload, [])}
 
   # Tell Phoenix to update the endpoint configuration
   # whenever the application is updated.

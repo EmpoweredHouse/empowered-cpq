@@ -1,17 +1,17 @@
 defmodule KestrowSalesWeb.Pages do
   @moduledoc """
   What the page tests share: a browser signed in as each person the Sales design shows, through
-  the real sign-in (`EhOsContract.Auth.Testing`), the demonstration's data recorded through the
+  the real sign-in (`EhosContract.Auth.Testing`), the demonstration's data recorded through the
   commands (`KestrowSales.Seed`, profile `small`), and the clock fixed where a test says.
   """
 
   # Outside every boundary: a test's helper reaches what the test does.
   use Boundary, top_level?: true, check: [in: false, out: false]
 
-  import EhOsContract.Auth.Testing, only: [sign_in: 2]
+  import EhosContract.Auth.Testing, only: [sign_in: 2]
   import Plug.Test, only: [init_test_session: 2]
 
-  alias EhOsContract.Auth.Session
+  alias EhosContract.Auth.Session
 
   @estimator [
     "kestrow-sales.receive_inquiry",

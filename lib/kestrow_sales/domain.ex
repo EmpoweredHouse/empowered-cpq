@@ -5,10 +5,10 @@ defmodule KestrowSales.Domain do
 
   Its `name` is the application's name in EHOS, so its capabilities are `kestrow-sales.<command>`
   and its roles `kestrow-sales.<actor>`. The vocabulary is in
-  `deps/eh_os_contract/packages/eh_os_contract/docs/contract.md`.
+  `deps/ehos_contract/packages/ehos_contract/docs/contract.md`.
   """
 
-  use EhOsContract.Domain, name: :"kestrow-sales", language: :en
+  use EhosContract.Domain, name: :"kestrow-sales", language: :en
 
   subdomain :selling, "Selling and installing engineered products", type: :core
   subdomain :product_range, "The product range", type: :supporting

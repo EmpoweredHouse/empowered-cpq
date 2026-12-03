@@ -1,16 +1,18 @@
 import Config
 
-config :eh_os_contract_auth,
+config :ehos_contract, bus: {EhosContract.Bus.Local, []}
+
+config :ehos_contract_auth,
   issuer: "https://ehos.localhost",
   audience: "kestrow-sales/dev",
   development: true,
-  people_directory: EhOsContract.Auth.People.Directory.Static,
-  granter: EhOsContract.Auth.Grants.Local,
-  mail_sender: EhOsContract.Auth.Mail.Local
+  people_directory: EhosContract.Auth.People.Directory.Static,
+  granter: EhosContract.Auth.Grants.Local,
+  mail_sender: EhosContract.Auth.Mail.Local
 
 # The people of the Sales design's demonstration, whose names the pages show, under the ids a
 # development sign-in (`/dev/sign-in`) gives as the subject to be them (docs/people.md).
-config :eh_os_contract_auth, EhOsContract.Auth.People.Directory.Static,
+config :ehos_contract_auth, EhosContract.Auth.People.Directory.Static,
   people: [
     %{
       id: "5e1a7c3b-2f4d-4e6a-9b8c-0d1e2f3a0001",

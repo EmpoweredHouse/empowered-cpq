@@ -3,11 +3,11 @@ defmodule KestrowSalesWeb.Router do
 
   pipeline :commands do
     plug :accepts, ["json"]
-    plug EhOsContract.Auth.Plug
+    plug EhosContract.Auth.Plug
   end
 
   pipeline :signed_in do
-    plug EhOsContract.Auth.Session
+    plug EhosContract.Auth.Session
   end
 
   pipeline :browser do
@@ -32,13 +32,13 @@ defmodule KestrowSalesWeb.Router do
   scope "/api" do
     pipe_through :commands
 
-    forward "/", EhOsContract.Plug, contracts: [KestrowSales.Contracts.Quoting]
+    forward "/", EhosContract.Plug, contracts: [KestrowSales.Contracts.Quoting]
   end
 
   scope "/auth" do
     pipe_through :browser
 
-    forward "/ehos", EhOsContract.Auth.SignIn.Router
+    forward "/ehos", EhosContract.Auth.SignIn.Router
   end
 
   # The pages of the Sales design, each for the person signed in through EHOS.
@@ -83,6 +83,6 @@ defmodule KestrowSalesWeb.Router do
       forward "/mailbox", Plug.Swoosh.MailboxPreview
     end
 
-    forward "/dev", EhOsContract.Auth.Development.Router
+    forward "/dev", EhosContract.Auth.Development.Router
   end
 end

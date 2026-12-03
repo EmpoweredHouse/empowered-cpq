@@ -1,7 +1,7 @@
 defmodule KestrowSalesWeb.QuotingApiTest do
   # Every append to the engine's log takes one lock, held for the sandbox's whole transaction.
   use KestrowSalesWeb.ConnCase, async: false
-  use EhOsContract.Auth.Testing
+  use EhosContract.Auth.Testing
 
   @estimator [
     "kestrow-sales.receive_inquiry",

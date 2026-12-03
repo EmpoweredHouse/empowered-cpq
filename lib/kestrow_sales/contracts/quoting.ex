@@ -13,7 +13,7 @@ defmodule KestrowSales.Contracts.Quoting do
   `KestrowSales.Processes.InquiryToOrder`.
   """
 
-  use EhOsContract.Contract,
+  use EhosContract.Contract,
     domain: KestrowSales.Domain,
     context: :quoting,
     id: "kestrow-sales.quoting"

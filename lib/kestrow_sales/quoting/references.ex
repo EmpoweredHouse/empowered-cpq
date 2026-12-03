@@ -1,7 +1,7 @@
 defmodule KestrowSales.Quoting.References do
   @moduledoc """
   Gives each inquiry received its quote's reference, `KQ-` and the next number of a sequence:
-  the host's value of `receive_inquiry`'s field `reference` (`EhOsContract.Supplier`), so the
+  the host's value of `receive_inquiry`'s field `reference` (`EhosContract.Supplier`), so the
   decision stays pure and copies it.
 
   The sequence is a row of `kestrow_sales_counters`, which this module alone reads and writes.
@@ -14,9 +14,9 @@ defmodule KestrowSales.Quoting.References do
   so the sequence can have gaps.
   """
 
-  @behaviour EhOsContract.Supplier
+  @behaviour EhosContract.Supplier
 
-  alias EhOsContract.Supplier.Request
+  alias EhosContract.Supplier.Request
 
   @counter "quote_reference"
 
@@ -47,7 +47,7 @@ defmodule KestrowSales.Quoting.References do
 
   defp next do
     config = Application.fetch_env!(:kestrow_sales, __MODULE__)
-    repo = EhOsContract.Config.fetch!(:repo)
+    repo = EhosContract.Config.fetch!(:repo)
     repo.query!(@started, [@counter])
     %{rows: [[last]]} = repo.query!(@last, [@counter])
     number = following(last, config)

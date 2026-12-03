@@ -9,7 +9,7 @@ defmodule KestrowSales.Processes.InquiryToOrder do
   the window closes, so a lapse is a quote nobody got an answer to.
   """
 
-  use EhOsContract.Process,
+  use EhosContract.Process,
     id: "kestrow-sales.inquiry_to_order",
     domain: KestrowSales.Domain,
     label: "Inquiry to order",

@@ -43,10 +43,10 @@ defmodule KestrowSales.ClockImpl do
   @moduledoc false
   @behaviour KestrowSales.Clock
 
-  # The time the log stamps events with: the real time, or the one `EhOsContract.Clock.at/2`
+  # The time the log stamps events with: the real time, or the one `EhosContract.Clock.at/2`
   # set in this process, so a command run inside it keeps that time.
   @impl true
-  def now, do: EhOsContract.Clock.now()
+  def now, do: EhosContract.Clock.now()
 
   @impl true
   def today, do: KestrowSales.Clock.date(now())

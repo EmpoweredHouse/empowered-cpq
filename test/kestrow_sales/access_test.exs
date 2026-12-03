@@ -3,7 +3,7 @@ defmodule KestrowSales.AccessTest do
   use ExUnit.Case, async: true
   use Hammox.Protect, module: KestrowSales.AccessImpl, behaviour: KestrowSales.Access
 
-  alias EhOsContract.Actor
+  alias EhosContract.Actor
 
   test "a capability no contract declares is still listed as the person's, granted by no role" do
     access = of(Actor.credential("person-1", ["kestrow-sales.retired"]))

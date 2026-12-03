@@ -3,11 +3,11 @@ defmodule KestrowSales.Quoting do
   Quoting for the pages: the door onto `KestrowSales.Contracts.Quoting` for a person signed in,
   and the steps that also reach field service as that person.
 
-  Every command goes through `EhOsContract.call/3` with the person's actor, so the engine asks
+  Every command goes through `EhosContract.call/3` with the person's actor, so the engine asks
   whether they may before anything else. A page hands over the params as its form sent them.
   Field service is reached with the person's session (`KestrowSales.FieldService`), and an
   answer of `{:error, :unavailable}` is recorded as an outage of `field_service`
-  (`EhOsContract.Dependency.observe/3`).
+  (`EhosContract.Dependency.observe/3`).
 
   - **The installation estimate** is asked for a priced quote whose site is confirmed, from what
     its lines need, and recorded on the quote as estimated, unconfirmed.
@@ -19,7 +19,7 @@ defmodule KestrowSales.Quoting do
     same order id.
   """
 
-  alias EhOsContract.{Actor, Dependency, Form, Receipt}
+  alias EhosContract.{Actor, Dependency, Form, Receipt}
   alias KestrowSales.Catalog
   alias KestrowSales.Catalog.Rules
   alias KestrowSales.Clock
@@ -55,7 +55,7 @@ defmodule KestrowSales.Quoting do
   Records the reading of quote `quote_id`'s inquiry by hand, as the estimator `actor`, for an
   inquiry the reader did not read: `params` are the form's, its `lines`, each with its `line_id`,
   `family` and `fields` rows (`attribute`, `value`, `confidence`, `given_by`), read as
-  `EhOsContract.Form` reads them. The quote checks the lines as it checks a reading. A form sent
+  `EhosContract.Form` reads them. The quote checks the lines as it checks a reading. A form sent
   twice records once; `{:error, :already_read}` for an inquiry read already, whose reading the
   quote would not take.
   """
@@ -87,13 +87,13 @@ defmodule KestrowSales.Quoting do
       }
       |> Map.reject(fn {_name, value} -> is_nil(value) end)
 
-    EhOsContract.call({:query, "kestrow-sales.pipeline"}, params, actor: actor)
+    EhosContract.call({:query, "kestrow-sales.pipeline"}, params, actor: actor)
   end
 
   @doc "The quote `quote_id`, or `{:error, :not_found}`."
   @spec quote_detail(Actor.t(), String.t()) :: {:ok, quote_row()} | {:error, term()}
   def quote_detail(%Actor{} = actor, quote_id) do
-    case EhOsContract.call({:query, "kestrow-sales.quote_detail"}, %{"quote_id" => quote_id},
+    case EhosContract.call({:query, "kestrow-sales.quote_detail"}, %{"quote_id" => quote_id},
            actor: actor
          ) do
       {:ok, nil} -> {:error, :not_found}
@@ -125,7 +125,7 @@ defmodule KestrowSales.Quoting do
   What the catalogue's rules would make of the line `line_id` of `quote` once the corrections of
   `params` replace what was read, as `correct_line` would record it, without recording anything:
   for a page that re-checks a line as an estimator types. `params` are the correction form's,
-  read as `correct_line` reads them (`EhOsContract.Form`), so a blank value clears its field.
+  read as `correct_line` reads them (`EhosContract.Form`), so a blank value clears its field.
 
   `{:error, changeset}` for a form `correct_line` would not take, `{:error, :not_found}` for a
   line the quote does not have, `{:error, :open_until_sent}` for a quote no longer corrected, and
@@ -330,7 +330,7 @@ defmodule KestrowSales.Quoting do
   defp touched_since(actor, from) do
     since = DateTime.new!(Date.add(from, -15), ~T[00:00:00])
 
-    EhOsContract.call(
+    EhosContract.call(
       {:query, "kestrow-sales.pipeline"},
       %{"since" => DateTime.to_iso8601(since)},
       actor: actor
@@ -432,7 +432,7 @@ defmodule KestrowSales.Quoting do
   # A command or a record, its events stamped with KestrowSales.Clock's now: the time the
   # application runs on, which a test fixes, and in production the same as the log's own.
   defp stamped(name, params, opts) do
-    EhOsContract.Clock.at(Clock.current().now(), fn -> EhOsContract.call(name, params, opts) end)
+    EhosContract.Clock.at(Clock.current().now(), fn -> EhosContract.call(name, params, opts) end)
   end
 
   defp command(actor, name, fields, idempotency_key \\ nil) do

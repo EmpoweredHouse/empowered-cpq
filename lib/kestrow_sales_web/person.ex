@@ -1,14 +1,14 @@
 defmodule KestrowSalesWeb.Person do
   @moduledoc """
   The person signed in, as the top bar shows them: their name, as EHOS keeps it by their
-  credential's id (`EhOsContract.Auth.People`, one person asked for, docs/people.md), and what
+  credential's id (`EhosContract.Auth.People`, one person asked for, docs/people.md), and what
   they are here, from the roles
   their credential's capabilities come from. An estimator receives inquiries; an engineer
   approves lines. A person EHOS names nobody for is shown by their role alone.
   """
 
-  alias EhOsContract.Actor
-  alias EhOsContract.Auth.People
+  alias EhosContract.Actor
+  alias EhosContract.Auth.People
   alias KestrowSalesWeb.Format
 
   @enforce_keys [:subject, :name, :initials, :role, :estimator?, :engineer?]

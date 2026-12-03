@@ -5,7 +5,7 @@ defmodule KestrowSales.PeopleTest do
 
   import Hammox
 
-  alias EhOsContract.Actor
+  alias EhosContract.Actor
 
   setup :verify_on_exit!
 

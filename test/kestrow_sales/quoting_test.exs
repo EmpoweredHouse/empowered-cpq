@@ -1,11 +1,11 @@
 defmodule KestrowSales.QuotingTest do
   # Every append to the engine's log takes one lock, held for the sandbox's whole transaction.
   use KestrowSales.DataCase, async: false
-  use EhOsContract.Auth.Testing
+  use EhosContract.Auth.Testing
 
   import Hammox
 
-  alias EhOsContract.Auth.Session
+  alias EhosContract.Auth.Session
   alias KestrowSales.Quoting
   alias KestrowSales.Quoting.References
 
@@ -225,7 +225,7 @@ defmodule KestrowSales.QuotingTest do
       {:ok, build(:installation_estimate)}
     end)
 
-    assert {:error, %EhOsContract.Rejection{invariant: :estimated_for_the_details_asked}} =
+    assert {:error, %EhosContract.Rejection{invariant: :estimated_for_the_details_asked}} =
              Quoting.estimate_installation(actor, session, quote_id)
 
     assert {:ok, %{earliest_start: nil, postcode: "LS9 8AG"}} =
@@ -320,7 +320,7 @@ defmodule KestrowSales.QuotingTest do
 
     {:ok, _estimate} = Quoting.estimate_installation(actor, session, quote_id)
 
-    EhOsContract.Clock.at(~U[2027-06-01 23:30:00Z], fn ->
+    EhosContract.Clock.at(~U[2027-06-01 23:30:00Z], fn ->
       command(actor, "send_quote", %{"quote_id" => quote_id})
     end)
 
@@ -334,7 +334,7 @@ defmodule KestrowSales.QuotingTest do
     quote_id = Ecto.UUID.generate()
     params = Map.put(build(:leeds_inquiry), "raw_text", "12 FD30 doors, by the end of June.")
 
-    EhOsContract.Clock.at(~U[2027-06-30 23:30:00Z], fn ->
+    EhosContract.Clock.at(~U[2027-06-30 23:30:00Z], fn ->
       {:ok, ^quote_id} = Quoting.receive_inquiry(actor, quote_id, params)
     end)
 
@@ -351,7 +351,7 @@ defmodule KestrowSales.QuotingTest do
       for hours <- [3, 2, 1] do
         quote_id = Ecto.UUID.generate()
 
-        EhOsContract.Clock.at(DateTime.add(@received_at, -hours, :hour), fn ->
+        EhosContract.Clock.at(DateTime.add(@received_at, -hours, :hour), fn ->
           {:ok, ^quote_id} = Quoting.receive_inquiry(actor, quote_id, build(:leeds_inquiry))
         end)
 
@@ -368,7 +368,7 @@ defmodule KestrowSales.QuotingTest do
   test "the dashboard's weeks read only the quotes their weeks can count", %{actor: actor} do
     long_ago = Ecto.UUID.generate()
 
-    EhOsContract.Clock.at(~U[2026-09-01 09:00:00Z], fn ->
+    EhosContract.Clock.at(~U[2026-09-01 09:00:00Z], fn ->
       {:ok, ^long_ago} = Quoting.receive_inquiry(actor, long_ago, build(:leeds_inquiry))
     end)
 
@@ -376,7 +376,7 @@ defmodule KestrowSales.QuotingTest do
     since = DateTime.to_iso8601(DateTime.add(@received_at, -1, :day))
 
     {:ok, read} =
-      EhOsContract.call({:query, "kestrow-sales.pipeline"}, %{"since" => since}, actor: actor)
+      EhosContract.call({:query, "kestrow-sales.pipeline"}, %{"since" => since}, actor: actor)
 
     assert Enum.map(read, & &1.quote_id) == [recent]
   end
@@ -661,8 +661,8 @@ defmodule KestrowSales.QuotingTest do
   test "a refused inquiry keeps the number it took", %{actor: actor} do
     quote_id = received(actor, build(:leeds_inquiry))
 
-    assert {:error, %EhOsContract.Rejection{invariant: :received_once}} =
-             EhOsContract.call(
+    assert {:error, %EhosContract.Rejection{invariant: :received_once}} =
+             EhosContract.call(
                {:command, "kestrow-sales.receive_inquiry"},
                Map.put(build(:leeds_inquiry), "quote_id", quote_id),
                actor: actor
@@ -688,7 +688,7 @@ defmodule KestrowSales.QuotingTest do
     quote_id = Ecto.UUID.generate()
 
     {:ok, ^quote_id} =
-      EhOsContract.Clock.at(@received_at, fn ->
+      EhosContract.Clock.at(@received_at, fn ->
         Quoting.receive_inquiry(actor, quote_id, params)
       end)
 
@@ -718,7 +718,7 @@ defmodule KestrowSales.QuotingTest do
 
   defp command(actor, name, fields) do
     {:ok, _receipt} =
-      EhOsContract.call({:command, "kestrow-sales.#{name}"}, fields, actor: actor)
+      EhosContract.call({:command, "kestrow-sales.#{name}"}, fields, actor: actor)
   end
 
   defp signed_in(subject, capabilities),

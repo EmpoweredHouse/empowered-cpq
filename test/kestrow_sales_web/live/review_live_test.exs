@@ -119,7 +119,7 @@ defmodule KestrowSalesWeb.ReviewLiveTest do
   test "a line the reader did not read is filled by hand, and the rules check it", %{conn: conn} do
     Hammox.stub(KestrowSales.InquiryReaderMock, :read, fn _text, _on -> {:error, :unavailable} end)
 
-    {:ok, actor} = EhOsContract.Auth.Session.actor(session("u-ruth", :estimator))
+    {:ok, actor} = EhosContract.Auth.Session.actor(session("u-ruth", :estimator))
     quote_id = Ecto.UUID.generate()
 
     {:ok, ^quote_id} =
