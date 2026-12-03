@@ -393,7 +393,7 @@ field service's load first. [docs/demo.md](demo.md), "Before", lists the rest.
   week, less 15 days for the quotes that lapse in it, and go back two years at most. Its dots,
   medians, "Priced" and "Handed over" come from the pipeline's first page of the quotes received
   before the window ends, so they undercount once the twelve weeks hold more than 200 quotes.
-- Every test stubs the reader's mock with the phrase reader (`setup_mocks/1`), unless it expects.
+- Every test stubs the reader's mock with the phrase reader (`setup_mocks/1`), unless it expects another.
 - A test that dispatches drains first (`drain/0`, TESTING.md): the log before it is history.
 - `mix ehos_contract.check` gives notices: `free-text-not-personal`, since nothing in an inquiry
   is marked personal until that is decided, before real email arrives; and `word-without-term`,
