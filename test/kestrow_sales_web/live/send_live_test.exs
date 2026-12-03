@@ -40,46 +40,44 @@ defmodule KestrowSalesWeb.SendLiveTest do
     assert has_element?(view, "#clock", "08:41")
   end
 
-  test "an acceptance hands the order over as the person, and reads its progress back", %{
-    conn: conn
-  } do
-    expect(KestrowSales.FieldServiceMock, :accept_order, fn _session, order ->
-      assert order.quote_reference == "KQ-0140"
-      :ok
+  test "an acceptance hands the order over, and reads its progress back", %{conn: conn} do
+    expect(KestrowSales.FieldServiceMock, :order_status, fn _session, _order_id ->
+      {:ok, build(:order_status, order_reference: "KO-0094", stage: "received")}
     end)
 
     {:ok, view, _html} = send_page(conn, @wharfedale)
     view |> element("#accept") |> render_click()
-    assert has_element?(view, "#handover-line", "Calling field service")
-
-    render_async(view, 3_000)
     render_async(view, 3_000)
 
     assert has_element?(view, "#status-badge", "Handed over")
     assert has_element?(view, "#step-handover .badge", "Handed over")
+    assert has_element?(view, "#handover-line", "Sent to field service as an order")
     assert has_element?(view, "#order-stage", "Received")
+    assert has_element?(view, "#order h2", "Order KO-0094")
   end
 
-  test "a handover field service does not take shows why, and a retry sends the same order", %{
+  test "an order field service has not taken yet says so, until a refresh finds it", %{
     conn: conn
   } do
-    expect(KestrowSales.FieldServiceMock, :accept_order, fn _session, _order ->
-      {:error, :unavailable}
+    expect(KestrowSales.FieldServiceMock, :order_status, fn _session, _order_id ->
+      {:error, :not_found}
     end)
 
     {:ok, view, _html} = send_page(conn, @wharfedale)
     view |> element("#accept") |> render_click()
     render_async(view, 3_000)
 
-    assert view |> element("#handover-failed") |> render() =~ "Field service did not answer"
-    assert has_element?(view, "#status-badge", "Accepted")
+    assert has_element?(view, "#order-not-taken", "Field service has not taken the order yet")
 
-    expect(KestrowSales.FieldServiceMock, :accept_order, fn _session, _order -> :ok end)
-    view |> element("#retry") |> render_click()
-    render_async(view, 3_000)
+    expect(KestrowSales.FieldServiceMock, :order_status, fn _session, _order_id ->
+      {:ok, build(:order_status)}
+    end)
+
+    view |> element("#refresh") |> render_click()
     render_async(view, 3_000)
 
-    assert has_element?(view, "#status-badge", "Handed over")
+    refute has_element?(view, "#order-not-taken")
+    assert has_element?(view, "#order-stage")
   end
 
   test "a decline is recorded with the customer's reason", %{conn: conn} do

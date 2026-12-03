@@ -27,8 +27,7 @@ defmodule KestrowSales.SeedTest do
 
       shown =
         for quote <- Enum.sort_by(quotes, & &1.reference) do
-          {quote.reference, quote.customer_name, quote.status, quote.route, quote.total,
-           quote.order_reference}
+          {quote.reference, quote.customer_name, quote.status, quote.route, quote.total}
         end
 
       assert shown == KestrowSales.DemoPipeline.quotes()
@@ -48,12 +47,15 @@ defmodule KestrowSales.SeedTest do
                 ~D[2026-12-02]}
     end
 
-    test "leaves Calder Vale's inquiry to the demonstration, and KQ-0129 handed over as KO-0091" do
+    test "leaves Calder Vale's inquiry to the demonstration, and KQ-0129 handed over as its order" do
       Seed.add("small")
       {:ok, quotes} = EhosContract.query(Quoting, %Quoting.Queries.Pipeline{}, actor: reader())
+      holme_moss = Enum.find(quotes, &(&1.reference == "KQ-0129"))
 
-      assert {Enum.filter(quotes, &(&1.customer_name =~ "Calder Vale")),
-              Enum.find(quotes, &(&1.reference == "KQ-0129")).order_reference} == {[], "KO-0091"}
+      # Field service's demonstration knows the order as KO-0091, under this id.
+      assert {Enum.filter(quotes, &(&1.customer_name =~ "Calder Vale")), holme_moss.status,
+              holme_moss.order_id} ==
+               {[], :handed_over, "8d3c2f60-1a5b-4e7c-b0d9-2c6a00000091"}
     end
 
     # An ephemeral environment has the key for Claude, and the effect's jobs run once its queues

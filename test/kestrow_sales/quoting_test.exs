@@ -19,7 +19,6 @@ defmodule KestrowSales.QuotingTest do
     "kestrow-sales.send_quote",
     "kestrow-sales.record_customer_acceptance",
     "kestrow-sales.record_customer_decline",
-    "kestrow-sales.record_handover",
     "kestrow-sales.pipeline",
     "kestrow-sales.quote_detail"
   ]
@@ -447,115 +446,47 @@ defmodule KestrowSales.QuotingTest do
   end
 
   describe "an acceptance" do
-    test "hands the quote over to field service as its order, under field service's number", %{
+    test "hands the quote over at once, publishing its order for field service", %{
       actor: actor,
       session: session
     } do
       quote_id = sent(actor, session)
-      status = build(:order_status)
+      published = published("kestrow-sales.order_handed_over.v1")
+      expect(KestrowSales.FieldServiceMock, :order_status, 0, fn _, _ -> {:error, :not_found} end)
 
-      expect(KestrowSales.FieldServiceMock, :accept_order, fn ^session, order ->
-        send(self(), {:order, order})
-        :ok
-      end)
+      assert {:ok, order_id} = Quoting.record_acceptance(actor, quote_id)
+      drain()
 
-      expect(KestrowSales.FieldServiceMock, :order_status, fn ^session, _order_id ->
-        {:ok, status}
-      end)
-
-      assert {:ok, order_id} = Quoting.record_acceptance(actor, session, quote_id)
-      assert_received {:order, order}
       {:ok, quote} = Quoting.quote_detail(actor, quote_id)
 
-      assert {order.order_id, order.quote_reference, order.postcode} ==
-               {order_id, quote.reference, build(:site_details)["postcode"]}
-
-      [line] = order.lines
-
-      assert {line.product_label, line.quantity, hd(line.configuration)} ==
-               {"Doorset", 12, %{attribute: "fire_rating", value: "FD60"}}
-
-      assert %{sku: "DS-SEAL-INT", label: "Intumescent seal and smoke brush set, per leaf"} =
-               Enum.find(line.components, &(&1.sku == "DS-SEAL-INT"))
-
       assert {quote.status, quote.handover, quote.order_id, quote.order_reference} ==
-               {:handed_over, :handed_over, order_id, status.order_reference}
+               {:handed_over, :handed_over, order_id, nil}
+
+      assert_receive {^published, message}
+      order = message.payload
+      [line] = order["lines"]
+
+      assert {order["order_id"], order["quote_reference"], order["postcode"],
+              order["requested_from"]} ==
+               {order_id, quote.reference, build(:site_details)["postcode"],
+                build(:site_details)["requested_from"]}
+
+      assert {line["product_label"], line["quantity"], hd(line["configuration"])} ==
+               {"Doorset", 12, %{"attribute" => "fire_rating", "value" => "FD60"}}
+
+      assert %{
+               "sku" => "DS-SEAL-INT",
+               "label" => "Intumescent seal and smoke brush set, per leaf"
+             } =
+               Enum.find(line["components"], &(&1["sku"] == "DS-SEAL-INT"))
     end
 
-    test "is recorded without field service's number when it does not say one now", %{
-      actor: actor,
-      session: session
-    } do
+    test "recorded again hands the quote over once", %{actor: actor, session: session} do
       quote_id = sent(actor, session)
-      expect(KestrowSales.FieldServiceMock, :accept_order, fn _, _ -> :ok end)
-      expect(KestrowSales.FieldServiceMock, :order_status, fn _, _ -> {:error, :unavailable} end)
 
-      assert {:ok, _order_id} = Quoting.record_acceptance(actor, session, quote_id)
-
-      assert {:ok, %{status: :handed_over, order_reference: nil}} =
-               Quoting.quote_detail(actor, quote_id)
+      assert {:ok, order_id} = Quoting.record_acceptance(actor, quote_id)
+      assert Quoting.record_acceptance(actor, quote_id) == {:ok, order_id}
     end
-
-    test "that field service does not take stays pending, and a retry hands it over", %{
-      actor: actor,
-      session: session
-    } do
-      quote_id = sent(actor, session)
-      expect(KestrowSales.FieldServiceMock, :accept_order, fn _, _ -> {:error, :unavailable} end)
-
-      assert Quoting.record_acceptance(actor, session, quote_id) ==
-               {:error, {:handover_pending, :unavailable}}
-
-      assert {:ok, %{status: :accepted, handover: :pending, order_id: order_id}} =
-               Quoting.quote_detail(actor, quote_id)
-
-      expect(KestrowSales.FieldServiceMock, :accept_order, fn _, %{order_id: ^order_id} -> :ok end)
-
-      expect(KestrowSales.FieldServiceMock, :order_status, fn _, _ ->
-        {:ok, build(:order_status)}
-      end)
-
-      assert Quoting.hand_over(actor, session, quote_id) == {:ok, order_id}
-    end
-  end
-
-  test "an acceptance is not recorded by someone who could not hand the quote over", %{
-    actor: actor,
-    session: session
-  } do
-    quote_id = sent(actor, session)
-
-    acceptor_session =
-      signed_in("u-acceptor", [
-        "kestrow-sales.record_customer_acceptance",
-        "kestrow-sales.quote_detail"
-      ])
-
-    {:ok, acceptor} = Session.actor(acceptor_session)
-    expect(KestrowSales.FieldServiceMock, :accept_order, 0, fn _, _ -> :ok end)
-
-    assert Quoting.record_acceptance(acceptor, acceptor_session, quote_id) ==
-             {:error, :missing_capability}
-
-    assert {:ok, %{status: :sent}} = Quoting.quote_detail(actor, quote_id)
-  end
-
-  test "a quote is handed over only by someone who may record the handover", %{
-    actor: actor,
-    session: session
-  } do
-    quote_id = sent(actor, session)
-    expect(KestrowSales.FieldServiceMock, :accept_order, fn _, _ -> {:error, :unavailable} end)
-
-    {:error, {:handover_pending, :unavailable}} =
-      Quoting.record_acceptance(actor, session, quote_id)
-
-    engineer_session = signed_in("u-engineer", @engineer)
-    {:ok, engineer} = Session.actor(engineer_session)
-    expect(KestrowSales.FieldServiceMock, :accept_order, 0, fn _, _ -> :ok end)
-
-    assert Quoting.hand_over(engineer, engineer_session, quote_id) ==
-             {:error, :missing_capability}
   end
 
   test "a quote sent is valid for 14 days, the day it is sent the first", %{
@@ -567,71 +498,30 @@ defmodule KestrowSales.QuotingTest do
     assert quote.valid_until == Date.add(DateTime.to_date(quote.sent_at), 13)
   end
 
-  test "an order sends the labels its lines were checked with, whatever the catalogue says now" do
-    need = build(:component_need, label: "Intumescent seal set, as sold in 2026")
-    line = build(:quote_line)
-
-    line = %{
-      line
-      | evaluation: %{line.evaluation | product_label: "Doorset (2026)", components: [need]}
-    }
-
-    %{lines: [sent]} = Quoting.order(build(:accepted_quote, lines: [line]))
-
-    assert {sent.product_label, Enum.map(sent.components, & &1.label)} ==
-             {"Doorset (2026)", ["Intumescent seal set, as sold in 2026"]}
-  end
-
-  test "an order names what a newer catalogue no longer has by its id" do
-    need = build(:component_need, sku: "DS-RETIRED")
-    line = build(:quote_line)
-    line = %{line | evaluation: %{line.evaluation | family: "door", components: [need]}}
-    quote = build(:accepted_quote, lines: [line])
-
-    assert Quoting.order(quote) == %{
-             order_id: quote.order_id,
-             quote_reference: quote.reference,
-             customer_name: quote.customer_name,
-             site_address: quote.site_address,
-             postcode: quote.postcode,
-             requested_from: quote.requested_from,
-             requested_to: quote.requested_to,
-             lines: [
-               %{
-                 line_id: line.line_id,
-                 product_label: "door",
-                 configuration: [],
-                 quantity: line.evaluation.quantity,
-                 components: [
-                   %{
-                     sku: "DS-RETIRED",
-                     label: "DS-RETIRED",
-                     quantity: need.quantity,
-                     lead_days: need.lead_days
-                   }
-                 ],
-                 required_qualifications: line.evaluation.required_qualifications,
-                 install_minutes_per_unit: line.evaluation.install_minutes_per_unit
-               }
-             ]
-           }
-  end
-
   test "an order's progress is read from field service, never kept here", %{
     actor: actor,
     session: session
   } do
     quote_id = sent(actor, session)
     status = build(:order_status)
-    expect(KestrowSales.FieldServiceMock, :accept_order, fn _, _ -> :ok end)
+    {:ok, order_id} = Quoting.record_acceptance(actor, quote_id)
 
-    expect(KestrowSales.FieldServiceMock, :order_status, 2, fn ^session, _order_id ->
+    expect(KestrowSales.FieldServiceMock, :order_status, fn ^session, ^order_id ->
       {:ok, status}
     end)
 
-    {:ok, _order_id} = Quoting.record_acceptance(actor, session, quote_id)
-
     assert Quoting.order_status(actor, session, quote_id) == {:ok, status}
+  end
+
+  test "an order field service has not taken yet is not found there", %{
+    actor: actor,
+    session: session
+  } do
+    quote_id = sent(actor, session)
+    {:ok, _order_id} = Quoting.record_acceptance(actor, quote_id)
+    expect(KestrowSales.FieldServiceMock, :order_status, fn _, _ -> {:error, :not_found} end)
+
+    assert Quoting.order_status(actor, session, quote_id) == {:error, :not_found}
   end
 
   test "inquiries get the next references of the sequence, from its first number", %{
@@ -744,5 +634,25 @@ defmodule KestrowSales.QuotingTest do
     |> Stream.iterate(&References.following(&1, config))
     |> Enum.slice(1, count)
     |> Enum.map(&References.reference/1)
+  end
+
+  # A consumer of the bus in memory, as field service's inbox takes `name`: each message it gets
+  # comes to the test as `{ref, message}`.
+  defp published(name) do
+    test = self()
+    ref = make_ref()
+
+    start_supervised!(
+      EhosContract.Bus.Local.consumer([], %{
+        name: "test-#{inspect(ref)}",
+        names: [name],
+        handler: fn message ->
+          send(test, {ref, message})
+          :ack
+        end
+      })
+    )
+
+    ref
   end
 end

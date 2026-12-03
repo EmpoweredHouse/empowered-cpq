@@ -68,24 +68,6 @@ defmodule KestrowSales.FieldService.WireTest do
              [:refused, :signed_out, :ehos_unavailable, :ehos_unavailable]
   end
 
-  test "an order goes with its dates in ISO 8601, and its configuration as pairs" do
-    order = build(:order)
-    sent = Wire.order(order)
-
-    assert {sent.requested_from, sent.requested_to} == {"2027-01-11", "2027-01-29"}
-
-    assert hd(sent.lines).configuration == [
-             %{attribute: "fire_rating", value: "FD60"},
-             %{attribute: "leaves", value: "double"}
-           ]
-
-    assert Jason.decode!(Jason.encode!(sent))["lines"] |> hd() |> Map.fetch!("configuration") ==
-             [
-               %{"attribute" => "fire_rating", "value" => "FD60"},
-               %{"attribute" => "leaves", "value" => "double"}
-             ]
-  end
-
   test "an order's progress keeps a timestamp for each stage it reached" do
     body = %{
       "row" => %{

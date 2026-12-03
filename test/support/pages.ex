@@ -23,7 +23,6 @@ defmodule KestrowSalesWeb.Pages do
     "kestrow-sales.send_quote",
     "kestrow-sales.record_customer_acceptance",
     "kestrow-sales.record_customer_decline",
-    "kestrow-sales.record_handover",
     "kestrow-sales.pipeline",
     "kestrow-sales.quote_detail"
   ]

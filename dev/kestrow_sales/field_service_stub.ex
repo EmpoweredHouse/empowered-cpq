@@ -33,9 +33,6 @@ defmodule KestrowSales.FieldServiceStub do
   end
 
   @impl true
-  def accept_order(_session, _order), do: :ok
-
-  @impl true
   def order_status(_session, order_id) do
     {:ok,
      %{

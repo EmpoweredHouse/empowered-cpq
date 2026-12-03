@@ -2,28 +2,23 @@ defmodule Mix.Tasks.KestrowSales.LoadDemo do
   @shortdoc "Loads the Sales design's demonstration into an installation through /api"
   @moduledoc """
   Loads the Sales design's demonstration into a fresh installation of `kestrow-sales` through
-  its `/api`, as the people the story names, and hands KQ-0129 over to `kestrow-field-service`
-  (`KestrowSales.DemoLoad`). It prints each step, then the pipeline it leaves.
+  its `/api`, as the people the story names (`KestrowSales.DemoLoad`). KQ-0129's acceptance hands
+  it over to `kestrow-field-service` as an event, as every acceptance does. It prints each step,
+  then the pipeline it leaves.
 
       mix kestrow_sales.load_demo
 
   It reads, from the environment, never the command line, which a shell keeps:
 
     * `KESTROW_SALES_URL`, the address of `kestrow-sales`, `http://localhost:4000` by default;
-    * `KESTROW_FIELD_URL`, the address of `kestrow-field-service`, `http://localhost:4100` by
-      default;
     * `KESTROW_SALES_ESTIMATOR_TOKEN`, a credential for `kestrow-sales` of the person who is Ruth
       Ellison, with the role `kestrow-sales.estimator`;
-    * `KESTROW_SALES_ENGINEER_TOKEN`, of the person who is Tom Hadley, `kestrow-sales.engineer`;
-    * `KESTROW_FIELD_TOKEN`, a credential for `kestrow-field-service` of the person who is Ruth
-      Ellison, with its role `kestrow-field-service.sales_coordinator`.
+    * `KESTROW_SALES_ENGINEER_TOKEN`, of the person who is Tom Hadley, `kestrow-sales.engineer`.
 
   **On this computer** the credentials are optional: against an application on `localhost` in
   the development mode, it signs Ruth Ellison and Tom Hadley in itself, under each development
-  directory's ids, with the token the application printed when it started:
-  `EH_OS_CONTRACT_DEV_TOKEN` for `kestrow-sales`, `KESTROW_FIELD_DEV_TOKEN` for field service.
-  With no credential for field service at all, KQ-0129's handover is recorded with the story's
-  number, KO-0091, as an estimator may at `/api`.
+  directory's ids, with the token the application printed when it started,
+  `EH_OS_CONTRACT_DEV_TOKEN`.
 
   An address other than this computer's must be `https://`. A credential lives ten minutes:
   take them just before the load, which takes a minute or two. Sent again after a failure, it
@@ -37,9 +32,6 @@ defmodule Mix.Tasks.KestrowSales.LoadDemo do
   # The development directory's Ruth Ellison and Tom Hadley (`config/dev.exs`, docs/people.md).
   @ruth "5e1a7c3b-2f4d-4e6a-9b8c-0d1e2f3a0001"
   @tom "5e1a7c3b-2f4d-4e6a-9b8c-0d1e2f3a0002"
-  # Field service's development directory names Ruth Ellison under an id of its own; on an
-  # installation EHOS gives one person one id.
-  @field_ruth "6f1c2a90-4e7b-4d21-8c3a-5e9d00000003"
 
   @local ["localhost", "127.0.0.1", "::1"]
 
@@ -49,22 +41,10 @@ defmodule Mix.Tasks.KestrowSales.LoadDemo do
     {:ok, _started} = Application.ensure_all_started(:req)
 
     sales = address!("KESTROW_SALES_URL", "http://localhost:4000")
-    field = address!("KESTROW_FIELD_URL", "http://localhost:4100")
     sales_dev = System.get_env("EH_OS_CONTRACT_DEV_TOKEN")
-    field_dev = System.get_env("KESTROW_FIELD_DEV_TOKEN")
-
-    field_token =
-      token(
-        "KESTROW_FIELD_TOKEN",
-        field,
-        field_dev,
-        @field_ruth,
-        "kestrow-field-service.sales_coordinator"
-      )
 
     config = %{
       sales: sales,
-      field: field_token && field,
       tokens: %{
         estimator:
           token!(
@@ -75,8 +55,7 @@ defmodule Mix.Tasks.KestrowSales.LoadDemo do
             "kestrow-sales.estimator"
           ),
         engineer:
-          token!("KESTROW_SALES_ENGINEER_TOKEN", sales, sales_dev, @tom, "kestrow-sales.engineer"),
-        field: field_token
+          token!("KESTROW_SALES_ENGINEER_TOKEN", sales, sales_dev, @tom, "kestrow-sales.engineer")
       },
       req: [retry: false, receive_timeout: 30_000],
       wait: fn -> Process.sleep(250) end
@@ -151,8 +130,7 @@ defmodule Mix.Tasks.KestrowSales.LoadDemo do
         quote["customer_name"],
         quote["status"],
         quote["route"] || "-",
-        pounds(quote["total"]),
-        quote["order_reference"] || ""
+        pounds(quote["total"])
       ],
       " | "
     )

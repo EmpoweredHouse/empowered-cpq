@@ -1,318 +1,394 @@
 # The fields of every event, by its type in the log and its schema_version, as the log
-# stores them. Written by `mix eh_os_contract.schema` and checked by its `--check`: a
-# version's fields change in place only where rows written with them still read with
-# today's declaration. Commit this file.
+# stores them, and of every publication, by its name and version. Written by
+# `mix ehos_contract.schema` and checked by its `--check`: a version's fields change in
+# place only where rows written with them still read with today's declaration, and a
+# publication drops or changes a field only at a higher version. Commit this file.
 %{
-  "kestrow-sales.quoting.all_lines_priced" => %{
-    1 => [
-      quote_id: [type: :id],
-      total: [type: :integer]
-    ]
-  },
-  "kestrow-sales.quoting.customer_accepted" => %{
-    1 => [
-      order_id: [type: :id],
-      quote_id: [type: :id]
-    ]
-  },
-  "kestrow-sales.quoting.customer_declined" => %{
-    1 => [
-      note: [type: :string, optional: true],
-      quote_id: [type: :id]
-    ]
-  },
-  "kestrow-sales.quoting.information_requested" => %{
-    1 => [
-      questions: [type: {:list, :string}],
-      quote_id: [type: :id]
-    ]
-  },
-  "kestrow-sales.quoting.inquiry_read" => %{
-    1 => [
-      contact_name: [type: :string, optional: true],
-      contact_role: [type: :string, optional: true],
-      lines: [
-        type:
-          {:list,
-           {:fields,
-            [
-              family: [type: :string],
-              fields: [
-                type:
-                  {:list,
-                   {:fields,
-                    [
-                      attribute: [type: :string],
-                      confidence: [type: :integer],
-                      given_by: [type: {:enum, [:default, :estimator, :read, :rule]}],
-                      source: [type: :string, optional: true],
-                      value: [type: :string, optional: true]
-                    ]}}
-              ],
-              line_id: [type: :id]
-            ]}}
-      ],
-      needed_by: [type: :date, optional: true],
-      quote_id: [type: :id],
-      requested_from_hint: [type: :date, optional: true],
-      requested_to_hint: [type: :date, optional: true],
-      site_hint: [type: :string, optional: true]
-    ]
-  },
-  "kestrow-sales.quoting.inquiry_received" => %{
-    1 => [
-      channel: [type: {:enum, [:email, :whatsapp]}],
-      customer_name: [type: :string],
-      quote_id: [type: :id],
-      raw_text: [type: :string],
-      reference: [type: :string]
-    ]
-  },
-  "kestrow-sales.quoting.installation_estimated" => %{
-    1 => [
-      asked: [
-        type:
-          {:fields,
-           [
-             install_hours: [type: :integer],
-             parts_lead_days: [type: :integer],
-             postcode: [type: :string],
-             requested_from: [type: :date],
-             required_qualifications: [type: {:list, :string}]
-           ]},
-        optional: true
-      ],
-      earliest_start: [type: :date],
-      estimated_end: [type: :date],
-      limited_by: [type: {:enum, [:crew, :parts]}],
-      qualified_installers: [type: :integer],
-      quote_id: [type: :id]
-    ]
-  },
-  "kestrow-sales.quoting.lapsed" => %{
-    1 => [
-      quote_id: [type: :id]
-    ]
-  },
-  "kestrow-sales.quoting.line_approved_by_engineer" => %{
-    1 => [
-      line_id: [type: :id],
-      note: [type: :string, optional: true],
-      quote_id: [type: :id]
-    ]
-  },
-  "kestrow-sales.quoting.line_corrected" => %{
-    1 => [
-      evaluation: [
-        type:
-          {:fields,
-           [
-             catalogue_version: [type: :string],
-             component_cost: [type: :integer, optional: true],
-             components: [
-               type:
-                 {:list,
-                  {:fields,
-                   [
-                     label: [type: :string, optional: true],
-                     lead_days: [type: :integer],
-                     quantity: [type: :integer],
-                     rule: [type: :string, optional: true],
-                     sku: [type: :string],
-                     unit_price: [type: :integer]
-                   ]}}
-             ],
-             configuration: [
-               type:
-                 {:list,
-                  {:fields,
-                   [
-                     attribute: [type: :string],
-                     origin: [type: {:enum, [:default, :estimator, :read, :rule]}],
-                     rule: [type: :string, optional: true],
-                     value: [type: :string]
-                   ]}}
-             ],
-             crew_hours: [type: :integer, optional: true],
-             family: [type: :string],
-             install_minutes_per_unit: [type: :integer, optional: true],
-             labour_cost: [type: :integer, optional: true],
-             line_price: [type: :integer, optional: true],
-             margin: [type: :integer, optional: true],
-             parts_lead_days: [type: :integer, optional: true],
-             product_label: [type: :string, optional: true],
-             quantity: [type: :integer, optional: true],
-             reasons: [
-               type:
-                 {:list,
-                  {:fields,
-                   [
-                     attribute: [type: :string, optional: true],
-                     kind: [type: {:enum, [:incompatible, :missing, :non_standard, :uncertain]}],
-                     question: [type: :string, optional: true],
-                     rule: [type: :string, optional: true]
-                   ]}}
-             ],
-             required_qualifications: [type: {:list, :string}],
-             unit_price: [type: :integer, optional: true]
-           ]}
-      ],
-      fields: [
-        type:
-          {:list,
-           {:fields,
-            [
-              attribute: [type: :string],
-              confidence: [type: :integer],
-              given_by: [type: {:enum, [:default, :estimator, :read, :rule]}],
-              source: [type: :string, optional: true],
-              value: [type: :string, optional: true]
-            ]}}
-      ],
-      line_id: [type: :id],
-      quote_id: [type: :id]
-    ]
-  },
-  "kestrow-sales.quoting.line_evaluated" => %{
-    1 => [
-      evaluation: [
-        type:
-          {:fields,
-           [
-             catalogue_version: [type: :string],
-             component_cost: [type: :integer, optional: true],
-             components: [
-               type:
-                 {:list,
-                  {:fields,
-                   [
-                     label: [type: :string, optional: true],
-                     lead_days: [type: :integer],
-                     quantity: [type: :integer],
-                     rule: [type: :string, optional: true],
-                     sku: [type: :string],
-                     unit_price: [type: :integer]
-                   ]}}
-             ],
-             configuration: [
-               type:
-                 {:list,
-                  {:fields,
-                   [
-                     attribute: [type: :string],
-                     origin: [type: {:enum, [:default, :estimator, :read, :rule]}],
-                     rule: [type: :string, optional: true],
-                     value: [type: :string]
-                   ]}}
-             ],
-             crew_hours: [type: :integer, optional: true],
-             family: [type: :string],
-             install_minutes_per_unit: [type: :integer, optional: true],
-             labour_cost: [type: :integer, optional: true],
-             line_price: [type: :integer, optional: true],
-             margin: [type: :integer, optional: true],
-             parts_lead_days: [type: :integer, optional: true],
-             product_label: [type: :string, optional: true],
-             quantity: [type: :integer, optional: true],
-             reasons: [
-               type:
-                 {:list,
-                  {:fields,
-                   [
-                     attribute: [type: :string, optional: true],
-                     kind: [type: {:enum, [:incompatible, :missing, :non_standard, :uncertain]}],
-                     question: [type: :string, optional: true],
-                     rule: [type: :string, optional: true]
-                   ]}}
-             ],
-             required_qualifications: [type: {:list, :string}],
-             unit_price: [type: :integer, optional: true]
-           ]}
-      ],
-      fields: [
-        type:
-          {:list,
-           {:fields,
-            [
-              attribute: [type: :string],
-              confidence: [type: :integer],
-              given_by: [type: {:enum, [:default, :estimator, :read, :rule]}],
-              source: [type: :string, optional: true],
-              value: [type: :string, optional: true]
-            ]}}
-      ],
-      line_id: [type: :id],
-      quote_id: [type: :id]
-    ]
-  },
-  "kestrow-sales.quoting.line_priced" => %{
-    1 => [
-      line_id: [type: :id],
-      line_price: [type: :integer],
-      quote_id: [type: :id]
-    ]
-  },
-  "kestrow-sales.quoting.line_referred_to_engineer" => %{
-    1 => [
-      line_id: [type: :id],
-      quote_id: [type: :id],
-      reasons: [
-        type:
-          {:list,
-           {:fields,
-            [
-              attribute: [type: :string, optional: true],
-              kind: [type: {:enum, [:incompatible, :missing, :non_standard, :uncertain]}],
-              question: [type: :string, optional: true],
-              rule: [type: :string, optional: true]
-            ]}}
+  events: %{
+    "kestrow-sales.quoting.all_lines_priced" => %{
+      1 => [
+        quote_id: [type: :id],
+        total: [type: :integer]
       ]
-    ]
-  },
-  "kestrow-sales.quoting.line_referred_to_estimator" => %{
-    1 => [
-      line_id: [type: :id],
-      quote_id: [type: :id],
-      reasons: [
-        type:
-          {:list,
-           {:fields,
-            [
-              attribute: [type: :string, optional: true],
-              kind: [type: {:enum, [:incompatible, :missing, :non_standard, :uncertain]}],
-              question: [type: :string, optional: true],
-              rule: [type: :string, optional: true]
-            ]}}
+    },
+    "kestrow-sales.quoting.customer_accepted" => %{
+      1 => [
+        order_id: [type: :id],
+        quote_id: [type: :id]
       ]
-    ]
+    },
+    "kestrow-sales.quoting.customer_declined" => %{
+      1 => [
+        note: [type: :string, optional: true],
+        quote_id: [type: :id]
+      ]
+    },
+    "kestrow-sales.quoting.information_requested" => %{
+      1 => [
+        questions: [type: {:list, :string}],
+        quote_id: [type: :id]
+      ]
+    },
+    "kestrow-sales.quoting.inquiry_read" => %{
+      1 => [
+        contact_name: [type: :string, optional: true],
+        contact_role: [type: :string, optional: true],
+        lines: [
+          type:
+            {:list,
+             {:fields,
+              [
+                family: [type: :string],
+                fields: [
+                  type:
+                    {:list,
+                     {:fields,
+                      [
+                        attribute: [type: :string],
+                        confidence: [type: :integer],
+                        given_by: [type: {:enum, [:default, :estimator, :read, :rule]}],
+                        source: [type: :string, optional: true],
+                        value: [type: :string, optional: true]
+                      ]}}
+                ],
+                line_id: [type: :id]
+              ]}}
+        ],
+        needed_by: [type: :date, optional: true],
+        quote_id: [type: :id],
+        requested_from_hint: [type: :date, optional: true],
+        requested_to_hint: [type: :date, optional: true],
+        site_hint: [type: :string, optional: true]
+      ]
+    },
+    "kestrow-sales.quoting.inquiry_received" => %{
+      1 => [
+        channel: [type: {:enum, [:email, :whatsapp]}],
+        customer_name: [type: :string],
+        quote_id: [type: :id],
+        raw_text: [type: :string],
+        reference: [type: :string]
+      ]
+    },
+    "kestrow-sales.quoting.installation_estimated" => %{
+      1 => [
+        asked: [
+          type:
+            {:fields,
+             [
+               install_hours: [type: :integer],
+               parts_lead_days: [type: :integer],
+               postcode: [type: :string],
+               requested_from: [type: :date],
+               required_qualifications: [type: {:list, :string}]
+             ]},
+          optional: true
+        ],
+        earliest_start: [type: :date],
+        estimated_end: [type: :date],
+        limited_by: [type: {:enum, [:crew, :parts]}],
+        qualified_installers: [type: :integer],
+        quote_id: [type: :id]
+      ]
+    },
+    "kestrow-sales.quoting.lapsed" => %{
+      1 => [
+        quote_id: [type: :id]
+      ]
+    },
+    "kestrow-sales.quoting.line_approved_by_engineer" => %{
+      1 => [
+        line_id: [type: :id],
+        note: [type: :string, optional: true],
+        quote_id: [type: :id]
+      ]
+    },
+    "kestrow-sales.quoting.line_corrected" => %{
+      1 => [
+        evaluation: [
+          type:
+            {:fields,
+             [
+               catalogue_version: [type: :string],
+               component_cost: [type: :integer, optional: true],
+               components: [
+                 type:
+                   {:list,
+                    {:fields,
+                     [
+                       label: [type: :string, optional: true],
+                       lead_days: [type: :integer],
+                       quantity: [type: :integer],
+                       rule: [type: :string, optional: true],
+                       sku: [type: :string],
+                       unit_price: [type: :integer]
+                     ]}}
+               ],
+               configuration: [
+                 type:
+                   {:list,
+                    {:fields,
+                     [
+                       attribute: [type: :string],
+                       origin: [type: {:enum, [:default, :estimator, :read, :rule]}],
+                       rule: [type: :string, optional: true],
+                       value: [type: :string]
+                     ]}}
+               ],
+               crew_hours: [type: :integer, optional: true],
+               family: [type: :string],
+               install_minutes_per_unit: [type: :integer, optional: true],
+               labour_cost: [type: :integer, optional: true],
+               line_price: [type: :integer, optional: true],
+               margin: [type: :integer, optional: true],
+               parts_lead_days: [type: :integer, optional: true],
+               product_label: [type: :string, optional: true],
+               quantity: [type: :integer, optional: true],
+               reasons: [
+                 type:
+                   {:list,
+                    {:fields,
+                     [
+                       attribute: [type: :string, optional: true],
+                       kind: [type: {:enum, [:incompatible, :missing, :non_standard, :uncertain]}],
+                       question: [type: :string, optional: true],
+                       rule: [type: :string, optional: true]
+                     ]}}
+               ],
+               required_qualifications: [type: {:list, :string}],
+               unit_price: [type: :integer, optional: true]
+             ]}
+        ],
+        fields: [
+          type:
+            {:list,
+             {:fields,
+              [
+                attribute: [type: :string],
+                confidence: [type: :integer],
+                given_by: [type: {:enum, [:default, :estimator, :read, :rule]}],
+                source: [type: :string, optional: true],
+                value: [type: :string, optional: true]
+              ]}}
+        ],
+        line_id: [type: :id],
+        quote_id: [type: :id]
+      ]
+    },
+    "kestrow-sales.quoting.line_evaluated" => %{
+      1 => [
+        evaluation: [
+          type:
+            {:fields,
+             [
+               catalogue_version: [type: :string],
+               component_cost: [type: :integer, optional: true],
+               components: [
+                 type:
+                   {:list,
+                    {:fields,
+                     [
+                       label: [type: :string, optional: true],
+                       lead_days: [type: :integer],
+                       quantity: [type: :integer],
+                       rule: [type: :string, optional: true],
+                       sku: [type: :string],
+                       unit_price: [type: :integer]
+                     ]}}
+               ],
+               configuration: [
+                 type:
+                   {:list,
+                    {:fields,
+                     [
+                       attribute: [type: :string],
+                       origin: [type: {:enum, [:default, :estimator, :read, :rule]}],
+                       rule: [type: :string, optional: true],
+                       value: [type: :string]
+                     ]}}
+               ],
+               crew_hours: [type: :integer, optional: true],
+               family: [type: :string],
+               install_minutes_per_unit: [type: :integer, optional: true],
+               labour_cost: [type: :integer, optional: true],
+               line_price: [type: :integer, optional: true],
+               margin: [type: :integer, optional: true],
+               parts_lead_days: [type: :integer, optional: true],
+               product_label: [type: :string, optional: true],
+               quantity: [type: :integer, optional: true],
+               reasons: [
+                 type:
+                   {:list,
+                    {:fields,
+                     [
+                       attribute: [type: :string, optional: true],
+                       kind: [type: {:enum, [:incompatible, :missing, :non_standard, :uncertain]}],
+                       question: [type: :string, optional: true],
+                       rule: [type: :string, optional: true]
+                     ]}}
+               ],
+               required_qualifications: [type: {:list, :string}],
+               unit_price: [type: :integer, optional: true]
+             ]}
+        ],
+        fields: [
+          type:
+            {:list,
+             {:fields,
+              [
+                attribute: [type: :string],
+                confidence: [type: :integer],
+                given_by: [type: {:enum, [:default, :estimator, :read, :rule]}],
+                source: [type: :string, optional: true],
+                value: [type: :string, optional: true]
+              ]}}
+        ],
+        line_id: [type: :id],
+        quote_id: [type: :id]
+      ]
+    },
+    "kestrow-sales.quoting.line_priced" => %{
+      1 => [
+        line_id: [type: :id],
+        line_price: [type: :integer],
+        quote_id: [type: :id]
+      ]
+    },
+    "kestrow-sales.quoting.line_referred_to_engineer" => %{
+      1 => [
+        line_id: [type: :id],
+        quote_id: [type: :id],
+        reasons: [
+          type:
+            {:list,
+             {:fields,
+              [
+                attribute: [type: :string, optional: true],
+                kind: [type: {:enum, [:incompatible, :missing, :non_standard, :uncertain]}],
+                question: [type: :string, optional: true],
+                rule: [type: :string, optional: true]
+              ]}}
+        ]
+      ]
+    },
+    "kestrow-sales.quoting.line_referred_to_estimator" => %{
+      1 => [
+        line_id: [type: :id],
+        quote_id: [type: :id],
+        reasons: [
+          type:
+            {:list,
+             {:fields,
+              [
+                attribute: [type: :string, optional: true],
+                kind: [type: {:enum, [:incompatible, :missing, :non_standard, :uncertain]}],
+                question: [type: :string, optional: true],
+                rule: [type: :string, optional: true]
+              ]}}
+        ]
+      ]
+    },
+    "kestrow-sales.quoting.line_rejected_by_engineer" => %{
+      1 => [
+        line_id: [type: :id],
+        note: [type: :string, optional: true],
+        quote_id: [type: :id]
+      ]
+    },
+    "kestrow-sales.quoting.order_handed_over" => %{
+      1 => [
+        customer_name: [type: :string, optional: true],
+        lines: [
+          type:
+            {:list,
+             {:fields,
+              [
+                components: [
+                  type:
+                    {:list,
+                     {:fields,
+                      [
+                        label: [type: :string],
+                        lead_days: [type: :integer],
+                        quantity: [type: :integer],
+                        sku: [type: :string]
+                      ]}}
+                ],
+                configuration: [
+                  type: {:list, {:fields, [attribute: [type: :string], value: [type: :string]]}}
+                ],
+                install_minutes_per_unit: [type: :integer],
+                line_id: [type: :id],
+                product_label: [type: :string],
+                quantity: [type: :integer],
+                required_qualifications: [type: {:list, :string}]
+              ]}},
+          optional: true
+        ],
+        order_id: [type: :id],
+        order_reference: [type: :string, optional: true],
+        postcode: [type: :string, optional: true],
+        quote_id: [type: :id],
+        quote_reference: [type: :string, optional: true],
+        requested_from: [type: :date, optional: true],
+        requested_to: [type: :date, optional: true],
+        site_address: [type: :string, optional: true]
+      ]
+    },
+    "kestrow-sales.quoting.sent_to_customer" => %{
+      1 => [
+        quote_id: [type: :id],
+        valid_until: [type: :date]
+      ]
+    },
+    "kestrow-sales.quoting.site_details_confirmed" => %{
+      1 => [
+        postcode: [type: :string],
+        quote_id: [type: :id],
+        requested_from: [type: :date],
+        requested_to: [type: :date],
+        site_address: [type: :string]
+      ]
+    }
   },
-  "kestrow-sales.quoting.line_rejected_by_engineer" => %{
-    1 => [
-      line_id: [type: :id],
-      note: [type: :string, optional: true],
-      quote_id: [type: :id]
-    ]
-  },
-  "kestrow-sales.quoting.order_handed_over" => %{
-    1 => [
-      order_id: [type: :id],
-      order_reference: [type: :string, optional: true],
-      quote_id: [type: :id]
-    ]
-  },
-  "kestrow-sales.quoting.sent_to_customer" => %{
-    1 => [
-      quote_id: [type: :id],
-      valid_until: [type: :date]
-    ]
-  },
-  "kestrow-sales.quoting.site_details_confirmed" => %{
-    1 => [
-      postcode: [type: :string],
-      quote_id: [type: :id],
-      requested_from: [type: :date],
-      requested_to: [type: :date],
-      site_address: [type: :string]
-    ]
+  publications: %{
+    "kestrow-sales.order_handed_over" => %{
+      1 => [
+        customer_name: [type: :string, optional: true],
+        lines: [
+          type:
+            {:list,
+             {:fields,
+              [
+                components: [
+                  type:
+                    {:list,
+                     {:fields,
+                      [
+                        label: [type: :string],
+                        lead_days: [type: :integer],
+                        quantity: [type: :integer],
+                        sku: [type: :string]
+                      ]}}
+                ],
+                configuration: [
+                  type: {:list, {:fields, [attribute: [type: :string], value: [type: :string]]}}
+                ],
+                install_minutes_per_unit: [type: :integer],
+                line_id: [type: :id],
+                product_label: [type: :string],
+                quantity: [type: :integer],
+                required_qualifications: [type: {:list, :string}]
+              ]}},
+          optional: true
+        ],
+        order_id: [type: :id],
+        postcode: [type: :string, optional: true],
+        quote_reference: [type: :string, optional: true],
+        requested_from: [type: :date, optional: true],
+        requested_to: [type: :date, optional: true],
+        site_address: [type: :string, optional: true]
+      ]
+    }
   }
 }

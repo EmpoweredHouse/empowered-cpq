@@ -1,7 +1,7 @@
 defmodule KestrowSalesWeb.StoryLive do
   @moduledoc """
-  The story board, the Sales design's first frame: one inquiry across both applications, the three
-  calls between them and the promises each keeps. Static, as the design draws it on a 1440 x 900
+  The story board, the Sales design's first frame: one inquiry across both applications, the two
+  calls and the one event between them, and the promises each keeps. Static, as the design draws it on a 1440 x 900
   board: no reads, no commands, no motion.
   """
   use KestrowSalesWeb, :live_view
@@ -302,7 +302,7 @@ defmodule KestrowSalesWeb.StoryLive do
       </defs><path d="M 4 251 L 4 4" marker-end="url(#dc-arrow-head-filled-10)"></path></svg>
       <svg
         role="img"
-        aria-label="From Accepted down to Order accepted: Sales calls accept_order as the signed-in person"
+        aria-label="From Accepted down to Order accepted: Sales publishes order_handed_over, which field service takes"
         width="8"
         height="251"
         viewBox="0 0 8 251"
@@ -460,14 +460,14 @@ defmodule KestrowSalesWeb.StoryLive do
       </div>
 
       <div style="position: absolute; left: 100px; top: 410px; width: 330px; font-size: 13px; line-height: 1.5; color: var(--text-secondary)">
-        Between the two, three calls. Each is made as the person signed in to Sales, with the credential EHOS issued them. Neither reads the other's data.
+        Between the two, two calls and one event. Each call is made as the person signed in to Sales, with the credential EHOS issued them; the accepted quote crosses as an event. Neither reads the other's data.
       </div>
 
       <div style="position: absolute; left: 445px; top: 434px; width: 240px; text-align: right; font-size: 12px; line-height: 1.45; color: var(--text-secondary)">
         <span class="k-mono" style="font-size: 12px; color: var(--text-primary)">1 · estimate_installation_window</span><br />a query, as Ruth Ellison, before sending<br />answer: estimated, not confirmed
       </div>
       <div style="position: absolute; left: 856px; top: 434px; width: 220px; text-align: right; font-size: 12px; line-height: 1.45; color: var(--text-secondary)">
-        <span class="k-mono" style="font-size: 12px; color: var(--text-primary)">2 · accept_order</span><br />a command, as Ruth Ellison<br />once the customer accepts
+        <span class="k-mono" style="font-size: 12px; color: var(--text-primary)">2 · order_handed_over</span><br />an event, which field service takes<br />once the customer accepts
       </div>
       <div style="position: absolute; left: 1100px; top: 434px; width: 160px; text-align: right; font-size: 12px; line-height: 1.45; color: var(--text-secondary)">
         <span class="k-mono" style="font-size: 12px; color: var(--text-primary)">3 · order_status</span><br />a query, as Ruth Ellison<br />stage, window, kit, crew

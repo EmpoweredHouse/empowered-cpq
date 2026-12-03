@@ -121,39 +121,6 @@ defmodule KestrowSales.Factories do
     %ComponentNeed{sku: "DS-SEAL-INT", quantity: 2, unit_price: 2_900, lead_days: 7}
   end
 
-  def order_factory do
-    %{
-      order_id: "9a7d2c40-5e1b-4f3a-8c6d-2b1e0f9a8c04",
-      quote_reference: "KQ-0147",
-      customer_name: "Harrowgate Construction Ltd",
-      site_address: "Kirkstall Works, Unit 4, Leeds",
-      postcode: "LS4 2QB",
-      requested_from: ~D[2027-01-11],
-      requested_to: ~D[2027-01-29],
-      lines: [
-        %{
-          line_id: "line-1",
-          product_label: "Doorset",
-          configuration: [
-            %{attribute: "fire_rating", value: "FD60"},
-            %{attribute: "leaves", value: "double"}
-          ],
-          quantity: 12,
-          components: [
-            %{
-              sku: "DS-SEAL-INT",
-              label: "Intumescent seal and smoke brush set, per leaf",
-              quantity: 2,
-              lead_days: 7
-            }
-          ],
-          required_qualifications: ["fire_door_installer"],
-          install_minutes_per_unit: 480
-        }
-      ]
-    }
-  end
-
   def order_status_factory do
     %{
       order_reference: "KO-0093",

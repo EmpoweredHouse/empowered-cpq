@@ -3,7 +3,8 @@ defmodule KestrowSalesWeb.SendComponents do
   Screen 6 of the Sales design, send and decide: the quote as the customer gets it, and three
   numbered steps, send, the customer's answer and the handover to field service, which are the
   page's one timeline; under them, the order as field service reports it, read as the person
-  signed in and never kept here.
+  signed in and never kept here. The acceptance hands the order over: it leaves as an event, and
+  field service takes it from its inbox, so until it has, the order section says so.
   """
   use KestrowSalesWeb, :html
 
@@ -13,14 +14,13 @@ defmodule KestrowSalesWeb.SendComponents do
   alias KestrowSalesWeb.{Format, Icons, QuoteView}
 
   @doc """
-  The screen. `handover` is the page's own state of the handover: `:idle`, `:handing` or
-  `{:failed, reason}`; `order` what field service last answered: `nil`, `:reading`,
-  `{:ok, status, read_at}` or `{:error, last_read_at}`.
+  The screen. `order` is what field service last answered: `nil`, `:reading`,
+  `{:ok, status, read_at}`, `{:not_taken, read_at}` while it has not taken the order, or
+  `{:error, last_read_at}`.
   """
   attr :quote, :map, required: true
   attr :now, DateTime, required: true
   attr :person, :map, required: true
-  attr :handover, :any, required: true
   attr :order, :any, required: true
   attr :decline_form, :any, default: nil
   attr :error, :string, default: nil
@@ -28,7 +28,7 @@ defmodule KestrowSalesWeb.SendComponents do
   def send_screen(assigns) do
     quote = assigns.quote
     status = quote.status
-    handing? = assigns.handover == :handing
+    progress = progress(assigns.order)
 
     assigns =
       assign(assigns,
@@ -36,10 +36,11 @@ defmodule KestrowSalesWeb.SendComponents do
         accepted?: status in [:accepted, :handed_over],
         handed?: status == :handed_over,
         declined?: status == :declined,
-        failed?: match?({:failed, _}, assigns.handover),
-        handing?: handing?,
+        not_taken?: match?({:not_taken, _}, assigns.order),
         contact: quote.contact_name || "the customer",
-        ko: quote.order_reference,
+        # Field service's number, as it reports it now; a quote handed over before the handover
+        # was published recorded it.
+        ko: (progress && progress.status.order_reference) || quote.order_reference,
         pill: QuoteView.fourteen_day_pill(quote, assigns.now),
         # Until it is sent, the day it would be valid until if sent now, as the quote dates it:
         # through the day before it lapses, London's.
@@ -50,7 +51,7 @@ defmodule KestrowSalesWeb.SendComponents do
             else: "to be estimated"
           ),
         estimator?: assigns.person.estimator?,
-        progress: progress(assigns.order)
+        progress: progress
       )
 
     assigns =
@@ -210,7 +211,7 @@ defmodule KestrowSalesWeb.SendComponents do
                 </p>
               </div>
               <span
-                :if={@quote.status == :sent and @estimator? and !@decline_form and !@handing?}
+                :if={@quote.status == :sent and @estimator? and !@decline_form}
                 style="display: flex; gap: 8px"
                 class="k-rise"
               >
@@ -281,49 +282,7 @@ defmodule KestrowSalesWeb.SendComponents do
                 </p>
               </div>
               <span :if={@handed?} class="badge badge-success k-drop">Handed over</span>
-              <span :if={!@handed? and @failed?} class="badge badge-error k-drop">Failed</span>
-              <span :if={!@handed? and !@failed? and @accepted?} class="badge k-drop">Pending</span>
-              <button
-                :if={@quote.status == :accepted and !@handing? and !@failed? and @estimator?}
-                id="hand-over"
-                class="btn btn-sm"
-                type="button"
-                phx-click="retry"
-              >
-                Hand over
-              </button>
-            </div>
-            <div :if={@handing?} style="padding-left: 42px">
-              <span class="k-meter" style="display: block; height: 3px">
-                <i class="k-progress" style="width: 100%; background: var(--accent-mark)"></i>
-              </span>
-            </div>
-            <div
-              :if={@failed? and !@handing?}
-              id="handover-failed"
-              class="k-rise"
-              style="margin-left: 42px; display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 8px; background: var(--error-soft); border: 1px solid var(--error-border)"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke-width="1.6"
-                aria-hidden="true"
-                style="stroke: var(--error-ink)"
-              >
-                <circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.2v.3"></path>
-              </svg>
-              <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
-                <p style="font-size: 13px; color: var(--error-ink)">{failure(elem(@handover, 1))}</p>
-                <p style="font-size: 12px; color: var(--text-secondary)">
-                  Nothing was handed over. A retry sends the same order once.
-                </p>
-              </div>
-              <button :if={@estimator?} id="retry" class="btn btn-sm" type="button" phx-click="retry">
-                Retry handover
-              </button>
+              <span :if={!@handed? and @accepted?} class="badge k-drop">Not handed over</span>
             </div>
           </section>
 
@@ -362,6 +321,10 @@ defmodule KestrowSalesWeb.SendComponents do
             </div>
             <p :if={!@handed?} class="eh-caption" style="font-size: 13px">
               {if @declined?, do: "No order: the customer declined.", else: "Not handed over yet."}
+            </p>
+            <p :if={@not_taken?} id="order-not-taken" class="eh-caption" style="font-size: 13px">
+              Field service has not taken the order yet. It takes it from the event Sales
+              published, usually within seconds: refresh to read it again.
             </p>
             <span :if={@order == :reading} class="k-meter" style="display: block; height: 3px">
               <i class="k-progress" style="width: 100%; background: var(--accent-mark)"></i>
@@ -468,22 +431,13 @@ defmodule KestrowSalesWeb.SendComponents do
   end
 
   defp handover_line(%{handed?: true, quote: %{handed_over_at: %DateTime{} = at}, now: now}),
-    do: "Field service accepted it #{at(at, now)}"
+    do: "Sent to field service as an order #{at(at, now)}"
 
-  defp handover_line(%{handed?: true}), do: "Field service accepted it"
-  defp handover_line(%{handing?: true}), do: "Calling field service…"
-  defp handover_line(%{failed?: true, now: now}), do: "Tried at #{Format.time(now)}"
+  defp handover_line(%{handed?: true}), do: "Sent to field service as an order"
   defp handover_line(%{declined?: true}), do: "Nothing to hand over"
-  defp handover_line(%{accepted?: true}), do: "Accepted, not handed over yet"
-  defp handover_line(_assigns), do: "Once the customer accepts"
-
-  defp failure(:unavailable), do: "Field service did not answer"
-  defp failure(:refused), do: "EHOS gives you no access to field service"
-  defp failure(:signed_out), do: "Your sign-in ended: sign in again"
-  defp failure(:ehos_unavailable), do: "EHOS could not give a credential for field service"
-  defp failure({:rejected, rule}), do: "Field service refused the order: #{rule}"
-  defp failure({:invalid, _fields}), do: "Field service found the order incomplete"
-  defp failure(_other), do: "Field service gave an answer Sales does not understand"
+  # Only a quote accepted before the handover was published stands accepted.
+  defp handover_line(%{accepted?: true}), do: "Accepted before orders were sent as events"
+  defp handover_line(_assigns), do: "As the customer accepts"
 
   defp progress({:ok, status, read_at}), do: %{status: status, read_at: read_at}
   defp progress(_order), do: nil

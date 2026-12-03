@@ -20,7 +20,7 @@ defmodule KestrowSales.Quoting.Quote do
   alias KestrowSales.Catalog
   alias KestrowSales.Catalog.Rules
   alias KestrowSales.Domain.Values.{Correction, LineField, QuoteLine}
-  alias KestrowSales.Quoting.{EstimateRequest, Lines}
+  alias KestrowSales.Quoting.{EstimateRequest, Lines, Order}
 
   # The days after the day it is sent, which is the first of its 14.
   @valid_days_after 13
@@ -154,9 +154,25 @@ defmodule KestrowSales.Quoting.Quote do
 
   def send_quote(_command, _state), do: reject(:sent_when_ready)
 
+  # The acceptance hands the order over at once, as the publication carries it: sales waits for
+  # no answer from field service.
   @impl true
-  def record_customer_acceptance(%RecordCustomerAcceptance{} = command, _state),
-    do: emit(%CustomerAccepted{quote_id: command.quote_id, order_id: command.order_id})
+  def record_customer_acceptance(%RecordCustomerAcceptance{} = command, state) do
+    emit([
+      %CustomerAccepted{quote_id: command.quote_id, order_id: command.order_id},
+      %OrderHandedOver{
+        quote_id: command.quote_id,
+        order_id: command.order_id,
+        quote_reference: state.reference,
+        customer_name: state.customer_name,
+        site_address: state.site_address,
+        postcode: state.postcode,
+        requested_from: state.requested_from,
+        requested_to: state.requested_to,
+        lines: Order.lines(state.lines)
+      }
+    ])
+  end
 
   @impl true
   def record_customer_decline(%RecordCustomerDecline{} = command, _state),
@@ -166,17 +182,9 @@ defmodule KestrowSales.Quoting.Quote do
   def expire_quote(%ExpireQuote{quote_id: id}, _state), do: emit(%Lapsed{quote_id: id})
 
   @impl true
-  def record_handover(%RecordHandover{order_id: order} = command, %State{order_id: order}) do
-    emit(%OrderHandedOver{
-      quote_id: command.quote_id,
-      order_id: order,
-      order_reference: command.order_reference
-    })
-  end
+  def evolve(state, %InquiryReceived{} = event),
+    do: %{state | reference: event.reference, customer_name: event.customer_name}
 
-  def record_handover(_command, _state), do: reject(:handed_over_as_accepted)
-
-  @impl true
   def evolve(%State{read_lines: []} = state, %InquiryRead{lines: lines}),
     do: %{state | read_lines: lines}
 
@@ -198,8 +206,10 @@ defmodule KestrowSales.Quoting.Quote do
       state
       | site_confirmed: true,
         estimated: false,
+        site_address: event.site_address,
         postcode: event.postcode,
-        requested_from: event.requested_from
+        requested_from: event.requested_from,
+        requested_to: event.requested_to
     }
   end
 

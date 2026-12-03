@@ -14,7 +14,7 @@ defmodule KestrowSalesWeb.QuoteLive do
 
   # One pass of the progress bar: a call to field service shows at least this long.
   @pass 1_400
-  # Reading an order again, after a handover or on Refresh, shows its bar this long at least, as
+  # Reading an order again, after an acceptance or on Refresh, shows its bar this long at least, as
   # the design's refresh does; the read as the page opens shows the progress at once.
   @order_pass 900
 
@@ -27,7 +27,6 @@ defmodule KestrowSalesWeb.QuoteLive do
         estimate: :idle,
         site_form: nil,
         site_error: nil,
-        handover: :idle,
         order: nil,
         decline_form: nil,
         error: nil,
@@ -162,11 +161,16 @@ defmodule KestrowSalesWeb.QuoteLive do
     end
   end
 
-  def handle_event("accept", _params, socket),
-    do: {:noreply, hand_over(socket, &Quoting.record_acceptance/3)}
-
-  def handle_event("retry", _params, socket),
-    do: {:noreply, hand_over(socket, &Quoting.hand_over/3)}
+  # The acceptance hands the order over in the same command; field service takes it from the bus,
+  # so the order is read once, and says so while field service has not taken it yet.
+  def handle_event("accept", _params, socket) do
+    with {:ok, actor} <- SignedIn.actor(socket),
+         {:ok, _order_id} <- Quoting.record_acceptance(actor, socket.assigns.quote_id) do
+      {:noreply, socket |> assign(:error, nil) |> reread() |> read_order(@order_pass)}
+    else
+      {:error, reason} -> {:noreply, assign(socket, :error, Refusal.message(reason))}
+    end
+  end
 
   def handle_event("refresh", _params, socket), do: {:noreply, read_order(socket, @order_pass)}
 
@@ -175,14 +179,6 @@ defmodule KestrowSalesWeb.QuoteLive do
 
   def handle_event(event, params, %{assigns: %{screen: :engineer}} = socket),
     do: EngineerComponents.handle_event(event, params, socket)
-
-  defp hand_over(socket, call) do
-    %{actor: actor, ehos_session: session, quote_id: id} = socket.assigns
-
-    socket
-    |> assign(handover: :handing, error: nil)
-    |> start_async(:handover, fn -> at_least(@pass, fn -> call.(actor, session, id) end) end)
-  end
 
   defp read_order(socket, at_least) do
     %{actor: actor, ehos_session: session, quote_id: id} = socket.assigns
@@ -197,6 +193,7 @@ defmodule KestrowSalesWeb.QuoteLive do
   end
 
   defp last_read({:ok, _status, at}), do: at
+  defp last_read({:not_taken, at}), do: at
   defp last_read({:error, at}), do: at
   defp last_read(_order), do: nil
 
@@ -210,20 +207,11 @@ defmodule KestrowSalesWeb.QuoteLive do
   def handle_async(:estimate, {:exit, _reason}, socket),
     do: {:noreply, assign(socket, :estimate, {:failed, estimate_failure(:unavailable)})}
 
-  def handle_async(:handover, {:ok, {:ok, _order_id}}, socket),
-    do: {:noreply, socket |> assign(:handover, :idle) |> reread() |> read_order(@order_pass)}
-
-  def handle_async(:handover, {:ok, {:error, {:handover_pending, reason}}}, socket),
-    do: {:noreply, socket |> assign(:handover, {:failed, reason}) |> reread()}
-
-  def handle_async(:handover, {:ok, {:error, reason}}, socket),
-    do: {:noreply, assign(socket, handover: :idle, error: Refusal.message(reason))}
-
-  def handle_async(:handover, {:exit, _reason}, socket),
-    do: {:noreply, assign(socket, :handover, {:failed, :unavailable})}
-
   def handle_async(:order, {:ok, {:ok, status}}, socket),
     do: {:noreply, assign(socket, :order, {:ok, status, Clock.current().now()})}
+
+  def handle_async(:order, {:ok, {:error, :not_found}}, socket),
+    do: {:noreply, assign(socket, :order, {:not_taken, Clock.current().now()})}
 
   def handle_async(:order, _failed, socket),
     do: {:noreply, assign(socket, :order, {:error, socket.assigns[:last_read]})}
@@ -279,7 +267,6 @@ defmodule KestrowSalesWeb.QuoteLive do
             quote={@quote}
             now={@now}
             person={@person}
-            handover={@handover}
             order={@order}
             decline_form={@decline_form}
             error={@error}

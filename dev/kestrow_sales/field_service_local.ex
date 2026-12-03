@@ -34,14 +34,6 @@ defmodule KestrowSales.FieldServiceLocal do
   end
 
   @impl true
-  def accept_order(_session, order) do
-    with {:ok, response} <-
-           call(:post, "commands/kestrow-field-service.accept_order", json: Wire.order(order)),
-         {:ok, _receipt} <- Wire.answer(response),
-         do: :ok
-  end
-
-  @impl true
   def order_status(_session, order_id) do
     with {:ok, response} <-
            call(:get, "queries/kestrow-field-service.order_status", params: [order_id: order_id]),

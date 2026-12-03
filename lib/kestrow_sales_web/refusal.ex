@@ -19,8 +19,7 @@ defmodule KestrowSalesWeb.Refusal do
       "An estimate is recorded only for a priced quote whose site is confirmed.",
     sent_when_ready:
       "A quote is sent once priced, with its site confirmed and an installation estimate.",
-    answered_once_sent: "The quote is answered once, after it is sent.",
-    handed_over_as_accepted: "Only an accepted quote is handed over, once."
+    answered_once_sent: "The quote is answered once, after it is sent."
   }
 
   @doc "What to tell the person about `reason`."
