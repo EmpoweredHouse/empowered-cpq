@@ -13,7 +13,7 @@ defmodule KestrowSales.Seed do
     command's `by:` names. `/ehos-app:sample-data` drafts the steps and keeps them in step with
     every change to a contract.
   - **`small` is the Sales design's demonstration** (`KestrowSales.Demo`): each step's params
-    read as `/api` reads them (`EhOsContract.Form`), and each event stamped at its time in the
+    read as `/api` reads them (`EhosContract.Form`), and each event stamped at its time in the
     story, moved so that the story's 08:40 is when the seed runs (`KestrowSales.Clock`).
   - **A row the application owns itself** is written by the script, with an upsert or
     `on_conflict: :nothing`, never into the engine's tables.
@@ -26,7 +26,7 @@ defmodule KestrowSales.Seed do
   - **`EHOS_SEED_PROFILE` chooses what `add/2` adds**: `empty`, or `small`, the default.
   """
 
-  alias EhOsContract.{Actor, Form, Receipt, Rejection}
+  alias EhosContract.{Actor, Form, Receipt, Rejection}
   alias KestrowSales.Contracts.Quoting
   alias KestrowSales.Contracts.Quoting.Events.InquiryRead
   alias KestrowSales.{Clock, Demo, InquiryReaderImpl}
@@ -111,7 +111,7 @@ defmodule KestrowSales.Seed do
   @spec add(String.t(), keyword()) :: [{String.t(), module(), :added | :already}]
   def add(profile, config \\ config()) do
     refuse_production!(config)
-    EhOsContract.Registry.load!()
+    EhosContract.Registry.load!()
 
     shift = DateTime.diff(Clock.current().now(), Demo.now(), :microsecond)
     {added, _receipts} = Enum.map_reduce(steps(known(profile)), %{}, &step(&1, &2, shift))
@@ -128,7 +128,7 @@ defmodule KestrowSales.Seed do
   # Each step at its time in the story, moved by `shift`, so its events are stamped then.
   defp step(step, receipts, shift) do
     at = DateTime.add(step.at, shift, :microsecond)
-    {module, outcome, receipt} = EhOsContract.Clock.at(at, fn -> issue(step, receipts) end)
+    {module, outcome, receipt} = EhosContract.Clock.at(at, fn -> issue(step, receipts) end)
     {{step.key, module, outcome}, Map.put(receipts, step.key, receipt)}
   end
 
@@ -146,7 +146,7 @@ defmodule KestrowSales.Seed do
 
     {outcome, receipt} =
       Quoting
-      |> EhOsContract.dispatch(command,
+      |> EhosContract.dispatch(command,
         actor: Actor.system(:sample_data),
         idempotency_key: "sample:#{key}",
         supply: true

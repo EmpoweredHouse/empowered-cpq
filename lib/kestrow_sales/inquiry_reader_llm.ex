@@ -22,7 +22,7 @@ defmodule KestrowSales.InquiryReaderLLM do
   log holds the reading's model, time and token counts, never the prompt or the answer.
 
   Anthropic is reached through the application's egress proxy where EHOS gives one
-  (`EhOsContract.Auth.Egress`, `needs.egress` in `ehos.yaml`), without redirects or Req's
+  (`EhosContract.Auth.Egress`, `needs.egress` in `ehos.yaml`), without redirects or Req's
   retries, within a deadline for the whole call.
   """
 
@@ -148,7 +148,7 @@ defmodule KestrowSales.InquiryReaderLLM do
     ]
     |> Keyword.merge(Keyword.get(options, :req, []))
     |> Req.new()
-    |> EhOsContract.Auth.Egress.attach()
+    |> EhosContract.Auth.Egress.attach()
   end
 
   # The whole call, its connection through the proxy included, within the deadline: Req's

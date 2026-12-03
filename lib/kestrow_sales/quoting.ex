@@ -3,24 +3,23 @@ defmodule KestrowSales.Quoting do
   Quoting for the pages: the door onto `KestrowSales.Contracts.Quoting` for a person signed in,
   and the steps that also reach field service as that person.
 
-  Every command goes through `EhOsContract.call/3` with the person's actor, so the engine asks
+  Every command goes through `EhosContract.call/3` with the person's actor, so the engine asks
   whether they may before anything else. A page hands over the params as its form sent them.
   Field service is reached with the person's session (`KestrowSales.FieldService`), and an
   answer of `{:error, :unavailable}` is recorded as an outage of `field_service`
-  (`EhOsContract.Dependency.observe/3`).
+  (`EhosContract.Dependency.observe/3`).
 
   - **The installation estimate** is asked for a priced quote whose site is confirmed, from what
     its lines need, and recorded on the quote as estimated, unconfirmed.
-  - **An acceptance hands the quote over**: the acceptance is recorded first, with the order id
-    the order will have for good; then field service is asked to accept the order; only then is
-    the handover recorded, with the number field service gave the order (`KO-NNNN`), read back
-    from its `order_status`, when it answers one. When field service does not take the order,
-    the quote stays accepted with its handover pending, and `hand_over/3` tries again with the
-    same order id.
+  - **An acceptance hands the quote over** in the same decision, under a new order id the order
+    keeps for good: the contract publishes the order, and field service takes it from its inbox.
+    Nothing here calls field service for it, and nothing waits for its answer.
+  - **The order's progress**, its number at field service (`KO-NNNN`) among it, is read from
+    field service by sales' order id when someone asks; `{:error, :not_found}` until field
+    service has taken the order.
   """
 
-  alias EhOsContract.{Actor, Dependency, Form, Receipt}
-  alias KestrowSales.Catalog
+  alias EhosContract.{Actor, Dependency, Form, Receipt}
   alias KestrowSales.Catalog.Rules
   alias KestrowSales.Clock
   alias KestrowSales.Contracts.Quoting
@@ -55,7 +54,7 @@ defmodule KestrowSales.Quoting do
   Records the reading of quote `quote_id`'s inquiry by hand, as the estimator `actor`, for an
   inquiry the reader did not read: `params` are the form's, its `lines`, each with its `line_id`,
   `family` and `fields` rows (`attribute`, `value`, `confidence`, `given_by`), read as
-  `EhOsContract.Form` reads them. The quote checks the lines as it checks a reading. A form sent
+  `EhosContract.Form` reads them. The quote checks the lines as it checks a reading. A form sent
   twice records once; `{:error, :already_read}` for an inquiry read already, whose reading the
   quote would not take.
   """
@@ -87,13 +86,13 @@ defmodule KestrowSales.Quoting do
       }
       |> Map.reject(fn {_name, value} -> is_nil(value) end)
 
-    EhOsContract.call({:query, "kestrow-sales.pipeline"}, params, actor: actor)
+    EhosContract.call({:query, "kestrow-sales.pipeline"}, params, actor: actor)
   end
 
   @doc "The quote `quote_id`, or `{:error, :not_found}`."
   @spec quote_detail(Actor.t(), String.t()) :: {:ok, quote_row()} | {:error, term()}
   def quote_detail(%Actor{} = actor, quote_id) do
-    case EhOsContract.call({:query, "kestrow-sales.quote_detail"}, %{"quote_id" => quote_id},
+    case EhosContract.call({:query, "kestrow-sales.quote_detail"}, %{"quote_id" => quote_id},
            actor: actor
          ) do
       {:ok, nil} -> {:error, :not_found}
@@ -125,7 +124,7 @@ defmodule KestrowSales.Quoting do
   What the catalogue's rules would make of the line `line_id` of `quote` once the corrections of
   `params` replace what was read, as `correct_line` would record it, without recording anything:
   for a page that re-checks a line as an estimator types. `params` are the correction form's,
-  read as `correct_line` reads them (`EhOsContract.Form`), so a blank value clears its field.
+  read as `correct_line` reads them (`EhosContract.Form`), so a blank value clears its field.
 
   `{:error, changeset}` for a form `correct_line` would not take, `{:error, :not_found}` for a
   line the quote does not have, `{:error, :open_until_sent}` for a quote no longer corrected, and
@@ -177,37 +176,17 @@ defmodule KestrowSales.Quoting do
   end
 
   @doc """
-  Records the customer's acceptance, with a new order id, and hands the quote over. Answers the
-  order id once field service took the order, `{:error, {:handover_pending, reason}}` when it
-  did not, the acceptance recorded all the same. Refused `{:error, :missing_capability}`,
-  before anything is recorded, to a person who may not record the handover too.
+  Records the customer's acceptance, with a new order id, which hands the quote over as its
+  order: answers the order id. Accepting the same quote again records nothing new.
   """
-  @spec record_acceptance(Actor.t(), FieldService.session(), String.t()) ::
-          {:ok, String.t()} | {:error, term()}
-  def record_acceptance(%Actor{} = actor, session, quote_id) do
-    fields = %{"quote_id" => quote_id, "order_id" => Ecto.UUID.generate()}
+  @spec record_acceptance(Actor.t(), String.t()) :: {:ok, String.t()} | {:error, term()}
+  def record_acceptance(%Actor{} = actor, quote_id) do
+    order_id = Ecto.UUID.generate()
+    fields = %{"quote_id" => quote_id, "order_id" => order_id}
 
-    with :ok <- may(actor, "record_handover"),
-         {:ok, _receipt} <-
+    with {:ok, _receipt} <-
            command(actor, "record_customer_acceptance", fields, "accepted:#{quote_id}"),
-         do: hand_over(actor, session, quote_id)
-  end
-
-  @doc """
-  Hands an accepted quote to field service as its order, under the order id its acceptance
-  named, and records the handover, with field service's number of the order when it gives one.
-  Safe to repeat: field service takes the same order once.
-  Refused `{:error, :missing_capability}`, before field service is asked, to a person who may
-  not record the handover.
-  """
-  @spec hand_over(Actor.t(), FieldService.session(), String.t()) ::
-          {:ok, String.t()} | {:error, term()}
-  def hand_over(%Actor{} = actor, session, quote_id) do
-    with :ok <- may(actor, "record_handover"),
-         {:ok, quote} <- pending_handover(actor, quote_id),
-         :ok <- accepted_by_field_service(session, quote),
-         {:ok, _receipt} <-
-           command(actor, "record_handover", handover_fields(session, quote)),
+         {:ok, quote} <- quote_detail(actor, quote_id),
          do: {:ok, quote.order_id}
   end
 
@@ -271,53 +250,6 @@ defmodule KestrowSales.Quoting do
     {:ok, EstimateRequest.of(evaluations, quote.postcode, quote.requested_from)}
   end
 
-  @doc """
-  The order an accepted quote becomes in field service, with the catalogue's labels, or the ids
-  of what the catalogue no longer has.
-  """
-  @spec order(quote_row()) :: FieldService.order()
-  def order(quote) do
-    %{
-      order_id: quote.order_id,
-      quote_reference: quote.reference,
-      customer_name: quote.customer_name,
-      site_address: quote.site_address,
-      postcode: quote.postcode,
-      requested_from: quote.requested_from,
-      requested_to: quote.requested_to,
-      lines: Enum.map(quote.lines, &order_line/1)
-    }
-  end
-
-  defp order_line(line) do
-    evaluation = line.evaluation
-
-    %{
-      line_id: line.line_id,
-      product_label:
-        evaluation.product_label || label(Catalog.family(evaluation.family), evaluation.family),
-      configuration:
-        Enum.map(evaluation.configuration, &%{attribute: &1.attribute, value: &1.value}),
-      quantity: evaluation.quantity,
-      components: Enum.map(evaluation.components, &component/1),
-      required_qualifications: evaluation.required_qualifications,
-      install_minutes_per_unit: evaluation.install_minutes_per_unit
-    }
-  end
-
-  defp component(need) do
-    %{
-      sku: need.sku,
-      label: need.label || label(Catalog.component(need.sku), need.sku),
-      quantity: need.quantity,
-      lead_days: need.lead_days
-    }
-  end
-
-  # A quote priced under an older catalogue may name what this one no longer has: its id stands in.
-  defp label(nil, id), do: id
-  defp label(%{label: label}, _id), do: label
-
   defp line_of(quote, line_id) do
     case Enum.find(quote.lines, &(&1.line_id == line_id)) do
       nil -> {:error, :not_found}
@@ -330,7 +262,7 @@ defmodule KestrowSales.Quoting do
   defp touched_since(actor, from) do
     since = DateTime.new!(Date.add(from, -15), ~T[00:00:00])
 
-    EhOsContract.call(
+    EhosContract.call(
       {:query, "kestrow-sales.pipeline"},
       %{"since" => DateTime.to_iso8601(since)},
       actor: actor
@@ -370,35 +302,6 @@ defmodule KestrowSales.Quoting do
     }
   end
 
-  defp pending_handover(actor, quote_id) do
-    case quote_detail(actor, quote_id) do
-      {:ok, %{status: :accepted} = quote} -> {:ok, quote}
-      {:ok, _not_accepted} -> {:error, :not_accepted}
-      refused -> refused
-    end
-  end
-
-  # The order's number is field service's; a handover is recorded without it when field service
-  # does not say it now, since the order is taken all the same.
-  defp handover_fields(session, quote) do
-    fields = %{"quote_id" => quote.quote_id, "order_id" => quote.order_id}
-
-    case observed(fn -> FieldService.current().order_status(session, quote.order_id) end) do
-      {:ok, %{order_reference: reference}} when is_binary(reference) ->
-        Map.put(fields, "order_reference", reference)
-
-      _no_number ->
-        fields
-    end
-  end
-
-  defp accepted_by_field_service(session, quote) do
-    case observed(fn -> FieldService.current().accept_order(session, order(quote)) end) do
-      :ok -> :ok
-      {:error, reason} -> {:error, {:handover_pending, reason}}
-    end
-  end
-
   # Field service is reached only by someone who may record what it answers, so a person who
   # could not use the answer never makes the call. The engine still decides the command itself.
   # The credential's capabilities are read here, not asked of the Authorizer, which has no public
@@ -432,7 +335,7 @@ defmodule KestrowSales.Quoting do
   # A command or a record, its events stamped with KestrowSales.Clock's now: the time the
   # application runs on, which a test fixes, and in production the same as the log's own.
   defp stamped(name, params, opts) do
-    EhOsContract.Clock.at(Clock.current().now(), fn -> EhOsContract.call(name, params, opts) end)
+    EhosContract.Clock.at(Clock.current().now(), fn -> EhosContract.call(name, params, opts) end)
   end
 
   defp command(actor, name, fields, idempotency_key \\ nil) do

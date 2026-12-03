@@ -1,4 +1,4 @@
 defmodule KestrowSales.Contracts.CatalogueTest do
   use ExUnit.Case, async: true
-  use EhOsContract.ScenarioCase, contract: KestrowSales.Contracts.Catalogue
+  use EhosContract.ScenarioCase, contract: KestrowSales.Contracts.Catalogue
 end

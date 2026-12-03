@@ -29,10 +29,10 @@ config :logger, translator_inspect_opts: [limit: 0, printable_limit: 0]
 config :opentelemetry, traces_exporter: :none
 config :kestrow_sales, KestrowSalesWeb.Health, port: 4001
 
-config :eh_os_contract,
+config :ehos_contract,
   applications: [:kestrow_sales],
   repo: KestrowSales.Repo,
-  authorizer: EhOsContract.Auth,
+  authorizer: EhosContract.Auth,
   supplier: KestrowSales.Quoting.References
 
 config :kestrow_sales, Oban,

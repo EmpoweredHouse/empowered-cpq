@@ -3,6 +3,12 @@ defmodule KestrowSales.Contracts.Quoting do
   Quoting at Kestrow & Sons: an inquiry, read from the customer's own words, becomes a priced
   quote, is sent, answered, and handed to field service as an order.
 
+  The handover is the one fact that leaves the application: the customer's acceptance records the
+  order, `order_handed_over`, in the same decision, and the publication `order_handed_over`
+  carries it to field service (`kestrow-sales.order_handed_over.v1`), which takes it from its
+  inbox. Sales waits for no answer: it reads the order's progress from field service by its own
+  order id, as the person who asks.
+
   The inquiry reader only reads; the catalogue's rules decide (`KestrowSales.Catalog.Rules`).
   A line nothing stops is priced without a person; a line with something missing, uncertain or
   incompatible goes to an estimator, and one whose only reasons are non-standard to an engineer.
@@ -13,7 +19,7 @@ defmodule KestrowSales.Contracts.Quoting do
   `KestrowSales.Processes.InquiryToOrder`.
   """
 
-  use EhOsContract.Contract,
+  use EhosContract.Contract,
     domain: KestrowSales.Domain,
     context: :quoting,
     id: "kestrow-sales.quoting"
@@ -137,8 +143,12 @@ defmodule KestrowSales.Contracts.Quoting do
       field :site_confirmed, :boolean, default: false
       field :estimated, :boolean, default: false
       field :order_id, :id, optional: true
+      field :reference, :code, optional: true
+      field :customer_name, :string, optional: true
+      field :site_address, :string, optional: true
       field :postcode, :string, optional: true
       field :requested_from, :date, optional: true
+      field :requested_to, :date, optional: true
     end
 
     lifecycle do
@@ -162,7 +172,10 @@ defmodule KestrowSales.Contracts.Quoting do
       transition :sent, :customer_accepted, :accepted
       transition :sent, :customer_declined, :declined
       transition :sent, :lapsed, :expired
-      transition :accepted, :order_handed_over, :handed_over
+      # The acceptance hands the order over in the same decision, so a quote passes through
+      # accepted at once; a quote accepted before the handover was published may still stand
+      # there, its order never handed over.
+      transition [:sent, :accepted], :order_handed_over, :handed_over
     end
 
     invariant :received_once, "An inquiry is received once"
@@ -194,9 +207,6 @@ defmodule KestrowSales.Contracts.Quoting do
 
     invariant :answered_once_sent,
               "A quote is accepted, declined or lapses once it is sent, and only once"
-
-    invariant :handed_over_as_accepted,
-              "Only an accepted quote is handed over, once, as the order its acceptance named"
 
     command :receive_inquiry, "Receive an inquiry",
       by: [:estimator, :sample_data],
@@ -309,12 +319,13 @@ defmodule KestrowSales.Contracts.Quoting do
       from: :priced,
       or_rejects: :sent_when_ready
 
-    command :record_customer_acceptance, "Record the customer's acceptance",
-      by: [:estimator, :sample_data],
-      emits: :customer_accepted,
-      rejects: :answered_once_sent,
-      from: :sent,
-      or_rejects: :answered_once_sent do
+    command :record_customer_acceptance,
+            "Record the customer's acceptance, and hand the order to field service",
+            by: [:estimator, :sample_data],
+            emits: [:customer_accepted, :order_handed_over],
+            rejects: :answered_once_sent,
+            from: :sent,
+            or_rejects: :answered_once_sent do
       field :order_id, :id, label: "The order field service will know it by"
     end
 
@@ -332,19 +343,6 @@ defmodule KestrowSales.Contracts.Quoting do
       rejects: :answered_once_sent,
       from: :sent,
       or_rejects: :answered_once_sent
-
-    command :record_handover, "Record the handover to field service",
-      by: [:estimator, :sample_data],
-      emits: :order_handed_over,
-      rejects: :handed_over_as_accepted,
-      from: :accepted,
-      or_rejects: :handed_over_as_accepted do
-      field :order_id, :id
-
-      field :order_reference, :code,
-        optional: true,
-        label: "Field service's number of the order, KO-NNNN, when it gave one"
-    end
 
     event :inquiry_received, "Inquiry received" do
       field :reference, :code
@@ -448,11 +446,41 @@ defmodule KestrowSales.Contracts.Quoting do
 
     event :lapsed, "Quote lapsed unanswered"
 
-    event :order_handed_over, "Order handed over to field service", depends_on: :field_service do
+    # The order as field service takes it, which the publication `order_handed_over` carries. Every
+    # field but the id is optional only for the rows recorded before the handover was published,
+    # which held the id and field service's number alone: every handover since carries them all.
+    event :order_handed_over, "Order handed over to field service" do
       field :order_id, :id
-      field :order_reference, :code, optional: true
+
+      field :order_reference, :code,
+        optional: true,
+        label:
+          "Field service's number of the order, recorded only before the handover was published"
+
+      field :quote_reference, :code, optional: true
+      field :customer_name, :string, optional: true
+      field :site_address, :string, optional: true
+      field :postcode, :string, optional: true
+      field :requested_from, :date, optional: true
+      field :requested_to, :date, optional: true
+      field :lines, {:list, :order_line}, optional: true
     end
   end
+
+  publish :order_handed_over,
+    version: 1,
+    from: :order_handed_over,
+    fields: [
+      :order_id,
+      :quote_reference,
+      :customer_name,
+      :site_address,
+      :postcode,
+      :requested_from,
+      :requested_to,
+      :lines
+    ],
+    idempotent_on: [:order_id]
 
   effect :read_inquiry, "Read an inquiry into the fields of its lines",
     handles: :inquiry_received,
@@ -1074,9 +1102,28 @@ defmodule KestrowSales.Contracts.Quoting do
     given :line_evaluated, %{line_id: "line-1", fields: @leeds_fields, evaluation: @clean}
     given :line_priced, %{line_id: "line-1", line_price: 2_000_000}
     given :all_lines_priced, %{total: 2_000_000}
+    given :site_details_confirmed, @leeds_site
     given :sent_to_customer, %{valid_until: "2026-12-07"}
     command :record_customer_acceptance, %{order_id: "0b0e6c1e-4c9e-4b8e-9d55-6f1d2b7a0c11"}
     expect :customer_accepted
+  end
+
+  scenario "an accepted quote is handed to field service as its order" do
+    given :inquiry_received, @received
+    given :inquiry_read, @read
+    given :line_evaluated, %{line_id: "line-1", fields: @leeds_fields, evaluation: @clean}
+    given :line_priced, %{line_id: "line-1", line_price: 2_000_000}
+    given :all_lines_priced, %{total: 2_000_000}
+    given :site_details_confirmed, @leeds_site
+    given :sent_to_customer, %{valid_until: "2026-12-07"}
+    command :record_customer_acceptance, %{order_id: "0b0e6c1e-4c9e-4b8e-9d55-6f1d2b7a0c11"}
+
+    expect :order_handed_over, %{
+      order_id: "0b0e6c1e-4c9e-4b8e-9d55-6f1d2b7a0c11",
+      quote_reference: "KQ-0147",
+      customer_name: "Harrowgate Construction Ltd",
+      postcode: "LS4 2QB"
+    }
   end
 
   scenario "the customer declines a sent quote" do
@@ -1111,35 +1158,6 @@ defmodule KestrowSales.Contracts.Quoting do
     given :customer_declined
     command :record_customer_acceptance, %{order_id: "0b0e6c1e-4c9e-4b8e-9d55-6f1d2b7a0c11"}
     rejected :answered_once_sent
-  end
-
-  scenario "an accepted quote is handed over as its order" do
-    given :inquiry_received, @received
-    given :inquiry_read, @read
-    given :line_evaluated, %{line_id: "line-1", fields: @leeds_fields, evaluation: @clean}
-    given :line_priced, %{line_id: "line-1", line_price: 2_000_000}
-    given :all_lines_priced, %{total: 2_000_000}
-    given :sent_to_customer, %{valid_until: "2026-12-07"}
-    given :customer_accepted, %{order_id: "0b0e6c1e-4c9e-4b8e-9d55-6f1d2b7a0c11"}
-
-    command :record_handover, %{
-      order_id: "0b0e6c1e-4c9e-4b8e-9d55-6f1d2b7a0c11",
-      order_reference: "KO-0093"
-    }
-
-    expect :order_handed_over, %{order_reference: "KO-0093"}
-  end
-
-  scenario "a quote is handed over only as the order its acceptance named" do
-    given :inquiry_received, @received
-    given :inquiry_read, @read
-    given :line_evaluated, %{line_id: "line-1", fields: @leeds_fields, evaluation: @clean}
-    given :line_priced, %{line_id: "line-1", line_price: 2_000_000}
-    given :all_lines_priced, %{total: 2_000_000}
-    given :sent_to_customer, %{valid_until: "2026-12-07"}
-    given :customer_accepted, %{order_id: "0b0e6c1e-4c9e-4b8e-9d55-6f1d2b7a0c11"}
-    command :record_handover, %{order_id: "7d4f0a5e-2a61-4c0b-8f0e-3b9c1d2e4f50"}
-    rejected :handed_over_as_accepted
   end
 
   scenario "a line nothing stops is priced without a person",

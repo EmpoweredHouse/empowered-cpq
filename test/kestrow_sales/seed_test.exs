@@ -2,7 +2,7 @@ defmodule KestrowSales.SeedTest do
   # Every append to the engine's log takes one lock, held for the sandbox's whole transaction.
   use KestrowSales.DataCase, async: false
 
-  alias EhOsContract.{Actor, Model, Registry}
+  alias EhosContract.{Actor, Model, Registry}
   alias KestrowSales.Contracts.Quoting
 
   alias KestrowSales.Seed
@@ -23,12 +23,11 @@ defmodule KestrowSales.SeedTest do
     # and amounts, from the catalogue; the numbers between are ones the sequence skips.
     test "reproduces the design's pipeline, without the security quotes" do
       Seed.add("small")
-      {:ok, quotes} = EhOsContract.query(Quoting, %Quoting.Queries.Pipeline{}, actor: reader())
+      {:ok, quotes} = EhosContract.query(Quoting, %Quoting.Queries.Pipeline{}, actor: reader())
 
       shown =
         for quote <- Enum.sort_by(quotes, & &1.reference) do
-          {quote.reference, quote.customer_name, quote.status, quote.route, quote.total,
-           quote.order_reference}
+          {quote.reference, quote.customer_name, quote.status, quote.route, quote.total}
         end
 
       assert shown == KestrowSales.DemoPipeline.quotes()
@@ -37,7 +36,7 @@ defmodule KestrowSales.SeedTest do
     test "stamps each step at its time in the story, moved so the story's 08:40 is now" do
       Hammox.stub(KestrowSales.ClockMock, :now, fn -> ~U[2026-12-02 08:40:00Z] end)
       Seed.add("small")
-      {:ok, quotes} = EhOsContract.query(Quoting, %Quoting.Queries.Pipeline{}, actor: reader())
+      {:ok, quotes} = EhosContract.query(Quoting, %Quoting.Queries.Pipeline{}, actor: reader())
       quotes = Map.new(quotes, &{&1.reference, &1})
 
       # A week later than the story: KQ-0144 came in 21 hours before now and is still unanswered;
@@ -48,12 +47,15 @@ defmodule KestrowSales.SeedTest do
                 ~D[2026-12-02]}
     end
 
-    test "leaves Calder Vale's inquiry to the demonstration, and KQ-0129 handed over as KO-0091" do
+    test "leaves Calder Vale's inquiry to the demonstration, and KQ-0129 handed over as its order" do
       Seed.add("small")
-      {:ok, quotes} = EhOsContract.query(Quoting, %Quoting.Queries.Pipeline{}, actor: reader())
+      {:ok, quotes} = EhosContract.query(Quoting, %Quoting.Queries.Pipeline{}, actor: reader())
+      holme_moss = Enum.find(quotes, &(&1.reference == "KQ-0129"))
 
-      assert {Enum.filter(quotes, &(&1.customer_name =~ "Calder Vale")),
-              Enum.find(quotes, &(&1.reference == "KQ-0129")).order_reference} == {[], "KO-0091"}
+      # Field service's demonstration knows the order as KO-0091, under this id.
+      assert {Enum.filter(quotes, &(&1.customer_name =~ "Calder Vale")), holme_moss.status,
+              holme_moss.order_id} ==
+               {[], :handed_over, "8d3c2f60-1a5b-4e7c-b0d9-2c6a00000091"}
     end
 
     # An ephemeral environment has the key for Claude, and the effect's jobs run once its queues

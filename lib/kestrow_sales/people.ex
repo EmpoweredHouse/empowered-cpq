@@ -1,21 +1,21 @@
 defmodule KestrowSales.People do
   @moduledoc """
   The names of the company's people, for the pages: a credential EHOS issues names a person by an
-  id alone, and EHOS keeps their name (`EhOsContract.Auth.People`, `needs.people: read` in
+  id alone, and EHOS keeps their name (`EhosContract.Auth.People`, `needs.people: read` in
   `ehos.yaml`). A way out of the application (docs/elixir.md, "Behaviours"): in tests it is
   `KestrowSales.PeopleMock`, which answers as `KestrowSales.PeopleImpl` over the people
   `config/test.exs` lists until a test expects it to answer otherwise, `{:error, :not_agreed}`
   as EHOS does before someone who manages people agrees. docs/people.md says more.
   """
 
-  alias EhOsContract.Actor
+  alias EhosContract.Actor
 
   @doc """
   Every name EHOS holds, as a map from each person's id to their name, for someone who works the
   pipeline (`kestrow-sales.pipeline`): who acted on the quotes a page shows. A person EHOS holds
   no name for is not in it; the page shows the role instead. It reads every page of EHOS's people,
   so a page asks it once, not on each render; for the person signed in alone,
-  `EhOsContract.Auth.People.directory().get/1` reads one.
+  `EhosContract.Auth.People.directory().get/1` reads one.
 
   `{:error, :missing_capability}` to anyone else, and EHOS's reason when it does not answer:
   `:not_agreed` until someone who manages people agrees, `:too_many` past 10,000 people.
@@ -39,8 +39,8 @@ defmodule KestrowSales.PeopleImpl do
   @moduledoc false
   @behaviour KestrowSales.People
 
-  alias EhOsContract.Actor
-  alias EhOsContract.Auth.People
+  alias EhosContract.Actor
+  alias EhosContract.Auth.People
 
   @impl true
   def names(%Actor{} = actor) do

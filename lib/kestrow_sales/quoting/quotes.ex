@@ -268,7 +268,7 @@ defmodule KestrowSales.Quoting.Quotes do
     :ok
   end
 
-  defp repo, do: EhOsContract.Config.fetch!(:repo)
+  defp repo, do: EhosContract.Config.fetch!(:repo)
 end
 
 defmodule KestrowSales.Quoting.Pipeline do
@@ -316,7 +316,7 @@ defmodule KestrowSales.Quoting.Pipeline do
   defp page(rows, %Pipeline{limit: nil}), do: limit(rows, ^@page)
   defp page(rows, %Pipeline{limit: wanted}), do: limit(rows, ^min(wanted, @most))
 
-  defp repo, do: EhOsContract.Config.fetch!(:repo)
+  defp repo, do: EhosContract.Config.fetch!(:repo)
 end
 
 defmodule KestrowSales.Quoting.QuoteDetail do
@@ -326,5 +326,5 @@ defmodule KestrowSales.Quoting.QuoteDetail do
 
   @impl true
   def quote_detail(%QuoteDetail{quote_id: id}, _ctx),
-    do: EhOsContract.Config.fetch!(:repo).get(Row, id)
+    do: EhosContract.Config.fetch!(:repo).get(Row, id)
 end

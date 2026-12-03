@@ -1,7 +1,7 @@
 defmodule KestrowSalesWeb.QuotingApiTest do
   # Every append to the engine's log takes one lock, held for the sandbox's whole transaction.
   use KestrowSalesWeb.ConnCase, async: false
-  use EhOsContract.Auth.Testing
+  use EhosContract.Auth.Testing
 
   @estimator [
     "kestrow-sales.receive_inquiry",
@@ -13,7 +13,6 @@ defmodule KestrowSalesWeb.QuotingApiTest do
     "kestrow-sales.send_quote",
     "kestrow-sales.record_customer_acceptance",
     "kestrow-sales.record_customer_decline",
-    "kestrow-sales.record_handover",
     "kestrow-sales.pipeline",
     "kestrow-sales.quote_detail"
   ]
@@ -55,14 +54,12 @@ defmodule KestrowSalesWeb.QuotingApiTest do
         &command(conn, &1, "record_customer_acceptance", Map.put(quote, :order_id, "o-1")),
       "kestrow-sales.record_customer_decline" =>
         &command(conn, &1, "record_customer_decline", quote),
-      "kestrow-sales.record_handover" =>
-        &command(conn, &1, "record_handover", Map.put(quote, :order_id, "o-1")),
       "kestrow-sales.pipeline" => &query(conn, &1, "pipeline", %{}),
       "kestrow-sales.quote_detail" => &query(conn, &1, "quote_detail", quote)
     })
   end
 
-  test "an estimator takes an inquiry from receipt to a handover recorded by hand", %{
+  test "an estimator takes an inquiry from receipt to an acceptance, which hands it over", %{
     conn: conn,
     estimator: token
   } do
@@ -72,8 +69,7 @@ defmodule KestrowSalesWeb.QuotingApiTest do
           {"confirm_site_details", build(:site_details)},
           {"record_installation_estimate", build(:installation_estimate)},
           {"send_quote", %{}},
-          {"record_customer_acceptance", %{order_id: "9a7d2c40-5e1b-4f3a-8c6d-2b1e0f9a8c01"}},
-          {"record_handover", %{order_id: "9a7d2c40-5e1b-4f3a-8c6d-2b1e0f9a8c01"}}
+          {"record_customer_acceptance", %{order_id: "9a7d2c40-5e1b-4f3a-8c6d-2b1e0f9a8c01"}}
         ] do
       assert command(conn, token, name, Map.put(fields, :quote_id, id)).status == 200, name
     end

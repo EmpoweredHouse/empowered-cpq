@@ -5,10 +5,10 @@ defmodule KestrowSales.Domain do
 
   Its `name` is the application's name in EHOS, so its capabilities are `kestrow-sales.<command>`
   and its roles `kestrow-sales.<actor>`. The vocabulary is in
-  `deps/eh_os_contract/packages/eh_os_contract/docs/contract.md`.
+  `deps/ehos_contract/packages/ehos_contract/docs/contract.md`.
   """
 
-  use EhOsContract.Domain, name: :"kestrow-sales", language: :en
+  use EhosContract.Domain, name: :"kestrow-sales", language: :en
 
   subdomain :selling, "Selling and installing engineered products", type: :core
   subdomain :product_range, "The product range", type: :supporting
@@ -70,7 +70,10 @@ defmodule KestrowSales.Domain do
       definition:
         "What field service installs once a customer accepts a quote, under the id sales gave it"
 
-    term "Handover", definition: "Passing an accepted quote to field service as an order"
+    term "Handover",
+      definition:
+        "Passing an accepted quote to field service as an order, published the moment the customer accepts"
+
     term "Pipeline", definition: "The quotes, by where each stands"
 
     term "Route",
@@ -144,7 +147,7 @@ defmodule KestrowSales.Domain do
   external :field_service, "Field service",
     direction: :bidirectional,
     unavailable_looks_like:
-      "Quotes cannot be estimated for installation, and accepted quotes wait to be handed over"
+      "Quotes cannot be estimated for installation, and an accepted quote's order waits on the bus until field service takes it"
 
   value :money, :integer, unit: :pence, label: "Amount in pounds sterling" do
     invariant :not_negative, "An amount is never negative",
@@ -283,6 +286,28 @@ defmodule KestrowSales.Domain do
     field :parts_lead_days, :integer
     field :requested_from, :date
     field :postcode, :string
+  end
+
+  value :configuration_choice, label: "One attribute of an order line's configuration" do
+    field :attribute, :code
+    field :value, :code
+  end
+
+  value :order_component, label: "A component of one unit of an order line" do
+    field :sku, :code
+    field :label, :string, label: "What the catalogue called it"
+    field :quantity, :integer, label: "Per unit of the line"
+    field :lead_days, :integer
+  end
+
+  value :order_line, label: "A line of an order, as field service installs it" do
+    field :line_id, :id
+    field :product_label, :string
+    field :configuration, {:list, :configuration_choice}
+    field :quantity, :integer
+    field :components, {:list, :order_component}
+    field :required_qualifications, {:list, :code}
+    field :install_minutes_per_unit, :integer
   end
 
   value :evaluation, label: "What the catalogue's rules make of a line" do

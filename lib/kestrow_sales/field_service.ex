@@ -4,12 +4,17 @@ defmodule KestrowSales.FieldService do
   in: the domain's external `field_service`. Its capabilities are those of its actor
   `sales_coordinator`, which an estimator holds there.
 
-  Sales asks it for an installation estimate before a quote is sent, hands it an accepted quote
-  as an order, and reads an order's progress from it when someone asks: sales keeps no copy of
-  that progress. No application on EHOS can call another as itself yet, so every call is a
-  person's, from a page, and none is an effect.
+  Sales asks it for an installation estimate before a quote is sent, and reads an order's
+  progress from it, by sales' own order id, when someone asks: sales keeps no copy of that
+  progress, nor field service's number of the order. No application on EHOS can call another as
+  itself yet, so every call is a person's, from a page, and none is an effect.
 
-  Dates are `Date`s; the request's and the order's lists keep the order sales gives them.
+  An accepted quote reaches field service by no call: the quoting contract publishes it as the
+  event `kestrow-sales.order_handed_over.v1`, and field service takes it from its inbox
+  (`KestrowSales.Contracts.Quoting`). Until it has, `order_status/2` answers
+  `{:error, :not_found}`.
+
+  Dates are `Date`s; the request's lists keep the order sales gives them.
   """
 
   @typedoc "The signed-in person's session, as a page holds it, which the credential comes from."
@@ -28,35 +33,6 @@ defmodule KestrowSales.FieldService do
           estimated_end: Date.t(),
           limited_by: :parts | :crew,
           qualified_installers: non_neg_integer()
-        }
-
-  @typedoc "A component of one unit of a line: `quantity` is per unit, as `install_minutes_per_unit` is."
-  @type component :: %{
-          sku: String.t(),
-          label: String.t(),
-          quantity: pos_integer(),
-          lead_days: non_neg_integer()
-        }
-
-  @type order_line :: %{
-          line_id: String.t(),
-          product_label: String.t(),
-          configuration: [%{attribute: String.t(), value: String.t()}],
-          quantity: pos_integer(),
-          components: [component()],
-          required_qualifications: [String.t()],
-          install_minutes_per_unit: non_neg_integer()
-        }
-
-  @type order :: %{
-          order_id: String.t(),
-          quote_reference: String.t(),
-          customer_name: String.t(),
-          site_address: String.t(),
-          postcode: String.t(),
-          requested_from: Date.t(),
-          requested_to: Date.t(),
-          lines: [order_line()]
         }
 
   @typedoc """
@@ -87,9 +63,8 @@ defmodule KestrowSales.FieldService do
   `:ehos_unavailable`, EHOS could not give a credential now; `:unavailable`, field service did
   not answer or failed (a 5xx), the one failure recorded as its outage; `:no_crew_free`, no
   qualified crew is free within a year; `{:rejected, invariant}` and `{:invalid, fields}`, field
-  service refused the call, `{:rejected, "accepted_order_unchanged"}` among them for another
-  order under an id it already took; `{:unexpected, status}` and `{:unexpected, :answer}`, an
-  answer sales does not understand.
+  service refused the call; `{:unexpected, status}` and `{:unexpected, :answer}`, an answer
+  sales does not understand.
   """
   @type failure ::
           :refused
@@ -109,12 +84,6 @@ defmodule KestrowSales.FieldService do
   @callback estimate_installation_window(session(), estimate_request()) ::
               {:ok, estimate()} | {:error, failure()}
 
-  @doc """
-  Hands `order` to field service. Its `order_id` is the order's for good: the same id again is
-  the same order, so a retry after a failure is safe. Answers `:ok` once field service took it.
-  """
-  @callback accept_order(session(), order()) :: :ok | {:error, failure()}
-
   @doc "The progress of the order `order_id`, or `{:error, :not_found}` when field service has none."
   @callback order_status(session(), order_id :: String.t()) ::
               {:ok, order_status()} | {:error, failure() | :not_found}
@@ -130,13 +99,13 @@ defmodule KestrowSales.FieldServiceImpl do
   @moduledoc """
   Calls field service over HTTP, at the address EHOS gives for `kestrow-field-service` among the
   applications the pages sign in to (`sign_in: applications:` in `ehos.yaml`), with the person's
-  credential for it (`EhOsContract.Auth.Session.credential/3`). The credential stays on the
+  credential for it (`EhosContract.Auth.Session.credential/3`). The credential stays on the
   server. What goes over the wire is `KestrowSales.FieldService.Wire`'s.
   """
 
   @behaviour KestrowSales.FieldService
 
-  alias EhOsContract.Auth.{Session, SignIn}
+  alias EhosContract.Auth.{Session, SignIn}
   alias KestrowSales.FieldService.Wire
 
   @application "kestrow-field-service"
@@ -150,16 +119,6 @@ defmodule KestrowSales.FieldServiceImpl do
          {:ok, body} <- Wire.answer(response) do
       Wire.estimate(body)
     end
-  end
-
-  @impl true
-  def accept_order(session, order) do
-    with {:ok, response} <-
-           call(session, :post, "commands/kestrow-field-service.accept_order",
-             json: Wire.order(order)
-           ),
-         {:ok, _receipt} <- Wire.answer(response),
-         do: :ok
   end
 
   @impl true
@@ -207,10 +166,9 @@ end
 
 defmodule KestrowSales.FieldService.Wire do
   @moduledoc """
-  What goes to field service and comes back, as its `EhOsContract.Plug` writes it: a query's
-  `row`, a command's receipt, a refusal's `rejected` or `invalid`. An order's configuration goes
-  as a list of attribute and value pairs, field service's contract having no map type. Kept apart from the
-  HTTP call so it can be tested without one.
+  What goes to field service and comes back, as its `EhosContract.Plug` writes it: a query's
+  `row`, a refusal's `rejected` or `invalid`. Kept apart from the HTTP call so it can be tested
+  without one.
   """
 
   @doc "A request for an estimate, as the query's parameters."
@@ -223,16 +181,6 @@ defmodule KestrowSales.FieldService.Wire do
       requested_from: Date.to_iso8601(request.requested_from),
       postcode: request.postcode
     ]
-  end
-
-  @doc "An order, as the command's body."
-  @spec order(KestrowSales.FieldService.order()) :: map()
-  def order(order) do
-    %{
-      order
-      | requested_from: Date.to_iso8601(order.requested_from),
-        requested_to: Date.to_iso8601(order.requested_to)
-    }
   end
 
   @doc """
@@ -336,8 +284,7 @@ defmodule KestrowSales.FieldService.Wire do
 
   defp crew(_crew, _no_from, _no_to), do: []
 
-  # The order's number, kept only when it is one word a quote can record (`code`): sales records
-  # the handover without one rather than have every retry refused after the order was taken.
+  # The order's number, kept only when it is one word (`code`), as the page shows it.
   defp order_reference(reference) when is_binary(reference),
     do: if(KestrowSales.Values.Code.one_word(reference), do: reference)
 

@@ -44,15 +44,15 @@ defmodule KestrowSales.DataCase do
   end
 
   @doc """
-  Runs what is waiting, as `EhOsContract.Testing.drain/1` does with `opts`, at the time
+  Runs what is waiting, as `EhosContract.Testing.drain/1` does with `opts`, at the time
   `KestrowSales.Clock` gives: the one the test fixed, or the real one. A timer job decides it is
-  due by `EhOsContract.Clock.now/0`, so a drain outside `EhOsContract.Clock.at/2` would fire a
+  due by `EhosContract.Clock.now/0`, so a drain outside `EhosContract.Clock.at/2` would fire a
   timer by the real time, and a story fixed in the past would move on as the days pass.
   """
-  @spec drain(keyword()) :: EhOsContract.Testing.drained()
+  @spec drain(keyword()) :: EhosContract.Testing.drained()
   def drain(opts \\ []) do
-    EhOsContract.Clock.at(KestrowSales.Clock.current().now(), fn ->
-      EhOsContract.Testing.drain(opts)
+    EhosContract.Clock.at(KestrowSales.Clock.current().now(), fn ->
+      EhosContract.Testing.drain(opts)
     end)
   end
 

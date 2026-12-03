@@ -1,9 +1,9 @@
 # What this application needs from EHOS in order to run, and nothing about how EHOS provides
 # it. EHOS defines this format, https://github.com/empoweredhouse/eh-os/blob/main/docs/ehos-yaml.md
-# explains every field, and the schema below is EHOS's, as eh_os_contract_auth carries it: an
+# explains every field, and the schema below is EHOS's, as ehos_contract_auth carries it: an
 # editor finds it once `mix deps.get` has run. The application's name is its contract domain's,
 # so it is not written here.
-# yaml-language-server: $schema=deps/eh_os_contract_auth/packages/eh_os_contract_auth/priv/schemas/ehos.yaml/v7.json
+# yaml-language-server: $schema=deps/ehos_contract_auth/packages/ehos_contract_auth/priv/schemas/ehos.yaml/v7.json
 schema: ehos.yaml/v7
 needs:
   database:
@@ -23,7 +23,7 @@ needs:
   secrets:
     - name: anthropic_api_key
   # Anthropic's Messages API, which the inquiry reader calls through the application's proxy
-  # (EhOsContract.Auth.Egress). Adding a host needs ehos.application.register.
+  # (EhosContract.Auth.Egress). Adding a host needs ehos.application.register.
   egress:
     - host: api.anthropic.com
   # The CPU and memory its containers ask for. Without it each takes its environment's defaults;

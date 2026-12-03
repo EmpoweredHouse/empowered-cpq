@@ -44,8 +44,7 @@ defmodule KestrowSales.FieldServiceStubTest do
     assert start == request.requested_from
   end
 
-  test "an order is taken, and reads as received" do
-    assert accept_order(%{}, build(:order)) == :ok
+  test "an order reads as received" do
     assert {:ok, %{stage: "received", crew_assigned: false}} = order_status(%{}, "o-1")
   end
 end

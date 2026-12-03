@@ -127,7 +127,7 @@ defmodule KestrowSales.InquiryReaderLLM.Answer do
   # Text the event's `:string` takes: no NUL, which the log cannot hold.
   defp words(words) when is_binary(words) do
     words = String.trim(words)
-    if words != "" and EhOsContract.Codec.text?(words), do: words
+    if words != "" and EhosContract.Codec.text?(words), do: words
   end
 
   defp words(_words), do: nil

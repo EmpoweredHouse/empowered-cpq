@@ -1,7 +1,7 @@
-defmodule KestrowSales.Repo.Migrations.AddEhOsContract do
+defmodule KestrowSales.Repo.Migrations.AddEhosContract do
   use Ecto.Migration
 
-  def up, do: EhOsContract.Migrations.up(version: 6)
+  def up, do: EhosContract.Migrations.up(version: 6)
 
-  def down, do: EhOsContract.Migrations.down()
+  def down, do: EhosContract.Migrations.down()
 end

@@ -20,7 +20,7 @@ defmodule DrainTest do
           do: path
 
     assert strays == [],
-           "Drain with drain/1 (KestrowSales.DataCase), not EhOsContract.Testing.drain: " <>
+           "Drain with drain/1 (KestrowSales.DataCase), not EhosContract.Testing.drain: " <>
              inspect(strays)
   end
 end

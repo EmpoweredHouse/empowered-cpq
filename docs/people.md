@@ -11,7 +11,7 @@ more; EHOS keeps the company's people, their names among them, and the applicati
   EHOS holds no name for is not in it; the page shows the role instead.
 - **EHOS answers only once someone who manages people agrees**, for each environment. Until then
   `names/1` answers `{:error, :not_agreed}`, and the pages show roles.
-- **The application reads as itself**, with its own credential (`EhOsContract.Auth.Workload`,
+- **The application reads as itself**, with its own credential (`EhosContract.Auth.Workload`,
   started where `config/runtime.exs` finds `EHOS_CLIENT_ID`), never as the person signed in.
 - **`KestrowSales.People` is a behaviour.** In tests it is `KestrowSales.PeopleMock`, which
   answers as the real names over the people `config/test.exs` lists until a test expects it to

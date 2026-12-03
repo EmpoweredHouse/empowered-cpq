@@ -6,7 +6,7 @@ defmodule KestrowSales.Contracts.Catalogue do
   numbers below are as fictional as the file's.
   """
 
-  use EhOsContract.Contract,
+  use EhosContract.Contract,
     domain: KestrowSales.Domain,
     context: :catalog,
     id: "kestrow-sales.catalogue"

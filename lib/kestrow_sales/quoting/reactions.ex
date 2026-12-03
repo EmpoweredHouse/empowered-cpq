@@ -61,13 +61,13 @@ defmodule KestrowSales.Quoting.ReadInquiry do
   The recording is keyed by the received event's id, so a second delivery records nothing more,
   and an inquiry read already, as the seed reads its own, is not read again.
   The reader answering `{:error, :unavailable}` is recorded as an outage of `inquiry_reader`
-  (`EhOsContract.Dependency.observe/3`), which the promise to price or ask within four hours
+  (`EhosContract.Dependency.observe/3`), which the promise to price or ask within four hours
   waits on. Lines are numbered in the order the reader gives them: `line-1`, `line-2`, …
   """
 
   use KestrowSales.Contracts.Quoting, effect: :read_inquiry
 
-  alias EhOsContract.{Actor, Dependency}
+  alias EhosContract.{Actor, Dependency}
   alias KestrowSales.Contracts.Quoting
   alias KestrowSales.Domain.Values.{LineField, LineRead}
   alias KestrowSales.InquiryReader
@@ -83,7 +83,7 @@ defmodule KestrowSales.Quoting.ReadInquiry do
   the reading, as the effect does: the seed reads its sample inquiries with it, under the same
   key, so the effect's later run records nothing.
   """
-  @spec read(InquiryReceived.t(), module()) :: {:ok, EhOsContract.Receipt.t()} | {:error, term()}
+  @spec read(InquiryReceived.t(), module()) :: {:ok, EhosContract.Receipt.t()} | {:error, term()}
   def read(%InquiryReceived{} = event, reader \\ InquiryReader.current()) do
     received_on = KestrowSales.Clock.date(event.__meta__.occurred_at)
 
@@ -91,7 +91,7 @@ defmodule KestrowSales.Quoting.ReadInquiry do
            Dependency.observe(Quoting, :inquiry_reader, fn ->
              reader.read(event.raw_text, received_on)
            end) do
-      EhOsContract.record(Quoting, reading(event, reading),
+      EhosContract.record(Quoting, reading(event, reading),
         actor: Actor.system(:reading_assistant),
         idempotency_key: "inquiry-read:#{event.__meta__.id}"
       )

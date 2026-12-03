@@ -143,7 +143,7 @@ defmodule KestrowSalesWeb.PipelineLiveTest do
   end
 
   defp actor do
-    {:ok, actor} = EhOsContract.Auth.Session.actor(session("reader", :estimator))
+    {:ok, actor} = EhosContract.Auth.Session.actor(session("reader", :estimator))
     actor
   end
 end
