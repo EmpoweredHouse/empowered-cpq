@@ -466,10 +466,15 @@ defmodule KestrowSales.QuotingTest do
       order = message.payload
       [line] = order["lines"]
 
-      assert {order["order_id"], order["quote_reference"], order["postcode"],
-              order["requested_from"]} ==
-               {order_id, quote.reference, build(:site_details)["postcode"],
-                build(:site_details)["requested_from"]}
+      site = build(:site_details)
+
+      assert {order["order_id"], order["quote_reference"], order["customer_name"]} ==
+               {order_id, quote.reference, build(:leeds_inquiry)["customer_name"]}
+
+      assert {order["site_address"], order["postcode"], order["requested_from"],
+              order["requested_to"]} ==
+               {site["site_address"], site["postcode"], site["requested_from"],
+                site["requested_to"]}
 
       assert {line["product_label"], line["quantity"], hd(line["configuration"])} ==
                {"Doorset", 12, %{"attribute" => "fire_rating", "value" => "FD60"}}
@@ -483,9 +488,14 @@ defmodule KestrowSales.QuotingTest do
 
     test "recorded again hands the quote over once", %{actor: actor, session: session} do
       quote_id = sent(actor, session)
+      published = published("kestrow-sales.order_handed_over.v1")
 
       assert {:ok, order_id} = Quoting.record_acceptance(actor, quote_id)
       assert Quoting.record_acceptance(actor, quote_id) == {:ok, order_id}
+      drain()
+
+      assert_receive {^published, %{payload: %{"order_id" => ^order_id}}}
+      refute_receive {^published, _again}
     end
   end
 
