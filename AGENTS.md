@@ -156,6 +156,7 @@ This part of the file is the application's own. The installer wrote it once and 
 | Writing Elixir and its tests | [docs/elixir.md](docs/elixir.md) |
 | What this application asked of the platform, and what changes here once it is fixed | [docs/platform-issues.md](docs/platform-issues.md) |
 | Quoting: the reading, the catalogue's rules, routing, field service | [docs/quoting.md](docs/quoting.md) |
+| The demonstration's script, on Kestrow's installation | [docs/demo.md](docs/demo.md) |
 | People: the names of the ids a credential carries, read from EHOS | [docs/people.md](docs/people.md) |
 | Writing a domain or a contract | [lib/kestrow_sales/contracts/AGENTS.md](lib/kestrow_sales/contracts/AGENTS.md) |
 | The web layer | [lib/kestrow_sales_web/AGENTS.md](lib/kestrow_sales_web/AGENTS.md), and Phoenix's rules in [docs/phoenix.md](docs/phoenix.md) |
@@ -174,8 +175,7 @@ here.
 
 ## Boundaries
 
-<!-- What holds across the whole application, beyond EHOS's rules above, so that breaking it is a
-design change rather than an implementation detail. -->
+<!-- What holds across the whole application beyond EHOS's rules: breaking it is a design change. -->
 
 ## Key patterns
 

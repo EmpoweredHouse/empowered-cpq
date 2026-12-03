@@ -143,16 +143,12 @@ it (`sign_in: applications:` in `ehos.yaml`). In development nobody signs in thr
 | an order's progress, its number among it | a call: query `order_status` | the order id |
 
 **The handover.** `record_customer_acceptance` emits `customer_accepted` and `order_handed_over`
-in one decision, which builds the order from the quote's own state (`KestrowSales.Quoting.Order`),
-so the quote is handed over the moment the acceptance is recorded, from a page or from `/api`.
-The engine's relay publishes `order_handed_over` once the transaction commits, through the bus
-proxy EHOS gives the application (`EHOS_BUS_URL`, `config/runtime.exs`), keyed by the order id
-(`idempotent_on`), so field service takes one order however often the message comes. Sales waits
-for nothing back: until field service has taken the order, `order_status` finds none, and the send
-page says "Field service has not taken the order yet", with Refresh. Without a bus, the relay
-keeps its place and publishes what waited once one is configured; nothing is lost and nothing is
-retried by hand. The publication's fields are a promise to field service: a field removed or
-changed is a new `version:` (`ehos_contract.lock`).
+in one decision, the order built from the quote's state (`KestrowSales.Quoting.Order`). The
+engine's relay publishes it once the transaction commits, through the bus EHOS gives
+(`EHOS_BUS_URL`), idempotent on the order id, and keeps its place while no bus answers: nothing
+is lost or retried by hand. Until field service takes the order, `order_status` finds none and
+the send page says "Field service has not taken the order yet". A field of the publication
+removed or changed is a new `version:` (`ehos_contract.lock`).
 
 `order_status` also names who confirmed the window (`window_confirmed_by`, and the name EHOS's
 people give, `window_confirmed_by_name`). The send page shows "confirmed 10:14 by Rachel Hirst",
@@ -260,21 +256,8 @@ An address other than this computer's must be `https://`, so no credential cross
 in the clear.
 
 KQ-0129's order has field service's own id for KO-0091 (`8d3c2f60-1a5b-4e7c-b0d9-2c6a00000091`),
-which field service's demonstration load (`mix kestrow_field_service.load`) takes as Ruth
-Ellison. KQ-0129's acceptance publishes that order like any other; field service, which holds it
-already, takes it as the same order. Run field service's load first, so the order is KO-0091
-before the event comes.
-
-Before the demonstration, on its installation ([docs/demo.md](demo.md) is the script):
-
-- field service's demonstration load has run (`mix kestrow_field_service.load --until handover`),
-  so KQ-0129's order is KO-0091 and the inquiry typed live, KQ-0152, becomes KO-0093;
-- the installation's events are on, and both applications' versions that publish and subscribe
-  to `order_handed_over` are deployed and approved;
-- the installation of `kestrow-sales` is fresh, and its estimator has the role that holds field
-  service's `sales_coordinator` capabilities, which the estimate and the order's progress need;
-- someone who manages people at EHOS has agreed to `people: read` for the environment, or the
-  pages show roles where the design shows names ([docs/people.md](people.md)).
+so field service, whose load holds it already, takes its published order as the same one: run
+field service's load first. [docs/demo.md](demo.md), "Before", lists the rest.
 
 ## Decisions
 
@@ -312,13 +295,11 @@ Before the demonstration, on its installation ([docs/demo.md](demo.md) is the sc
 - **Which reader read an inquiry is logged, not recorded**: both are the reading assistant,
   which `read_by` already says, and the log gives each Claude reading's model, time and tokens.
   Rejected: a field of `inquiry_read`, a change to the contract nothing reads yet.
-
 - **Business dates are London's** (`KestrowSales.Clock`, with the `tz` time zone database): a
   quote's last valid day, the day an inquiry arrived, which the reader dates "the end of June"
   from, and the dashboard's weeks; and the pages show every time and day on London's clock
   (`KestrowSalesWeb.Format`, `KestrowSales.Clock.local/1`). Rejected: the UTC day, which in summer time dates a quote sent
   after midnight a day early.
-
 - **References are a sequence the host supplies** (`supplied_by: :host`). Rejected: a number the
   decision computes, which would read outside state; a Postgres sequence, whose first number
   cannot change without DDL; the `KS-` and the end of the quote's id, which a non-UUID id at
@@ -352,7 +333,6 @@ Before the demonstration, on its installation ([docs/demo.md](demo.md) is the sc
   unanswered past its four hours is broken in the week it was received, and one referred after
   the window ends counts as referred in it. Michał asked for it on 24 November, so that every
   chart can move. Rejected: a free range of days, which the design has no control for.
-
 - **The catalogue is a constant of the release**, read at compile time. A decision may read
   nothing a replay would see differently, and a broken catalogue then fails the build. Rejected:
   reading it into `:persistent_term` at start, which a decision would read as outside state.
@@ -373,13 +353,11 @@ Before the demonstration, on its installation ([docs/demo.md](demo.md) is the sc
 - **The reading is recorded, not decided** (`recorded_by: [:reading_assistant, :estimator]`): it
   is what the reader saw. The decision is the evaluation that follows. Rejected: a command for the
   reading, which would decide nothing.
-- **The handover is a publication, and sales needs nothing back** (eh-os#2072, 3 December
-  2026): the acceptance records `order_handed_over` with the whole order, and field service takes
-  it from its inbox. Its number and the order's progress are read by sales' order id when someone
-  asks. Rejected: calling `accept_order` as the person, then recording the handover with field
-  service's number (`record_handover`), which left a quote accepted with its handover pending
-  whenever field service did not answer, and a person to retry it; and an answer from field
-  service as an event, which would give sales a copy of what field service owns.
+- **The handover is a publication, and sales needs nothing back** (eh-os#2072): the acceptance
+  records `order_handed_over` with the whole order; its number and progress are read by sales'
+  order id when asked. Rejected: calling `accept_order`, then `record_handover`, which left a
+  quote's handover pending, for a person to retry, whenever field service did not answer; and
+  field service answering with an event, a copy in sales of what field service owns.
 - **The other calls to field service are made from the context, never from an effect**: no
   application on EHOS can call another as itself yet, so only a page, with the person's session,
   can. `installation_estimated` depends on `field_service` instead.
@@ -401,16 +379,10 @@ Before the demonstration, on its installation ([docs/demo.md](demo.md) is the sc
   has the key, as `/api`'s effect reads, and the story's later steps (a correction, an approval)
   expect the phrase reader's readings. Run `mix kestrow_sales.read_inquiry --story` before a
   load: a difference in a line the story corrects or approves may stop the load at that step.
-- **An acceptance at `/api` hands the quote over too**, as one from a page does, and so does the
-  seed's in an ephemeral environment: each publishes its order, which a field service subscribed
-  in the same environment takes.
-- **A quote accepted before the handover was published may stand accepted for good**, its order
-  never sent: no command hands it over now. Accept such a quote's order in field service by hand
-  if one exists.
-- **The relay starts at the head of the log**: the handovers recorded before the publication was
-  deployed are history, and none is published.
-- **The weeks know no outage.** `Weeks` counts a quote answered after four hours as late even
-  while the reader was out, which suspends the promise; the engine's report says which.
+- **Every acceptance hands the quote over**, at `/api` and the seed's in an ephemeral environment
+  too, and publishes its order. One accepted before the publication was deployed stays unsent
+  (the relay starts at the log's head, and no command hands it over): accept it in field service.
+- **The weeks know no outage**: `Weeks` counts a quote late while the reader was out, too.
 - **A line of a product the catalogue lacks has no way forward.** It arises when an estimator
   records a reading by hand with a mistyped family: no command changes a line's family or closes
   a quote never sent, and a second reading is not checked.
@@ -422,8 +394,7 @@ Before the demonstration, on its installation ([docs/demo.md](demo.md) is the sc
   before the window ends, so they undercount once the twelve weeks hold more than 200 quotes.
 - The inquiry reader's mock is stubbed with the phrase reader in every test (`setup_mocks/1`): a
   test that needs another reading expects it.
-- A test that dispatches drains once before it starts (`drain/0`, TESTING.md): what the
-  log holds before the first drain is history, which no policy takes.
+- A test that dispatches drains first (`drain/0`, TESTING.md): the log before it is history.
 - `mix ehos_contract.check` gives notices: `free-text-not-personal`, since nothing in an inquiry
   is marked personal until that is decided, before real email arrives; and `word-without-term`,
   for field names such as `questions_asked` whose words the glossary has no term for.
