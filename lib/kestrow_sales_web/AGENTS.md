@@ -120,6 +120,6 @@ rewrites it. Write this application's own rules below it.
 - **Every role signs in locally at `/dev/sign-in`** with the token the server prints at its start:
   Ruth Ellison and Tom Hadley under the ids `docs/people.md` names, with the actor
   `kestrow-sales.estimator` or `kestrow-sales.engineer`.
-- `/api` serves every command and query of `KestrowSales.Contracts.Quoting`, a handover's
-  recording included, which skips field service ([docs/quoting.md](../../docs/quoting.md),
+- `/api` serves every command and query of `KestrowSales.Contracts.Quoting`; an acceptance
+  there hands the quote over as one from a page does ([docs/quoting.md](../../docs/quoting.md),
   "Gotchas").

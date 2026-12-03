@@ -92,8 +92,8 @@ asked for what is missing, within four hours; every quote sent is answered withi
    estimator, non-standard alone to an engineer, and every correction is checked by the same rules
    again: nobody overrides a rule by typing a price.
 4. **Field service owns the installation.** Sales asks it for an estimate, which stays an
-   estimate, hands it an order once, under an id sales gives, and reads the order's progress from
-   it when asked, keeping no copy.
+   estimate, publishes the order an accepted quote becomes, once, under an id sales gives, and
+   reads the order's progress from it when asked, keeping no copy.
 
 ## What it will not do
 
@@ -105,5 +105,5 @@ asked for what is missing, within four hours; every quote sent is answered withi
 ## Where it is heading
 
 Still open: which fields of an inquiry are personal data, before real email
-arrives, and the event delivery between the two applications that EHOS plans, which would let an
-order's progress reach sales without a person asking.
+arrives. The accepted quote already crosses to field service as an event; an order's progress
+still reaches sales only when a person asks.

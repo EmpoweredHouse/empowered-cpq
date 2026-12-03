@@ -68,7 +68,9 @@ The rules:
 
 - `quoting.ex` decides a quote, from the inquiry to the handover; `catalogue.ex` holds only the
   pricing the rules call. The process `inquiry_to_order` is owned by Kestrow's head of sales.
-- Nothing is published: no event crosses to another application on EHOS yet, so field service is
-  called as the person instead ([docs/quoting.md](../../../docs/quoting.md)).
+- One event is published, `order_handed_over` (`kestrow-sales.order_handed_over.v1`), which
+  field service subscribes to: change its fields only as a new `version:`. The estimate and the
+  order's progress are still calls to field service as the person
+  ([docs/quoting.md](../../../docs/quoting.md), "Field service").
 - A decision may read the catalogue (`KestrowSales.Catalog`): it is a constant of the release.
   It never reads anything else outside its command and state.

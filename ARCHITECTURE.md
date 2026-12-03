@@ -345,6 +345,13 @@ file that is the source rather than listing what is in it. -->
 <!-- Each business process this application owns: its contract, who owns the process, what
 starts and ends a run of it, and the events it publishes to other applications. -->
 
+- **Quoting** (`lib/kestrow_sales/contracts/quoting.ex`, the process `inquiry_to_order`, owned by
+  Kestrow's head of sales): a run starts at an inquiry received and ends when the order is handed
+  over, the customer declines, or the quote lapses. It publishes one event,
+  `kestrow-sales.order_handed_over.v1`, the order an accepted quote becomes, keyed by its order
+  id, which `kestrow-field-service` subscribes to ([docs/quoting.md](docs/quoting.md), "Field
+  service").
+
 ### Data
 
 <!-- The tables beyond the engine's own and what owns each, and the read models and what reads
@@ -360,6 +367,11 @@ that reaches it, a link to its official documentation, and what happens when it 
   with Req, through the egress proxy, with the key EHOS gives as the secret `anthropic_api_key`.
   When it is down, or the key is not set, the phrase reader reads instead, so the inquiry is read
   all the same ([docs/quoting.md](docs/quoting.md), "The reader").
+- **`kestrow-field-service`**, the external `field_service`, called as the person signed in from
+  the pages, never from an effect (`KestrowSales.FieldService`): an installation estimate before
+  a quote is sent, and an order's progress when someone asks. When it is down, a quote cannot be
+  estimated and the send page cannot read the order. The handover is no call: it leaves as the
+  event above, and waits on the bus while field service is down.
 
 ### Decisions
 
