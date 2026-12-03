@@ -6,8 +6,7 @@
 # one job, not the whole of CI.
 #
 # The check is `mix ehos_app.review pull_request`, from `ehos_app`, a dependency in `:dev`
-# alone, so the job fetches the development dependencies, with the same GitHub App as CI for the
-# private ones.
+# alone, so the job fetches the development dependencies, which are public and need no token.
 name: Review
 
 on:

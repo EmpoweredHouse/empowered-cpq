@@ -374,7 +374,8 @@ field service's load first. [docs/demo.md](demo.md), "Before", lists the rest.
 - **The inquiry goes to Anthropic**: the customer's words, with the names, signatures and any
   contact details in them. Nothing in an inquiry is marked personal yet (below); decide that, and
   whether Anthropic may process such data for Kestrow, before real email arrives. The log holds
-  neither the prompt nor the answer.
+  neither the prompt nor the answer. The published order carries the customer and the site, and a
+  publication takes no `personal:` field: marking either one personal is a new `version:`.
 - **`mix kestrow_sales.load_demo` has Claude read the story's inquiries** on an installation that
   has the key, as `/api`'s effect reads, and the story's later steps (a correction, an approval)
   expect the phrase reader's readings. Run `mix kestrow_sales.read_inquiry --story` before a
@@ -392,8 +393,7 @@ field service's load first. [docs/demo.md](demo.md), "Before", lists the rest.
   week, less 15 days for the quotes that lapse in it, and go back two years at most. Its dots,
   medians, "Priced" and "Handed over" come from the pipeline's first page of the quotes received
   before the window ends, so they undercount once the twelve weeks hold more than 200 quotes.
-- The inquiry reader's mock is stubbed with the phrase reader in every test (`setup_mocks/1`): a
-  test that needs another reading expects it.
+- Every test stubs the reader's mock with the phrase reader (`setup_mocks/1`), unless it expects.
 - A test that dispatches drains first (`drain/0`, TESTING.md): the log before it is history.
 - `mix ehos_contract.check` gives notices: `free-text-not-personal`, since nothing in an inquiry
   is marked personal until that is decided, before real email arrives; and `word-without-term`,
