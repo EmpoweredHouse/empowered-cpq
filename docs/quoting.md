@@ -394,6 +394,6 @@ Before the demonstration, on its installation:
   test that needs another reading expects it.
 - A test that dispatches drains once before it starts (`drain/0`, TESTING.md): what the
   log holds before the first drain is history, which no policy takes.
-- `mix eh_os_contract.check` gives notices: `free-text-not-personal`, since nothing in an inquiry
+- `mix ehos_contract.check` gives notices: `free-text-not-personal`, since nothing in an inquiry
   is marked personal until that is decided, before real email arrives; and `word-without-term`,
   for field names such as `questions_asked` whose words the glossary has no term for.

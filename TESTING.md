@@ -157,12 +157,12 @@ replaces one. The `ehos-app:elixir` skill has the examples.
 - `setup_mocks/1` stubs `KestrowSales.InquiryReaderMock` with the phrase reader;
   `KestrowSales.FieldServiceMock` has no default, so a test that reaches field service expects it.
 - A test drains with `drain/1` (`KestrowSales.DataCase`, imported by both cases), never
-  `EhOsContract.Testing.drain/1` itself; `test/drain_test.exs` holds this. A drain runs the timers
-  that are due too, and a timer job reads `EhOsContract.Clock.now/0`, the real time outside
-  `EhOsContract.Clock.at/2`. `drain/1` runs it at the time `KestrowSales.Clock` gives, so a story a
+  `EhosContract.Testing.drain/1` itself; `test/drain_test.exs` holds this. A drain runs the timers
+  that are due too, and a timer job reads `EhosContract.Clock.now/0`, the real time outside
+  `EhosContract.Clock.at/2`. `drain/1` runs it at the time `KestrowSales.Clock` gives, so a story a
   test fixed in the past (`Pages.seeded/1`) does not move on as the real days pass. Under a fixed
   clock, a test moves time past a timer with `Pages.now/1` before it drains: an
-  `EhOsContract.Clock.at/2` around `drain/0` gives way to the time `KestrowSales.Clock` gives.
+  `EhosContract.Clock.at/2` around `drain/0` gives way to the time `KestrowSales.Clock` gives.
 - A test that dispatches drains once first (`drain/0`): the log before the first drain is
   history, which no policy takes. Draining again runs the reading of an inquiry.
 - The three demonstration inquiries are factories (`:leeds_inquiry`, `:vague_inquiry`,
