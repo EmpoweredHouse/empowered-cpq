@@ -24,10 +24,10 @@ defmodule KestrowSales.Quoting.Order do
           evaluation.configuration,
           &%ConfigurationChoice{attribute: &1.attribute, value: &1.value}
         ),
-      quantity: evaluation.quantity || 0,
+      quantity: evaluation.quantity,
       components: Enum.map(evaluation.components, &component/1),
       required_qualifications: evaluation.required_qualifications,
-      install_minutes_per_unit: evaluation.install_minutes_per_unit || 0
+      install_minutes_per_unit: evaluation.install_minutes_per_unit
     }
   end
 
