@@ -1290,8 +1290,9 @@ defmodule KestrowSales.Contracts.Quoting do
     do:
       "Use when the person gives you a customer's inquiry, as received by email or WhatsApp, " <>
         "to start a quote. Pass the customer's words exactly as they wrote them: do not " <>
-        "summarise, correct or translate them. Ask which channel it came by and who sent it " <>
-        "if the person has not said. An inquiry is received once; do not send the same one again."
+        "summarise, correct or translate them. Ask which channel it came by and which customer, " <>
+        "the company, sent it if the person has not said. Sending the same inquiry again opens " <>
+        "a second quote."
 
   def guidance(%Capability{}), do: nil
 end

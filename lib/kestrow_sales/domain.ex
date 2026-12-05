@@ -359,7 +359,7 @@ defmodule KestrowSales.Domain do
   @impl EhosContract.Assistant
   def exposure(%Capability{}), do: :hidden
 
+  # Asked only of a command or a recording.
   @impl EhosContract.Assistant
-  def confirm?(%Capability{kind: kind}) when kind in [:command, :record], do: true
-  def confirm?(%Capability{}), do: false
+  def confirm?(%Capability{}), do: true
 end

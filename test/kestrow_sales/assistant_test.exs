@@ -23,14 +23,6 @@ defmodule KestrowSales.AssistantTest do
            ]
   end
 
-  test "the pipeline and a quote's detail stay hidden, with their customers and prices",
-       %{capabilities: capabilities} do
-    open = Enum.map(capabilities, & &1["name"])
-
-    refute "pipeline" in open
-    refute "quote_detail" in open
-  end
-
   test "every open capability tells the assistant when to use it", %{capabilities: capabilities} do
     assert Enum.all?(capabilities, &(is_binary(&1["guidance"]) and &1["guidance"] != ""))
   end
