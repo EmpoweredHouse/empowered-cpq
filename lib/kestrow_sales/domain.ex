@@ -348,4 +348,18 @@ defmodule KestrowSales.Domain do
     field :decided_by, :string, optional: true, label: "The engineer, by their id"
     field :decided_at, :timestamp, optional: true
   end
+
+  # What an AI assistant sees of every contract of this domain, unless the contract answers for
+  # itself (`EhosContract.Assistant`): nothing is open by default, and the person confirms each
+  # command and recording a contract opens. A domain never features a capability.
+  @behaviour EhosContract.Assistant
+
+  alias EhosContract.Assistant.Capability
+
+  @impl EhosContract.Assistant
+  def exposure(%Capability{}), do: :hidden
+
+  @impl EhosContract.Assistant
+  def confirm?(%Capability{kind: kind}) when kind in [:command, :record], do: true
+  def confirm?(%Capability{}), do: false
 end

@@ -1272,4 +1272,26 @@ defmodule KestrowSales.Contracts.Quoting do
     query :quote_detail, %{quote_id: "quote-leeds"}
     answers %{quote_id: "quote-leeds", status: :priced, total: 2_000_000, handover: :not_due}
   end
+
+  # What an AI assistant sees of quoting: only receiving an inquiry, which the person confirms
+  # (the domain says so for every command). The pipeline and a quote's detail stay hidden, since
+  # their rows hold the customer's name, the inquiry's words, its writer's name and the prices;
+  # the other commands need a quote the assistant cannot read.
+  @behaviour EhosContract.Assistant
+
+  alias EhosContract.Assistant.Capability
+
+  @impl EhosContract.Assistant
+  def exposure(%Capability{name: :receive_inquiry}), do: :listed
+  def exposure(%Capability{}), do: :hidden
+
+  @impl EhosContract.Assistant
+  def guidance(%Capability{name: :receive_inquiry}),
+    do:
+      "Use when the person gives you a customer's inquiry, as received by email or WhatsApp, " <>
+        "to start a quote. Pass the customer's words exactly as they wrote them: do not " <>
+        "summarise, correct or translate them. Ask which channel it came by and who sent it " <>
+        "if the person has not said. An inquiry is received once; do not send the same one again."
+
+  def guidance(%Capability{}), do: nil
 end
