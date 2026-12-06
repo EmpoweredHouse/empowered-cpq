@@ -74,3 +74,10 @@ The rules:
   ([docs/quoting.md](../../../docs/quoting.md), "Field service").
 - A decision may read the catalogue (`KestrowSales.Catalog`): it is a constant of the release.
   It never reads anything else outside its command and state.
+- **An AI assistant finds only receiving an inquiry** (`EhosContract.Assistant`): the domain
+  hides every capability and confirms every command and recording, and `quoting` lists
+  `receive_inquiry`, with guidance to pass the customer's words as written. The user accepted it
+  on 5 December 2026, and `test/kestrow_sales/assistant_test.exs` holds it. Rejected: opening
+  `pipeline` and `quote_detail`, whose rows hold the customer's name, the inquiry's words, its
+  writer's name, the site and the prices; and the other commands, which need a quote the
+  assistant cannot read.
