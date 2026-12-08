@@ -1,4 +1,4 @@
-defmodule KestrowSales.Repo.Migrations.AddRouteTimingAndHintsToKestrowSalesQuotes do
+defmodule Sales.Repo.Migrations.AddRouteTimingAndHintsToSalesQuotes do
   @moduledoc """
   What the pipeline and the dashboard read on the read model `:quotes`: the route, when a quote
   was first priced, first asked about and answered, and what the inquiry says of the window and

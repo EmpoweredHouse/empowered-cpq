@@ -1,6 +1,6 @@
 # Development
 
-How a change to KestrowSales is made, checked, built and deployed.
+How a change to Sales is made, checked, built and deployed.
 
 <!-- ehos_app:development -->
 `ehos_app`, the template the application was generated from, writes this section, and an upgrade
@@ -8,7 +8,7 @@ of the template rewrites it. Write this application's own notes below it.
 
 ## The cycle: contract first
 
-The contracts in `lib/kestrow_sales/contracts/` state what may be done, by whom, what is recorded, and what must always hold. Pages, APIs
+The contracts in `lib/sales/contracts/` state what may be done, by whom, what is recorded, and what must always hold. Pages, APIs
 and jobs serve them. So a change starts in the contract, is checked there, and only then reaches
 the code that implements it.
 
@@ -52,8 +52,8 @@ The installer preserves an existing Codex config and prints the current settings
 
 ### 2. Change the contract
 
-- Edit the domain (`lib/kestrow_sales/domain.ex`) and the contract, by the rules in
-  [lib/kestrow_sales/contracts/AGENTS.md](lib/kestrow_sales/contracts/AGENTS.md).
+- Edit the domain (`lib/sales/domain.ex`) and the contract, by the rules in
+  [lib/sales/contracts/AGENTS.md](lib/sales/contracts/AGENTS.md).
 - Give every new command a scenario that succeeds, and every new invariant a `rejected` scenario.
   A new event: `/ehos-contract:add-event`.
 - **A deployed contract has history.** Every stored event is read again with today's
@@ -115,7 +115,7 @@ on port 4000 and its health checks on 4001.
   own PostgreSQL, export its `PGPORT`, and run the steps of `setup` in `mix.exs` after Docker's.
 - **The ports are the ones `ehos.yaml` declares**, which EHOS runs the application on. To run two
   applications side by side, give the second other ports in `config/dev.exs` (`http: [port: …]` on the endpoint,
-  `port:` on `KestrowSalesWeb.Health`), its own in the `url:` of `EhosContract.Auth.Development` in `application.ex`, and `--url` to `mix ehos_contract.dev.credential`. eh-os's own `mix phx.server` uses 4000 too.
+  `port:` on `SalesWeb.Health`), its own in the `url:` of `EhosContract.Auth.Development` in `application.ex`, and `--url` to `mix ehos_contract.dev.credential`. eh-os's own `mix phx.server` uses 4000 too.
 - **Signing in without EHOS.** `mix phx.server` prints `http://localhost:4000/dev/sign-in?token=…`, where
   you sign in as a person with actors you choose, by a key made at start; a restart signs you out, and `development: false` in `config/dev.exs` turns it off.
   For `curl`, export the printed `EHOS_CONTRACT_DEV_TOKEN` and run `mix ehos_contract.dev.credential --actor <role>`.
@@ -212,7 +212,7 @@ towards the 51 EHOS allows an application's and an environment's names together 
 ### Data to try a preview on
 
 EHOS runs the seed `ehos.yaml` names in an ephemeral environment only, never in production: after
-the migration, at every start, as the schema's owner. Here it is `KestrowSales.Seed.run/0`, which,
+the migration, at every start, as the schema's owner. Here it is `Sales.Seed.run/0`, which,
 as the template writes it, runs `priv/repo/seeds.exs` with the repo and an Oban that runs no queue;
 `mix ecto.setup` runs the script too. Its `add/2` records the sample facts `EHOS_SEED_PROFILE`
 chooses through the contracts' commands, as `:sample_data`, each once, never in a production
@@ -386,3 +386,8 @@ until it is updated or acknowledged ([TESTING.md](TESTING.md), "Dependency advis
 
 It runs on the installation `kestrow`, beside `kestrow-field-service`, which development stands
 in for: [docs/quoting.md](docs/quoting.md), "Running it".
+
+The pinned installer derives source paths from the OTP application name, `kestrow_sales`.
+After a template upgrade, check its diff for generated files and links under
+`lib/kestrow_sales/` and `lib/kestrow_sales_web/`. Apply those updates in `lib/sales/` and
+`lib/sales_web/`, where the modules live.

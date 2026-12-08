@@ -1,4 +1,4 @@
-defmodule KestrowSales.Mocks do
+defmodule Sales.Mocks do
   @moduledoc """
   The mocks of the application's behaviours, each named in `config/test.exs` where its behaviour's
   `current/0` reads, and what the test cases stub them with (docs/elixir.md, TESTING.md).
@@ -6,15 +6,15 @@ defmodule KestrowSales.Mocks do
   A test expects the calls it is about in `mock_<function>` helpers of its own file.
   """
 
-  Hammox.defmock(KestrowSales.ClockMock, for: KestrowSales.Clock)
+  Hammox.defmock(Sales.ClockMock, for: Sales.Clock)
 
-  Hammox.defmock(KestrowSales.AccessMock, for: KestrowSales.Access)
+  Hammox.defmock(Sales.AccessMock, for: Sales.Access)
 
-  Hammox.defmock(KestrowSales.InquiryReaderMock, for: KestrowSales.InquiryReader)
+  Hammox.defmock(Sales.InquiryReaderMock, for: Sales.InquiryReader)
 
-  Hammox.defmock(KestrowSales.FieldServiceMock, for: KestrowSales.FieldService)
+  Hammox.defmock(Sales.FieldServiceMock, for: Sales.FieldService)
 
-  Hammox.defmock(KestrowSales.PeopleMock, for: KestrowSales.People)
+  Hammox.defmock(Sales.PeopleMock, for: Sales.People)
 
   @doc """
   Sets Mox's mode from the test, private when it is `async` and global otherwise, so that a page's
@@ -25,13 +25,13 @@ defmodule KestrowSales.Mocks do
   def setup_mocks(tags) do
     Hammox.set_mox_from_context(tags)
     Hammox.verify_on_exit!(tags)
-    Hammox.stub_with(KestrowSales.ClockMock, KestrowSales.ClockImpl)
+    Hammox.stub_with(Sales.ClockMock, Sales.ClockImpl)
     # The phrase reader reaches nothing outside the application, so it is every test's reader
     # until a test expects the reader to answer otherwise.
-    Hammox.stub_with(KestrowSales.InquiryReaderMock, KestrowSales.InquiryReaderImpl)
+    Hammox.stub_with(Sales.InquiryReaderMock, Sales.InquiryReaderImpl)
     # The real names, over the people `config/test.exs` gives the development directory, until a
     # test expects EHOS to answer otherwise.
-    Hammox.stub_with(KestrowSales.PeopleMock, KestrowSales.PeopleImpl)
+    Hammox.stub_with(Sales.PeopleMock, Sales.PeopleImpl)
     :ok
   end
 end

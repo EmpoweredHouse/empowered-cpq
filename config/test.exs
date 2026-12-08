@@ -1,12 +1,12 @@
 import Config
 
-config :ehos_contract, EhosContract.Testing, now: {KestrowSales.ClockMock, :now, []}
-config :kestrow_sales, KestrowSales.Clock, impl: KestrowSales.ClockMock
-config :kestrow_sales, KestrowSales.Access, impl: KestrowSales.AccessMock
-config :kestrow_sales, KestrowSales.InquiryReader, impl: KestrowSales.InquiryReaderMock
-config :kestrow_sales, KestrowSales.FieldService, impl: KestrowSales.FieldServiceMock
-config :kestrow_sales, KestrowSales.People, impl: KestrowSales.PeopleMock
-config :kestrow_sales, KestrowSalesWeb.Health, server: false
+config :ehos_contract, EhosContract.Testing, now: {Sales.ClockMock, :now, []}
+config :kestrow_sales, Sales.Clock, impl: Sales.ClockMock
+config :kestrow_sales, Sales.Access, impl: Sales.AccessMock
+config :kestrow_sales, Sales.InquiryReader, impl: Sales.InquiryReaderMock
+config :kestrow_sales, Sales.FieldService, impl: Sales.FieldServiceMock
+config :kestrow_sales, Sales.People, impl: Sales.PeopleMock
+config :kestrow_sales, SalesWeb.Health, server: false
 config :ehos_contract, subscriptions: :manual, bus: {EhosContract.Bus.Local, []}
 
 config :ehos_contract_auth,
@@ -29,7 +29,7 @@ config :kestrow_sales, Oban, testing: :manual
 # The MIX_TEST_PARTITION environment variable can be used
 # to provide built-in test partitioning in CI environment.
 # Run `mix help test` for more information.
-config :kestrow_sales, KestrowSales.Repo,
+config :kestrow_sales, Sales.Repo,
   username: "postgres",
   password: "postgres",
   hostname: "localhost",
@@ -40,13 +40,13 @@ config :kestrow_sales, KestrowSales.Repo,
 
 # We don't run a server during test. If one is required,
 # you can enable the server option below.
-config :kestrow_sales, KestrowSalesWeb.Endpoint,
+config :kestrow_sales, SalesWeb.Endpoint,
   http: [ip: {127, 0, 0, 1}, port: 4002],
   secret_key_base: "3kj6+M5RGH2UOdUzYf+RS3kIyuuVShe93NHJE5atzeewgTIbiC4Sj8/lM67SMU4e",
   server: false
 
 # In test we don't send emails
-config :kestrow_sales, KestrowSales.Mailer, adapter: Swoosh.Adapters.Test
+config :kestrow_sales, Sales.Mailer, adapter: Swoosh.Adapters.Test
 
 # Disable swoosh api client as it is only required for production adapters
 config :swoosh, :api_client, false

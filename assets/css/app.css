@@ -18,7 +18,7 @@
 @import "./kestrow.css";
 @source "../css";
 @source "../js";
-@source "../../lib/kestrow_sales_web";
+@source "../../lib/sales_web";
 @source "../../deps/ehos_design/packages/ehos_design/lib";
 /* Required for Tailwind to automatically pick up changes in colocated CSS files in dev */
 @source "../../_build/dev/phoenix-colocated/kestrow_sales/*/";

@@ -1,6 +1,6 @@
 # Architecture
 
-How KestrowSales is built. What it is for is in [VISION.md](VISION.md), and how to work on it in
+How Sales is built. What it is for is in [VISION.md](VISION.md), and how to work on it in
 [DEVELOPMENT.md](DEVELOPMENT.md). Where this document and the code disagree, the code is right
 and this document is the bug.
 
@@ -18,10 +18,10 @@ everything it needs at start.
   person, application or agent, with a credential EHOS issued
           │ HTTPS, port 4000
           ▼
-  KestrowSalesWeb.Router ── pipeline :commands ── EhosContract.Auth.Plug ── EhosContract.Plug
+  SalesWeb.Router ── pipeline :commands ── EhosContract.Auth.Plug ── EhosContract.Plug
                                                                           │ dispatch
                                                                           ▼
-  lib/kestrow_sales/contracts/  ──  the implementation decides  ──  event log (its own schema)
+  lib/sales/contracts/  ──  the implementation decides  ──  event log (its own schema)
                                                                           │
                                          reactions: read models, policies, effects (Oban jobs)
 
@@ -29,13 +29,13 @@ everything it needs at start.
           │ pages that need a person, /access: pipeline :signed_in ── EhosContract.Auth.Session
           │ a page's command: a context ── EhosContract.call/3, as the person ── dispatch
 
-  EHOS ── probes ──▶ KestrowSalesWeb.Health, port 4001: /health/live, /health/ready
+  EHOS ── probes ──▶ SalesWeb.Health, port 4001: /health/live, /health/ready
 ```
 
-- **The domain**, `lib/kestrow_sales/domain.ex` (`use EhosContract.Domain`), holds the words, the
+- **The domain**, `lib/sales/domain.ex` (`use EhosContract.Domain`), holds the words, the
   contexts and the actors. Its `name:` is the application's name in EHOS, and every capability
   and role is named after it.
-- **A contract** per business process, in `lib/kestrow_sales/contracts/`, declares the commands, the
+- **A contract** per business process, in `lib/sales/contracts/`, declares the commands, the
   events they may emit, the invariants, the queries and the promises. Its implementation is a
   module of the application's that `use`s the contract.
 - **A command** arrives at `/api/commands/<domain>.<command>` with a credential, which
@@ -53,22 +53,22 @@ everything it needs at start.
   arrives. `/access` is such a page: it shows the person their subject, the opaque
   identifier EHOS gives them, and which of the capabilities the contracts declare their roles
   grant. The home page, `/`, is public and links to it.
-- **The web layer** is `lib/kestrow_sales_web/`, whose own rules are in its `AGENTS.md`.
+- **The web layer** is `lib/sales_web/`, whose own rules are in its `AGENTS.md`.
 
 ## What starts, in what order
 
-The order in `lib/kestrow_sales/application.ex` is a contract, not a preference:
+The order in `lib/sales/application.ex` is a contract, not a preference:
 
 1. **The repo**, then **Oban**: the engine writes through the one and runs its reactions on the
    other.
-2. **`KestrowSales.InMemoryBus`**, which starts `EhosContract.Bus.Local`, the bus in memory, where
+2. **`Sales.InMemoryBus`**, which starts `EhosContract.Bus.Local`, the bus in memory, where
    `config/dev.exs` and `config/test.exs` name it, and nothing in production.
 3. **`EhosContract`**, which records at boot which version of the contracts is deployed, and
    starts each inbox's consumer on the bus.
 4. **`EhosContract.Auth`**, the key store: it loads EHOS's keys from its table, then from EHOS.
-5. **`KestrowSalesWeb.Health`**, ready once the application holds a key, since without one it refuses
+5. **`SalesWeb.Health`**, ready once the application holds a key, since without one it refuses
    every credential.
-6. **`KestrowSales.SignIn`**, the client people sign in with. It starts only where sign-in is
+6. **`Sales.SignIn`**, the client people sign in with. It starts only where sign-in is
    configured, which is in a release whose `ehos.yaml` declares `sign_in`.
 7. **The endpoint**, last, so nothing is served before the rest is up.
 
@@ -342,10 +342,14 @@ file that is the source rather than listing what is in it. -->
 
 ### Processes and contracts
 
+The sales domain lives in `lib/sales/` and the web interface in `lib/sales_web/`.
+The deployed identity `kestrow-sales` names existing events, grants and the publication
+field service consumes. The release and database retain their installation names.
+
 <!-- Each business process this application owns: its contract, who owns the process, what
 starts and ends a run of it, and the events it publishes to other applications. -->
 
-- **Quoting** (`lib/kestrow_sales/contracts/quoting.ex`, the process `inquiry_to_order`, owned by
+- **Quoting** (`lib/sales/contracts/quoting.ex`, the process `inquiry_to_order`, owned by
   Kestrow's head of sales): a run starts at an inquiry received and ends when the order is handed
   over, the customer declines, or the quote lapses. It publishes one event,
   `kestrow-sales.order_handed_over.v1`, the order an accepted quote becomes, keyed by its order
@@ -363,12 +367,12 @@ them. -->
 that reaches it, a link to its official documentation, and what happens when it is down. -->
 
 - **Anthropic's Messages API** (<https://docs.claude.com/en/api/messages>), which the effect
-  `read_inquiry` calls through the external `inquiry_reader`: `KestrowSales.InquiryReaderLLM`,
+  `read_inquiry` calls through the external `inquiry_reader`: `Sales.InquiryReaderLLM`,
   with Req, through the egress proxy, with the key EHOS gives as the secret `anthropic_api_key`.
   When it is down, or the key is not set, the phrase reader reads instead, so the inquiry is read
   all the same ([docs/quoting.md](docs/quoting.md), "The reader").
 - **`kestrow-field-service`**, the external `field_service`, called as the person signed in from
-  the pages, never from an effect (`KestrowSales.FieldService`): an installation estimate before
+  the pages, never from an effect (`Sales.FieldService`): an installation estimate before
   a quote is sent, and an order's progress when someone asks. When it is down, a quote cannot be
   estimated and the send page cannot read the order. The handover is no call: it leaves as the
   event above, and waits on the bus while field service is down.

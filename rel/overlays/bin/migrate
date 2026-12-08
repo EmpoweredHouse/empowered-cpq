@@ -2,4 +2,4 @@
 set -eu
 
 cd -P -- "$(dirname -- "$0")"
-exec ./kestrow_sales eval KestrowSales.Release.migrate
+exec ./kestrow_sales eval Sales.Release.migrate

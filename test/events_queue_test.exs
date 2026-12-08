@@ -4,7 +4,7 @@ defmodule EventsQueueTest do
   timer as Oban jobs in the queue `:events` (`EhosContract.EffectJob`, `EhosContract.TimerJob`).
   If Oban runs no such queue, the jobs wait in their table: the effect never happens, the timer
   never fires, and nothing fails. The other tests cannot see it, since a drain
-  (`KestrowSales.DataCase.drain/1`) runs the queue itself, so this one reads the queues Oban has
+  (`Sales.DataCase.drain/1`) runs the queue itself, so this one reads the queues Oban has
   in the test environment: a `queues:` that only production's configuration gives, in
   `config/prod.exs` or in `config/runtime.exs` under `config_env() == :prod`, is not read here.
   """

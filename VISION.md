@@ -1,6 +1,6 @@
-# KestrowSales
+# Sales
 
-KestrowSales: every inquiry priced or answered with a question the same morning, by rules the
+Sales: every inquiry priced or answered with a question the same morning, by rules the
 business can read.
 
 > Dan, a site manager in Leeds, emails at 08:40 for twelve FD60 double-leaf doorsets with vision
@@ -13,7 +13,7 @@ business can read.
 
 Kestrow & Sons Ltd makes engineered building products and installs them. Its sales desk turns an
 inquiry, written however the customer writes, into a configured, priced quote, and an accepted
-quote into an order its field service installs. KestrowSales is that desk's application. A reader
+quote into an order its field service installs. Sales is that desk's application. A reader
 fills the quote's form from the customer's words and says how sure it is of each value; the
 catalogue's rules, and only they, decide what the configuration is, what it is made of, what it
 costs and who must install it. A line nothing stops is priced without a person; a person sees
@@ -27,7 +27,7 @@ measures every quote against the promises made about it.
 <!-- ehos_app:vision -->
 ## Where this application sits
 
-KestrowSales is one part of a company's operating system built on
+Sales is one part of a company's operating system built on
 [EHOS](https://github.com/EmpoweredHouse/eh-os). EHOS turns business processes into applications
 with explicit rules, controlled access and a traceable history of every action, around one
 question: **does the deployed software still do what the company agreed it should do?** Tests say a
@@ -42,7 +42,7 @@ What that asks of an EHOS application:
 - **It owns one part of the business**: its process, its words, its rules and its data. No other
   application reads its data, and it reads no other's.
 - **Its process is an agreement written as code**: a domain and a contract per process, in
-  `lib/kestrow_sales/contracts/`, with the commands, the events they may emit, the rules that must
+  `lib/sales/contracts/`, with the commands, the events they may emit, the rules that must
   hold, and the promises made to the person who owns the process ("within three days of a case
   being opened, it is filed or flagged for review"). That person approves the contract.
 - **What happens is recorded in the same words**, and compared with the agreement for as long as
@@ -65,7 +65,7 @@ which its own principles below may narrow and never contradict:
 
 ## The process it owns
 
-Inquiry to order (`KestrowSales.Processes.InquiryToOrder`), owned by Kestrow's head of sales, who
+Inquiry to order (`Sales.Processes.InquiryToOrder`), owned by Kestrow's head of sales, who
 approves its contracts. A run starts when an inquiry is received, by email or WhatsApp, and ends
 when the order is handed over to field service, the customer declines, or the quote lapses
 unanswered after its 14 days. Two promises are measured: every inquiry is priced, or the customer

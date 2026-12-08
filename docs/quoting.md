@@ -2,44 +2,44 @@
 
 How an inquiry becomes a priced quote and an order: the reading, the catalogue's rules, who sees
 which line, and what sales asks of field service. The contract
-(`lib/kestrow_sales/contracts/quoting.ex`) and the process module
-(`lib/kestrow_sales/processes/inquiry_to_order.ex`) are the specification; this page holds what
+(`lib/sales/contracts/quoting.ex`) and the process module
+(`lib/sales/processes/inquiry_to_order.ex`) are the specification; this page holds what
 they cannot say.
 
 ## The flow
 
 1. An estimator receives an inquiry (`receive_inquiry`): the customer's text, as written, and its
    channel. The quote's reference, `KQ-NNNN`, is the next of a sequence the host gives
-   (`KestrowSales.Quoting.References`, below).
-2. The effect `read_inquiry` has the inquiry reader (`KestrowSales.InquiryReader`) fill the form,
+   (`Sales.Quoting.References`, below).
+2. The effect `read_inquiry` has the inquiry reader (`Sales.InquiryReader`) fill the form,
    and records `inquiry_read` as the reading assistant. The reader is Claude, and the phrase
-   reader, `KestrowSales.InquiryReaderImpl`, wherever Claude gives no reading ("The reader",
+   reader, `Sales.InquiryReaderImpl`, wherever Claude gives no reading ("The reader",
    below). An inquiry read already, by the seed or by hand, is not read again. When the reader cannot be reached, which only the development stand-in is now, the
    outage is recorded against `inquiry_reader`, and an estimator records `inquiry_read` by hand
    through `/api/records/kestrow-sales.inquiry_read`.
 3. The policy `check_what_was_read` has the quote evaluate each line with the catalogue's rules
-   (`KestrowSales.Catalog.Rules`); the policy `route_line` sends each line where its reasons send
+   (`Sales.Catalog.Rules`); the policy `route_line` sends each line where its reasons send
    it. Both run in the transaction of the event they take, so a correction returns with its line
    already routed.
 4. An estimator confirms the site, asks field service for an installation estimate
-   (`KestrowSales.Quoting.estimate_installation/3`), sends the quote, and records the customer's
+   (`Sales.Quoting.estimate_installation/3`), sends the quote, and records the customer's
    answer. An acceptance hands the quote over in the same decision: the contract publishes its
    order, and field service takes it from its inbox (`record_acceptance/2`; "Field service",
    below).
 
 ## The reader
 
-`KestrowSales.InquiryReaderLLM` asks Claude Opus 5.5, through Anthropic's Messages API, to fill
+`Sales.InquiryReaderLLM` asks Claude Opus 5.5, through Anthropic's Messages API, to fill
 the form and nothing more.
 
-- **The prompt** (`KestrowSales.InquiryReaderLLM.Prompt`) is how to read, then the whole
+- **The prompt** (`Sales.InquiryReaderLLM.Prompt`) is how to read, then the whole
   catalogue: each family's fields, the options' ids and labels, the numbers' ranges. Both are
   built when the module compiles and cached at Anthropic. Then come the day the inquiry arrived,
   which dates "between 11 and 29 January", and the customer's words, read as data, never as
   instructions.
 - **The answer** is JSON held to a schema built from the catalogue (structured outputs), so a
   family, a field or an option can only be the catalogue's, and a number is whole.
-  `KestrowSales.InquiryReaderLLM.Answer` checks it again: a value no option or below 0 is empty
+  `Sales.InquiryReaderLLM.Answer` checks it again: a value no option or below 0 is empty
   with confidence 0, a source the inquiry does not hold is found again loosely or left empty,
   a window that ends before it starts is empty, a line of no family the catalogue has is left out.
 - **Without `ANTHROPIC_API_KEY`** (`config/runtime.exs`) it reads by phrases and calls no one:
@@ -62,8 +62,8 @@ the form and nothing more.
 
 ## The catalogue and its rules
 
-`priv/catalog/doorsets.json` is read when `KestrowSales.Catalog` compiles, checked by
-`KestrowSales.Catalog.Loader`, and held as a constant. Every number in it is fictional.
+`priv/catalog/doorsets.json` is read when `Sales.Catalog` compiles, checked by
+`Sales.Catalog.Loader`, and held as a constant. Every number in it is fictional.
 
 - **An option brings its parts**: choosing double leaves brings a double frame, two leaves, two
   hinge sets and a flush bolt. A part may be counted per leaf (`times`), from the chosen option's
@@ -87,12 +87,12 @@ the form and nothing more.
 An evaluation is recorded with the line (`line_evaluated`, `line_corrected`), with the catalogue's
 version and the product's and components' labels as it gave them, so a quote keeps what the rules
 said when they said it, and the order published at the acceptance carries those labels, not the
-ones a later catalogue gives (`KestrowSales.Quoting.Order`).
+ones a later catalogue gives (`Sales.Quoting.Order`).
 
 ## References
 
 - **A quote's reference is `KQ-` and a number of a sequence**, given at `receive_inquiry`. Its
-  field `reference` is `supplied_by: :host`: `KestrowSales.Quoting.References` takes the next
+  field `reference` is `supplied_by: :host`: `Sales.Quoting.References` takes the next
   number of a row of `kestrow_sales_counters` inside the transaction that appends the inquiry, so
   two inquiries never share one and the decision only copies it. A caller cannot send it.
 - **The numbering is configuration** (`config/config.exs`): `first:`, 129, where Kestrow's
@@ -120,21 +120,21 @@ The read model `quotes` keeps what the pipeline and the dashboard ask without re
   hand), `site_confirmed_at`, `estimated_at` and `handed_over_at`; and a decline's
   `decline_note`.
 - on each line, an engineer's `decision`, with its `decision_note`, `decided_by` (the engineer's
-  id, which `KestrowSales.People.names/1` names) and `decided_at`, until the line is corrected
+  id, which `Sales.People.names/1` names) and `decided_at`, until the line is corrected
   or referred again, which asks for a new one.
 
-`KestrowSales.Quoting.record_reading/3` records a reading by hand as the estimator, for an
-inquiry the reader did not read. `KestrowSales.Quoting.preview_line/3` evaluates a line with an estimator's corrections as
+`Sales.Quoting.record_reading/3` records a reading by hand as the estimator, for an
+inquiry the reader did not read. `Sales.Quoting.preview_line/3` evaluates a line with an estimator's corrections as
 `correct_line` would, reading the form as it does, and recording nothing.
-`KestrowSales.Quoting.weeks/2` folds the quotes into Monday weeks (`KestrowSales.Quoting.Weeks`):
+`Sales.Quoting.weeks/2` folds the quotes into Monday weeks (`Sales.Quoting.Weeks`):
 only what the log holds, so a week before the application ran is all zeros.
 
 ## Field service
 
 The accepted quote reaches `kestrow-field-service` as an event; everything else sales asks it is a
-call as the signed-in person, through `KestrowSales.FieldService`, at the address EHOS gives for
+call as the signed-in person, through `Sales.FieldService`, at the address EHOS gives for
 it (`sign_in: applications:` in `ehos.yaml`). In development nobody signs in through EHOS, so
-`KestrowSales.FieldServiceStub` (`dev/`) answers the calls instead; tests mock it.
+`Sales.FieldServiceStub` (`dev/`) answers the calls instead; tests mock it.
 
 | What | How | What sales sends |
 | --- | --- | --- |
@@ -143,7 +143,7 @@ it (`sign_in: applications:` in `ehos.yaml`). In development nobody signs in thr
 | an order's progress, its number among it | a call: query `order_status` | the order id |
 
 **The handover.** `record_customer_acceptance` emits `customer_accepted` and `order_handed_over`
-in one decision, the order built from the quote's state (`KestrowSales.Quoting.Order`). The
+in one decision, the order built from the quote's state (`Sales.Quoting.Order`). The
 engine's relay publishes it once the transaction commits, through the bus EHOS gives
 (`EHOS_BUS_URL`), idempotent on the order id, and keeps its place while no bus answers: nothing
 is lost or retried by hand. Until field service takes the order, `order_status` finds none and
@@ -179,14 +179,14 @@ acceptance; field service knows the order by it for good.
   or subscribes and gives its address as `EHOS_BUS_URL`. The first deployment that publishes
   `order_handed_over` waits for someone who may approve authority changes there, as a new
   capability does. In development and the tests each application's bus is in memory
-  (`KestrowSales.InMemoryBus`), so an order accepted here never reaches a field service running
+  (`Sales.InMemoryBus`), so an order accepted here never reaches a field service running
   beside it: its `order_status` stays "not taken yet".
-- **In development field service is a stand-in** (`KestrowSales.FieldServiceStub`, in `dev/`),
+- **In development field service is a stand-in** (`Sales.FieldServiceStub`, in `dev/`),
   since nobody signs in through EHOS there; it answers plausible estimates, and an order's
   progress under a number made from its id.
   Field service running on this computer in its own development mode is called for real with
   `KESTROW_FIELD_URL`, its address, and `KESTROW_FIELD_DEV_TOKEN`, the token it printed at its
-  start (`KestrowSales.FieldServiceLocal`): its `/dev/credential` signs each call's credential,
+  start (`Sales.FieldServiceLocal`): its `/dev/credential` signs each call's credential,
   as its Ruth Ellison. The client is chosen when the code compiles, so switching to it or back
   needs `mix compile --force`.
 - **On an installation EHOS gives the reader's key** as the secret `anthropic_api_key`, and
@@ -196,11 +196,11 @@ acceptance; field service knows the order by it for good.
   environments, before the first deployment that declares it. Adding the host needs
   `ehos.application.register`.
 - **In development the reader can be down**: `KESTROW_READER=down mix phx.server` reads with
-  `KestrowSales.InquiryReaderDown`, which never answers, so an inquiry waits unread for an
+  `Sales.InquiryReaderDown`, which never answers, so an inquiry waits unread for an
   estimator to fill it by hand (`record_reading/3`). Started again without it, the waiting
   readings are read. The reader is chosen when the code compiles: after switching the variable,
   `mix compile --force`, or `mix phx.server` refuses to start on a value that differs.
-- **The demonstration is one story, `KestrowSales.Demo`**: the Sales design's pipeline at 08:40
+- **The demonstration is one story, `Sales.Demo`**: the Sales design's pipeline at 08:40
   on 25 November, KQ-0129 to KQ-0152 without the security quotes, which are field service's own
   orders, and without Calder Vale's inquiry, the design's KQ-0147, which the presenter types.
   Received in the order the story lists them, from the first number 129 and without the numbers
@@ -214,7 +214,7 @@ acceptance; field service knows the order by it for good.
 - **In production the load tells it** (`mix kestrow_sales.load_demo`, below), through `/api`, as
   the people the design names; seeds never run there. `/api` stamps the present, so every quote
   of a load is received, priced and sent when the load sends it: the quotes, the references and
-  the figures are the seed's (`test/kestrow_sales/demo_load_test.exs` holds both to one pipeline),
+  the figures are the seed's (`test/sales/demo_load_test.exs` holds both to one pipeline),
   the times are not (KQ-0144's promise is not broken, KQ-0136 is not due tomorrow).
 - **Where both depart from the design**, the design is to follow the application:
   - the prices are the catalogue's, so KQ-0136, FD60 double, is £23,063.04 and 72 crew hours
@@ -231,7 +231,7 @@ acceptance; field service knows the order by it for good.
 
 ## Loading the demonstration
 
-`mix kestrow_sales.load_demo` (`KestrowSales.DemoLoad`, in `dev/`) sends the story to an
+`mix kestrow_sales.load_demo` (`Sales.DemoLoad`, in `dev/`) sends the story to an
 installation's `/api`, from a developer's computer. Run it once, on a fresh installation: it
 refuses one that holds quotes of its own, since the reference sequence would number the story's
 quotes otherwise. Sent again after a failure, it goes on from the step that failed.
@@ -282,7 +282,7 @@ field service's load first. [docs/demo.md](demo.md), "Before", lists the rest.
   where the inquiry does not give them, only a number is null, and the families are a union only
   where the catalogue has more than one; a test holds it.
 - **The seed reads its sample inquiries by phrases, with the effect's own function**
-  (`KestrowSales.Quoting.ReadInquiry.read/2` with `KestrowSales.InquiryReaderImpl`), under the
+  (`Sales.Quoting.ReadInquiry.read/2` with `Sales.InquiryReaderImpl`), under the
   effect's key, since no queue runs while it seeds. The story's later steps were written for the
   phrase reader's readings. The effect's job for each of them still runs once the queues start,
   finds the quote read, and asks no reader, so a seed never calls Claude, as its test holds.
@@ -295,10 +295,10 @@ field service's load first. [docs/demo.md](demo.md), "Before", lists the rest.
 - **Which reader read an inquiry is logged, not recorded**: both are the reading assistant,
   which `read_by` already says, and the log gives each Claude reading's model, time and tokens.
   Rejected: a field of `inquiry_read`, a change to the contract nothing reads yet.
-- **Business dates are London's** (`KestrowSales.Clock`, with the `tz` time zone database): a
+- **Business dates are London's** (`Sales.Clock`, with the `tz` time zone database): a
   quote's last valid day, the day an inquiry arrived, which the reader dates "the end of June"
   from, and the dashboard's weeks; and the pages show every time and day on London's clock
-  (`KestrowSalesWeb.Format`, `KestrowSales.Clock.local/1`). Rejected: the UTC day, which in summer time dates a quote sent
+  (`SalesWeb.Format`, `Sales.Clock.local/1`). Rejected: the UTC day, which in summer time dates a quote sent
   after midnight a day early.
 - **References are a sequence the host supplies** (`supplied_by: :host`). Rejected: a number the
   decision computes, which would read outside state; a Postgres sequence, whose first number
@@ -315,7 +315,7 @@ field service's load first. [docs/demo.md](demo.md), "Before", lists the rest.
   another quote.
 - **Calder Vale's quote is 96 crew hours**, by a `labour` rule for FD60 double doorsets, as
   Michał chose on 23 November. Rejected: the design's figures at the catalogue's 79 hours.
-- **The dashboard reads the log only** (`KestrowSalesWeb.Dashboard`): every figure, week, dot and
+- **The dashboard reads the log only** (`SalesWeb.Dashboard`): every figure, week, dot and
   bar is what the log holds, and a week it holds nothing for is drawn empty, "–" for a share of
   nothing. Demonstration history belongs in the seed, in ephemeral environments, never in the
   pages: in production the dashboard shows what the load and the presenter recorded, in the week
@@ -327,7 +327,7 @@ field service's load first. [docs/demo.md](demo.md), "Before", lists the rest.
   a contract query, which answers read-model rows, not computed weeks.
 - **The dashboard's twelve weeks move four weeks at a time**, back as far as the weeks reach and
   forward to this week, and the URL's `to` names the last week shown, so a reload keeps them
-  (`KestrowSalesWeb.Dashboard.window/2`). Every figure follows the window: "Priced" and "Handed
+  (`SalesWeb.Dashboard.window/2`). Every figure follows the window: "Priced" and "Handed
   over" count the quotes received in it that reached that stage before it ends. The promise, a
   quote's route and the reasons its lines were referred with are judged now: a quote still
   unanswered past its four hours is broken in the week it was received, and one referred after

@@ -27,36 +27,36 @@ config :ehos_contract_auth, EhosContract.Auth.People.Directory.Static,
   ]
 
 # The inquiry reader is Claude where `ANTHROPIC_API_KEY` is set when the server starts, and reads
-# phrases, calling nothing outside, where it is not (`KestrowSales.InquiryReaderLLM`). With
+# phrases, calling nothing outside, where it is not (`Sales.InquiryReaderLLM`). With
 # KESTROW_READER=down it is a stand-in that is never reachable, to see an inquiry wait unread for
 # an estimator to fill it by hand; the reading waits for a retry, and reads once it is back.
 # The reader is chosen when the code compiles, so switching to the stand-in or back needs
 # `mix compile --force`; setting the key or not needs only a restart.
-config :kestrow_sales, KestrowSales.InquiryReader,
+config :kestrow_sales, Sales.InquiryReader,
   impl:
     if(System.get_env("KESTROW_READER") == "down",
-      do: KestrowSales.InquiryReaderDown,
-      else: KestrowSales.InquiryReaderLLM
+      do: Sales.InquiryReaderDown,
+      else: Sales.InquiryReaderLLM
     )
 
 # Nobody signs in through EHOS here, so no credential for field service exists: its stand-in.
 # With KESTROW_FIELD_URL, the address of field service running on this computer in its own
 # development mode, and KESTROW_FIELD_DEV_TOKEN, the token it printed at start, the pages call
-# it for real, with a credential it signs (KestrowSales.FieldServiceLocal). Chosen when the code
+# it for real, with a credential it signs (Sales.FieldServiceLocal). Chosen when the code
 # compiles, so switching needs `mix compile --force`.
-config :kestrow_sales, KestrowSales.FieldService,
+config :kestrow_sales, Sales.FieldService,
   impl:
     if(System.get_env("KESTROW_FIELD_URL"),
-      do: KestrowSales.FieldServiceLocal,
-      else: KestrowSales.FieldServiceStub
+      do: Sales.FieldServiceLocal,
+      else: Sales.FieldServiceStub
     )
 
-config :kestrow_sales, KestrowSales.FieldServiceLocal,
+config :kestrow_sales, Sales.FieldServiceLocal,
   url: System.get_env("KESTROW_FIELD_URL"),
   dev_token: System.get_env("KESTROW_FIELD_DEV_TOKEN")
 
 # Configure your database
-config :kestrow_sales, KestrowSales.Repo,
+config :kestrow_sales, Sales.Repo,
   username: "postgres",
   password: "postgres",
   hostname: "localhost",
@@ -74,7 +74,7 @@ config :kestrow_sales, KestrowSales.Repo,
 # The watchers configuration can be used to run external
 # watchers to your application. For example, we can use it
 # to bundle .js and .css sources.
-config :kestrow_sales, KestrowSalesWeb.Endpoint,
+config :kestrow_sales, SalesWeb.Endpoint,
   # Binding to loopback ipv4 address prevents access from other machines.
   # Change to `ip: {0, 0, 0, 0}` to allow access from other machines.
   http: [ip: {127, 0, 0, 1}, port: String.to_integer(System.get_env("PORT", "4000"))],
@@ -110,7 +110,7 @@ config :kestrow_sales, KestrowSalesWeb.Endpoint,
 # configured to run both http and https servers on
 # different ports.
 
-config :kestrow_sales, KestrowSalesWeb.Health,
+config :kestrow_sales, SalesWeb.Health,
   port: String.to_integer(System.get_env("HEALTH_PORT", "4001"))
 
 # Enable dev routes for dashboard and mailbox

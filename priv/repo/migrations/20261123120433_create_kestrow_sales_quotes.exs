@@ -1,6 +1,6 @@
-defmodule KestrowSales.Repo.Migrations.CreateKestrowSalesQuotes do
+defmodule Sales.Repo.Migrations.CreateSalesQuotes do
   @moduledoc """
-  The table of read model `:quotes` of `KestrowSales.Contracts.Quoting`,
+  The table of read model `:quotes` of `Sales.Contracts.Quoting`,
   generated from its declaration by `mix ehos_contract.gen.migration`. Edit it as any
   migration; `EhosContract.Testing.assert_read_model_tables/1` holds the table to the
   contract from here on.

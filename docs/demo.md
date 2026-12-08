@@ -22,7 +22,7 @@ Once, a day or less before ([docs/quoting.md](quoting.md), "Loading the demonstr
 - the presenter is signed in to the console, and to sales as Ruth Ellison (estimator, and field
   service's `sales_coordinator`), and has field service's planner role there too, in a second
   tab;
-- Calder Vale's inquiry is at hand to paste (`KestrowSales.Demo.typed_inquiry/0`).
+- Calder Vale's inquiry is at hand to paste (`Sales.Demo.typed_inquiry/0`).
 
 ## The script
 

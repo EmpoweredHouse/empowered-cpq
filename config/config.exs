@@ -7,33 +7,36 @@
 # General application configuration
 import Config
 
-config :kestrow_sales, KestrowSales.Clock, impl: KestrowSales.ClockImpl
-# Kestrow works in London: business dates are London's (`KestrowSales.Clock`).
+config :kestrow_sales, Sales.Clock, impl: Sales.ClockImpl
+# Kestrow works in London: business dates are London's (`Sales.Clock`).
 config :elixir, :time_zone_database, Tz.TimeZoneDatabase
-config :kestrow_sales, KestrowSales.Seed, production_environments: ["production"]
-config :kestrow_sales, KestrowSales.Access, impl: KestrowSales.AccessImpl
+config :kestrow_sales, Sales.Seed, production_environments: ["production"]
+config :kestrow_sales, Sales.Access, impl: Sales.AccessImpl
 # The inquiry reader is Claude where `ANTHROPIC_API_KEY` is set (`config/runtime.exs`), and the
-# phrase reader where it is not, or where Claude gives no reading (`KestrowSales.InquiryReaderLLM`).
-config :kestrow_sales, KestrowSales.InquiryReader, impl: KestrowSales.InquiryReaderLLM
-config :kestrow_sales, KestrowSales.People, impl: KestrowSales.PeopleImpl
-config :kestrow_sales, KestrowSales.FieldService, impl: KestrowSales.FieldServiceImpl
+# phrase reader where it is not, or where Claude gives no reading (`Sales.InquiryReaderLLM`).
+config :kestrow_sales, Sales.InquiryReader, impl: Sales.InquiryReaderLLM
+config :kestrow_sales, Sales.People, impl: Sales.PeopleImpl
+config :kestrow_sales, Sales.FieldService, impl: Sales.FieldServiceImpl
 
 # The first quote reference, KQ-0129, where Kestrow's numbering continues, and the numbers after it
 # that Kestrow gave quotes this application does not hold: the demonstration's quotes then have
 # the numbers the Sales design shows.
-config :kestrow_sales, KestrowSales.Quoting.References,
+config :kestrow_sales, Sales.Quoting.References,
   first: 129,
   skip: [130, 131, 132, 133, 134, 135, 137, 139, 141, 143]
 
 config :logger, translator_inspect_opts: [limit: 0, printable_limit: 0]
 config :opentelemetry, traces_exporter: :none
-config :kestrow_sales, KestrowSalesWeb.Health, port: 4001
+config :kestrow_sales, SalesWeb.Health, port: 4001
 
 config :ehos_contract,
   applications: [:kestrow_sales],
-  repo: KestrowSales.Repo,
+  repo: Sales.Repo,
   authorizer: EhosContract.Auth,
-  supplier: KestrowSales.Quoting.References
+  supplier: Sales.Quoting.References
+
+# Keep the deployed metrics and trace names when the repo module moves.
+config :kestrow_sales, Sales.Repo, telemetry_prefix: [:kestrow_sales, :repo]
 
 config :kestrow_sales, Oban,
   engine: Oban.Engines.Basic,
@@ -41,21 +44,21 @@ config :kestrow_sales, Oban,
   queues: [default: 10, events: 10],
   lifeline: [rescue_after: {2, :hours}],
   pruner: [max_age: {1, :day}],
-  repo: KestrowSales.Repo
+  repo: Sales.Repo
 
 config :kestrow_sales,
-  ecto_repos: [KestrowSales.Repo],
+  ecto_repos: [Sales.Repo],
   generators: [timestamp_type: :utc_datetime]
 
 # Configure the endpoint
-config :kestrow_sales, KestrowSalesWeb.Endpoint,
+config :kestrow_sales, SalesWeb.Endpoint,
   url: [host: "localhost"],
   adapter: Bandit.PhoenixAdapter,
   render_errors: [
-    formats: [html: KestrowSalesWeb.ErrorHTML, json: KestrowSalesWeb.ErrorJSON],
+    formats: [html: SalesWeb.ErrorHTML, json: SalesWeb.ErrorJSON],
     layout: false
   ],
-  pubsub_server: KestrowSales.PubSub,
+  pubsub_server: Sales.PubSub,
   live_view: [signing_salt: "t2btJERc"],
   http: [port: 4000, http_2_options: [enabled: false]]
 
@@ -71,7 +74,7 @@ config :phoenix_live_view,
 #
 # For production it's recommended to configure a different adapter
 # at the `config/runtime.exs`.
-config :kestrow_sales, KestrowSales.Mailer, adapter: Swoosh.Adapters.Local
+config :kestrow_sales, Sales.Mailer, adapter: Swoosh.Adapters.Local
 
 # Configure esbuild (the version is required)
 config :esbuild,

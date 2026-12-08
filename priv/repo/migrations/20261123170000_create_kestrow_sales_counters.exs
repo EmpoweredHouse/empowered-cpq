@@ -1,7 +1,7 @@
-defmodule KestrowSales.Repo.Migrations.CreateKestrowSalesCounters do
+defmodule Sales.Repo.Migrations.CreateSalesCounters do
   @moduledoc """
   The application's own counters, one row each: the last quote reference given
-  (`KestrowSales.Quoting.References`). Not the engine's: nothing in the log reads it.
+  (`Sales.Quoting.References`). Not the engine's: nothing in the log reads it.
   """
 
   use Ecto.Migration

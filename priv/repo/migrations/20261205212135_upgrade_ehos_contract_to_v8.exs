@@ -1,4 +1,4 @@
-defmodule KestrowSales.Repo.Migrations.UpgradeEhosContractToV8 do
+defmodule Sales.Repo.Migrations.UpgradeEhosContractToV8 do
   use Ecto.Migration
 
   def up, do: EhosContract.Migrations.up(version: 8)

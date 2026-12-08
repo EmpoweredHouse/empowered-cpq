@@ -7,17 +7,17 @@ the application's win, and say why.
 
 These rules are for the code that is not a contract's part: a way out to another system, a
 context, a form, a query, a page, a job, a test. A contract's part follows
-[lib/kestrow_sales/contracts/AGENTS.md](../lib/kestrow_sales/contracts/AGENTS.md). The `ehos-app:elixir`
+[lib/sales/contracts/AGENTS.md](../lib/sales/contracts/AGENTS.md). The `ehos-app:elixir`
 skill explains each rule with an example; this file is what holds here.
 
 ## Behaviours
 
 - **A collaborator a caller's test replaces is a behaviour**: every way out of the application (an
   outside system, EHOS's APIs, mail), and every module of its own whose callers' tests should not
-  run it, such as a context a page calls. `KestrowSales.<Name>` declares its `@callback`s and
-  `current/0`, which reads the implementation from configuration; `KestrowSales.<Name>Impl` is
+  run it, such as a context a page calls. `Sales.<Name>` declares its `@callback`s and
+  `current/0`, which reads the implementation from configuration; `Sales.<Name>Impl` is
   the real one, in the same file. Callers call `<Name>.current().fun(...)`.
-  `lib/kestrow_sales/clock.ex` is one, the clock.
+  `lib/sales/clock.ex` is one, the clock.
 - **Every `@callback` has a `@doc`**: what it does, what it answers and how it fails.
   `test/callback_docs_test.exs` holds this.
 - **None for a contract's part**, which already implements the behaviour its contract generates: a
@@ -29,7 +29,7 @@ skill explains each rule with an example; this file is what holds here.
   `config/config.exs` names the real implementation, and `config/test.exs` the mock.
 - **The clock, randomness, generated ids and the process environment are ways out** where a test
   must say what they return. `config/runtime.exs` reads environment variables; code that must
-  read one at run time does so through `KestrowSales.Env`, a behaviour of the application's own
+  read one at run time does so through `Sales.Env`, a behaviour of the application's own
   whose `EnvImpl` calls `System.get_env/1`, never `System.get_env` in `lib/`.
 - **A call that acts on an outside system as a step of a process is a contract's effect**, which
   `calls:` an `external` the domain declares; the client the effect calls is the way out.
@@ -49,8 +49,8 @@ skill explains each rule with an example; this file is what holds here.
   the invariants; a changeset checks input, never whether a command may happen.
 - **A context is the application's API for one area.** Every public function has a `@spec`; one
   that can fail returns `{:ok, value}` or `{:error, reason}`, one that cannot returns its value.
-- **Each area is a boundary.** `lib/kestrow_sales.ex` exports what the web and the application
-  call, the web depends on it alone, and `KestrowSales.Repo` is a boundary of its own, so the
+- **Each area is a boundary.** `lib/sales.ex` exports what the web and the application
+  call, the web depends on it alone, and `Sales.Repo` is a boundary of its own, so the
   web never reaches it. A new context declares `use Boundary, deps: [...]` in its root module,
   listing the siblings it uses, and the root exports it once the web calls it;
   `mix compile --warnings-as-errors` fails on a reference no boundary allows.
@@ -85,24 +85,24 @@ it is the router's pipelines' and the context's, which takes the actor.
 
 ## This application's rules
 
-- **Behaviours**: `KestrowSales.InquiryReader`, the external `inquiry_reader`, which has two
-  real implementations. `KestrowSales.InquiryReaderLLM`, in a file of its own, is the configured
-  one and reads with Claude over HTTP. `KestrowSales.InquiryReaderImpl`, beside the behaviour, is
+- **Behaviours**: `Sales.InquiryReader`, the external `inquiry_reader`, which has two
+  real implementations. `Sales.InquiryReaderLLM`, in a file of its own, is the configured
+  one and reads with Claude over HTTP. `Sales.InquiryReaderImpl`, beside the behaviour, is
   the phrase reader, a pure module that code names directly where it means the phrases and no
   other reader; and
-  `KestrowSales.FieldService`, the external `field_service`, called over HTTP as the person.
+  `Sales.FieldService`, the external `field_service`, called over HTTP as the person.
   Both are mocked in `test/support/mocks.ex`; the reader's mock defaults to the phrase reader,
   which reaches nothing outside the application.
 - **`dev/` holds a stand-in for another system** where development cannot reach it:
-  `KestrowSales.FieldServiceStub`, compiled in development and tests (`elixirc_paths/1`), never in
+  `Sales.FieldServiceStub`, compiled in development and tests (`elixirc_paths/1`), never in
   a release. This narrows "only real implementations live in `lib/`": a stand-in a person uses
   while developing is not a test's double, so it is not in `test/support/` either. It also holds
   the tools a developer runs from a shell, which no release needs: the demonstration's load
-  (`mix kestrow_sales.load_demo`, `KestrowSales.DemoLoad`), which may read the environment as a
+  (`mix kestrow_sales.load_demo`, `Sales.DemoLoad`), which may read the environment as a
   Mix task does.
 - **A way out's own test stubs its HTTP with Req's `plug:` option, given as an argument**
-  (`KestrowSales.InquiryReaderLLM.read/3`, `KestrowSales.DemoLoad.run/2`), never through
+  (`Sales.InquiryReaderLLM.read/3`, `Sales.DemoLoad.run/2`), never through
   configuration: the stub is the test's own, so the test stays `async`. Its callers' tests mock
   its behaviour as usual.
-- **The catalogue is read at compile time** (`KestrowSales.Catalog`), so a decision that reads it
+- **The catalogue is read at compile time** (`Sales.Catalog`), so a decision that reads it
   stays pure; changing `priv/catalog/doorsets.json` recompiles it.

@@ -1,4 +1,4 @@
-defmodule KestrowSales.Repo.Migrations.AddStepsTimesToKestrowSalesQuotes do
+defmodule Sales.Repo.Migrations.AddStepsTimesToSalesQuotes do
   @moduledoc """
   What the pages print of each step on the read model `:quotes`: when the inquiry was read and by
   whom, the writer's role, when the site was confirmed, the estimate recorded and the order
