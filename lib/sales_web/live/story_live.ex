@@ -425,7 +425,7 @@ defmodule SalesWeb.StoryLive do
       <%!-- Labels --%>
       <div style="position: absolute; left: 64px; top: 48px; width: 900px">
         <p class="eh-eyebrow">
-          Kestrow &amp; Sons Ltd · fire and security doorsets · the Midlands and the North
+          Configure, price, quote · fire and security doorsets
         </p>
       </div>
       <div style="position: absolute; left: 64px; top: 70px; width: 900px; font-size: 40px; font-weight: 500; letter-spacing: -0.03em; line-height: 1.1; color: var(--text-primary)">
@@ -436,7 +436,7 @@ defmodule SalesWeb.StoryLive do
       </div>
       <div style="position: absolute; left: 1100px; top: 52px; width: 276px; text-align: right; display: flex; flex-direction: column; gap: 4px">
         <span class="eh-record">Story date · Wed 25 Nov 2026</span>
-        <span class="eh-caption" style="font-size: 12px">Fictional company, people and figures</span>
+        <span class="eh-caption" style="font-size: 12px">Sample inquiries and prices</span>
       </div>
 
       <div style="position: absolute; left: 84px; top: 180px; width: 600px; display: flex; align-items: baseline; gap: 12px">

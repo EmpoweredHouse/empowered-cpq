@@ -4,7 +4,7 @@ defmodule Sales.Demo do
   pipeline shows at 08:40, KQ-0129 to KQ-0152 without the security quotes, which are field
   service's own orders, and without Calder Vale's, the design's KQ-0147. That one is the
   demonstration itself: the presenter types it, and it goes the whole way from there, numbered
-  next, KQ-0152. Every company, person and figure is made up.
+  next, KQ-0152. The walkthrough uses sample contacts and figures.
 
   One story, told two ways: `Sales.Seed` issues each step as the seed's actor, stamped at
   its time in the story moved to the present, and `mix kestrow_sales.load_demo` sends it to `/api`

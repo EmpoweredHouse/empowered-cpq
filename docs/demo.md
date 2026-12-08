@@ -3,8 +3,7 @@
 The steps a presenter follows on Kestrow's installation, <https://ehos.kestrow.empowered.house/>:
 one inquiry read, priced, estimated, sent and accepted in sales, the accepted quote crossing to
 field service as an event, the order there, and the arrow between the two applications in EHOS's
-console. Kestrow & Sons is an invented company; every person and figure is made up. It takes about
-ten minutes.
+console. The walkthrough takes about ten minutes and uses sample inquiries and prices.
 
 ## Before
 

@@ -11,9 +11,9 @@ business can read.
 > "about 10 fire doors, standard size, some with glass" is not guessed at: an estimator gets the
 > three questions to ask it, already written.
 
-Kestrow & Sons Ltd makes engineered building products and installs them. Its sales desk turns an
+The model draws on the experience of domain experts who sell engineered building products. A sales desk turns an
 inquiry, written however the customer writes, into a configured, priced quote, and an accepted
-quote into an order its field service installs. Sales is that desk's application. A reader
+quote into an order field service installs. A reader
 fills the quote's form from the customer's words and says how sure it is of each value; the
 catalogue's rules, and only they, decide what the configuration is, what it is made of, what it
 costs and who must install it. A line nothing stops is priced without a person; a person sees
@@ -65,7 +65,7 @@ which its own principles below may narrow and never contradict:
 
 ## The process it owns
 
-Inquiry to order (`Sales.Processes.InquiryToOrder`), owned by Kestrow's head of sales, who
+Inquiry to order (`Sales.Processes.InquiryToOrder`), owned by the head of sales, who
 approves its contracts. A run starts when an inquiry is received, by email or WhatsApp, and ends
 when the order is handed over to field service, the customer declines, or the quote lapses
 unanswered after its 14 days. Two promises are measured: every inquiry is priced, or the customer
