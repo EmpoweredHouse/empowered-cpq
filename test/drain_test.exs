@@ -1,6 +1,6 @@
 defmodule DrainTest do
   @moduledoc """
-  A test drains through `KestrowSales.DataCase.drain/1`, at the time `KestrowSales.Clock` gives
+  A test drains through `Sales.DataCase.drain/1`, at the time `Sales.Clock` gives
   (TESTING.md): a drain on the real clock fires the timers of a story fixed in the past.
   """
 
@@ -20,7 +20,7 @@ defmodule DrainTest do
           do: path
 
     assert strays == [],
-           "Drain with drain/1 (KestrowSales.DataCase), not EhosContract.Testing.drain: " <>
+           "Drain with drain/1 (Sales.DataCase), not EhosContract.Testing.drain: " <>
              inspect(strays)
   end
 end

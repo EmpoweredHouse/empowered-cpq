@@ -11,13 +11,13 @@ needs:
     version: ">= 16"
     migrate: [/app/bin/migrate]
     # Run in an ephemeral environment only, never in production, after the migration and at
-    # every start, so it must be idempotent: priv/repo/seeds.exs, through KestrowSales.Seed.
-    seed: [/app/bin/kestrow_sales, eval, "KestrowSales.Seed.run()"]
+    # every start, so it must be idempotent: priv/repo/seeds.exs, through Sales.Seed.
+    seed: [/app/bin/kestrow_sales, eval, "Sales.Seed.run()"]
   # The company's people, read by the application itself (eh-os D-81): a credential names a person
   # by an id only, and the pages show their name. EHOS answers only once someone who manages
   # people agrees, for each environment.
   people: read
-  # The inquiry reader's key at Anthropic, given as ANTHROPIC_API_KEY (KestrowSales.InquiryReaderLLM).
+  # The inquiry reader's key at Anthropic, given as ANTHROPIC_API_KEY (Sales.InquiryReaderLLM).
   # A deployment is refused while an environment has no value for it: set one in each environment,
   # and as the template's default for the ephemeral ones, before deploying.
   secrets:
@@ -46,7 +46,7 @@ serves:
 # this application's credential alone; `applications:` names the others the pages call as the
 # person, each of which agrees on its own side in EHOS first. Field service is asked for
 # installation estimates, takes accepted quotes as orders, and reports their progress
-# (`KestrowSales.FieldService`).
+# (`Sales.FieldService`).
 sign_in:
   applications: [kestrow-field-service]
 health:

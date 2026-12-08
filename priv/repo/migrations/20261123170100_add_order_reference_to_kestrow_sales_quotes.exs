@@ -1,4 +1,4 @@
-defmodule KestrowSales.Repo.Migrations.AddOrderReferenceToKestrowSalesQuotes do
+defmodule Sales.Repo.Migrations.AddOrderReferenceToSalesQuotes do
   @moduledoc "Field service's number of a handed-over quote's order, on the read model `:quotes`."
 
   use Ecto.Migration

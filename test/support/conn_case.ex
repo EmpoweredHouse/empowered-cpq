@@ -1,4 +1,4 @@
-defmodule KestrowSalesWeb.ConnCase do
+defmodule SalesWeb.ConnCase do
   @moduledoc """
   This module defines the test case to be used by
   tests that require setting up a connection.
@@ -11,7 +11,7 @@ defmodule KestrowSalesWeb.ConnCase do
   we enable the SQL sandbox, so changes done to the database
   are reverted at the end of every test. If you are using
   PostgreSQL, you can even run database tests asynchronously
-  by setting `use KestrowSalesWeb.ConnCase, async: true`, although
+  by setting `use SalesWeb.ConnCase, async: true`, although
   this option is not recommended for other databases.
   """
 
@@ -19,26 +19,26 @@ defmodule KestrowSalesWeb.ConnCase do
   use Boundary, top_level?: true, check: [in: false, out: false]
   use ExUnit.CaseTemplate
 
-  setup {KestrowSales.Mocks, :setup_mocks}
+  setup {Sales.Mocks, :setup_mocks}
 
   using do
     quote do
       # The default endpoint for testing
-      @endpoint KestrowSalesWeb.Endpoint
+      @endpoint SalesWeb.Endpoint
 
-      use KestrowSalesWeb, :verified_routes
+      use SalesWeb, :verified_routes
 
       # Import conveniences for testing with connections
       import Plug.Conn
       import Phoenix.ConnTest
-      import KestrowSalesWeb.ConnCase
-      import KestrowSales.DataCase, only: [drain: 0, drain: 1]
-      import KestrowSales.Factories
+      import SalesWeb.ConnCase
+      import Sales.DataCase, only: [drain: 0, drain: 1]
+      import Sales.Factories
     end
   end
 
   setup tags do
-    KestrowSales.DataCase.setup_sandbox(tags)
+    Sales.DataCase.setup_sandbox(tags)
     {:ok, conn: Phoenix.ConnTest.build_conn()}
   end
 end

@@ -1,7 +1,7 @@
 defmodule Mix.Tasks.KestrowSales.ReadInquiry do
   @shortdoc "Reads an inquiry with Claude, as the inquiry reader does, and prints what it read"
   @moduledoc """
-  Reads an inquiry with Claude, for real, as `KestrowSales.InquiryReaderLLM` does, and prints the
+  Reads an inquiry with Claude, for real, as `Sales.InquiryReaderLLM` does, and prints the
   reading, the model that answered, how long it took, and the tokens it used with what they cost.
   It never reads by phrases: a failure is printed by its kind, and the task exits with 1.
 
@@ -13,15 +13,15 @@ defmodule Mix.Tasks.KestrowSales.ReadInquiry do
   shell, and sends Anthropic the inquiry's text.
 
     * `--demo` reads Calder Vale's inquiry, which the presenter types
-      (`KestrowSales.Demo.typed_inquiry/0`); a path reads the text of that file.
+      (`Sales.Demo.typed_inquiry/0`); a path reads the text of that file.
     * `--received` is the day the inquiry arrived, as an ISO date; today, London's, by default.
     * `--deadline` gives the call that many milliseconds instead of the reader's 12,000, to see
       how long Claude takes where it takes longer.
     * `--record PATH` writes Anthropic's whole answer to `PATH`: the answer
-      `test/kestrow_sales/inquiry_reader_llm_test.exs` reads is
+      `test/sales/inquiry_reader_llm_test.exs` reads is
       `test/fixtures/inquiry_reader_llm/calder_vale.json`, written by hand until it is recorded. It holds the words Claude quoted from
       the inquiry, so record only an inquiry that is made up, as the demonstration's are.
-    * `--story` reads every inquiry of the demonstration's story (`KestrowSales.Demo`) on the
+    * `--story` reads every inquiry of the demonstration's story (`Sales.Demo`) on the
       day it is received there, with Claude and with phrases, and prints where the two differ: a
       value, a confidence on the other side of the catalogue's `min_confidence`, the number of
       lines, the site, the window or who wrote. The story's later steps were written for the
@@ -31,10 +31,10 @@ defmodule Mix.Tasks.KestrowSales.ReadInquiry do
   The prices it counts with are Anthropic's for Claude Opus 5.5 on 24 November 2026.
   """
 
-  use Boundary, classify_to: KestrowSales
+  use Boundary, classify_to: Sales
   use Mix.Task
 
-  alias KestrowSales.{Catalog, Clock, Demo, InquiryReaderImpl, InquiryReaderLLM}
+  alias Sales.{Catalog, Clock, Demo, InquiryReaderImpl, InquiryReaderLLM}
 
   # US dollars per million tokens: input, a read from the cache, a write to it (five minutes), and
   # output.

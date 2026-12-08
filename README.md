@@ -1,23 +1,25 @@
 # Empowered CPQ
 
-Empowered CPQ is a configure, price, quote (CPQ) demo for Kestrow & Sons, a fictional
-manufacturer and installer of engineered building products. A customer asks for fire doors in
-their own words. Kestrow's catalogue determines which parts each doorset needs and what it
+Empowered CPQ models how a sales desk configures, prices and quotes engineered products.
+The model draws on the experience of domain experts. A company can include it in its own
+operating system and adapt the catalogue, approval rules and customer commitments to match
+how its sales team works.
+
+The doorset example follows an inquiry through to an order. A customer asks for fire doors
+in their own words. The catalogue determines which parts each doorset needs and what it
 costs to supply and install. When the customer accepts the quote, sales hands the order to
 field service.
 
-The demo shows how to build an application around one company's business contract on EHOS.
-Kestrow's contract specifies who can approve a non-standard doorset and what sales promises
-the customer. For example, each inquiry must receive a price or a request for missing details
-within four hours. EHOS checks the recorded events against that promise. Another manufacturer
-can use this example as a starting point for its own catalogue, approval rules and commitments.
+The quoting contract defines who can approve a non-standard doorset. The sales process also
+sets a four-hour deadline to price an inquiry or ask for missing details. EHOS checks the
+recorded events against that promise.
 
-[Follow the ten-minute demo](docs/demo.md) or [read the quoting contract](lib/kestrow_sales/contracts/quoting.ex).
+[Follow the ten-minute demo](docs/demo.md) or [read the quoting contract](lib/sales/contracts/quoting.ex).
 
 <!-- ehos_app:readme -->
 This application runs on [EHOS](https://github.com/EmpoweredHouse/eh-os), a platform for the
 software a company runs its business on. Its business rules are written as contracts, in
-`lib/kestrow_sales/contracts/`. EHOS deploys it from what `ehos.yaml` declares, and every action
+`lib/sales/contracts/`. EHOS deploys it from what `ehos.yaml` declares, and every action
 taken through it is authorised and recorded. [VISION.md](VISION.md) says what that means for this
 application.
 

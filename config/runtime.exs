@@ -1,15 +1,14 @@
 import Config
 
-config :kestrow_sales, KestrowSales.Seed,
+config :kestrow_sales, Sales.Seed,
   profile: System.get_env("EHOS_SEED_PROFILE"),
   environment: System.get_env("EHOS_ENVIRONMENT")
 
 # The inquiry reader's key at Anthropic, which EHOS gives as the secret `anthropic_api_key`
 # (`needs.secrets` in `ehos.yaml`); without it the reader reads phrases
-# (`KestrowSales.InquiryReaderLLM`). Never in tests, which call no one outside.
+# (`Sales.InquiryReaderLLM`). Never in tests, which call no one outside.
 if config_env() != :test do
-  config :kestrow_sales, KestrowSales.InquiryReaderLLM,
-    api_key: System.get_env("ANTHROPIC_API_KEY")
+  config :kestrow_sales, Sales.InquiryReaderLLM, api_key: System.get_env("ANTHROPIC_API_KEY")
 end
 
 # config/runtime.exs is executed for all environments, including
@@ -29,12 +28,12 @@ end
 # Alternatively, you can use `mix phx.gen.release` to generate a `bin/server`
 # script that automatically sets the env var above.
 if System.get_env("PHX_SERVER") do
-  config :kestrow_sales, KestrowSalesWeb.Endpoint, server: true
+  config :kestrow_sales, SalesWeb.Endpoint, server: true
 end
 
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
-  config :kestrow_sales, KestrowSalesWeb.Endpoint,
+  config :kestrow_sales, SalesWeb.Endpoint,
     live_reload: [
       web_console_logger: true,
       patterns: [
@@ -43,8 +42,8 @@ if config_env() == :dev do
         # Gettext translations
         ~r"priv/gettext/.*\.po$"E,
         # Router, Controllers, LiveViews and LiveComponents
-        ~r"lib/kestrow_sales_web/router\.ex$"E,
-        ~r"lib/kestrow_sales_web/(controllers|live|components)/.*\.(ex|heex)$"E
+        ~r"lib/sales_web/router\.ex$"E,
+        ~r"lib/sales_web/(controllers|live|components)/.*\.(ex|heex)$"E
       ]
     ]
 end
@@ -59,7 +58,7 @@ if config_env() == :prod do
 
   maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
 
-  config :kestrow_sales, KestrowSales.Repo,
+  config :kestrow_sales, Sales.Repo,
     # ssl: true,
     url: database_url,
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
@@ -83,7 +82,7 @@ if config_env() == :prod do
 
   config :kestrow_sales, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
-  config :kestrow_sales, KestrowSalesWeb.Endpoint,
+  config :kestrow_sales, SalesWeb.Endpoint,
     url: [host: host, port: 443, scheme: "https"],
     http: [
       # Enable IPv6 and bind on all interfaces.
@@ -129,7 +128,7 @@ if config_env() == :prod do
   # connection works in that schema, and so does Oban, which otherwise names `public`.
   database_schema = System.get_env("DATABASE_SCHEMA", "public")
 
-  config :kestrow_sales, KestrowSales.Repo,
+  config :kestrow_sales, Sales.Repo,
     parameters: [search_path: database_schema],
     # Postgrex checks the server's certificate and name by default; this names the authority.
     ssl:
@@ -182,7 +181,7 @@ if config_env() == :prod do
   # To get SSL working, you will need to add the `https` key
   # to your endpoint configuration:
   #
-  #     config :kestrow_sales, KestrowSalesWeb.Endpoint,
+  #     config :kestrow_sales, SalesWeb.Endpoint,
   #       https: [
   #         ...,
   #         port: 443,
@@ -204,7 +203,7 @@ if config_env() == :prod do
   # We also recommend setting `force_ssl` in your config/prod.exs,
   # ensuring no data is ever sent via http, always redirecting to https:
   #
-  #     config :kestrow_sales, KestrowSalesWeb.Endpoint,
+  #     config :kestrow_sales, SalesWeb.Endpoint,
   #       force_ssl: [hsts: true]
   #
   # Check `Plug.SSL` for all available options in `force_ssl`.
@@ -214,7 +213,7 @@ if config_env() == :prod do
   # In production you need to configure the mailer to use a different adapter.
   # Here is an example configuration for Mailgun:
   #
-  #     config :kestrow_sales, KestrowSales.Mailer,
+  #     config :kestrow_sales, Sales.Mailer,
   #       adapter: Swoosh.Adapters.Mailgun,
   #       api_key: System.get_env("MAILGUN_API_KEY"),
   #       domain: System.get_env("MAILGUN_DOMAIN")

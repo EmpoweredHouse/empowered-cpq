@@ -1,4 +1,4 @@
-defmodule KestrowSales.Repo.Migrations.AddEhosContract do
+defmodule Sales.Repo.Migrations.AddEhosContract do
   use Ecto.Migration
 
   def up, do: EhosContract.Migrations.up(version: 6)

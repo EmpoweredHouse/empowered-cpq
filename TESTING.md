@@ -1,6 +1,6 @@
 # Testing
 
-How the tests of KestrowSales are run and written. What a test is for in a given area is in that
+How the tests of Sales are run and written. What a test is for in a given area is in that
 area's `AGENTS.md`.
 
 <!-- ehos_app:testing -->
@@ -11,7 +11,7 @@ of the template rewrites it. Write this application's own conventions below it.
 
 | What | Command |
 | --- | --- |
-| One test, while working on it | `mix test test/kestrow_sales_web/health_test.exs:12` |
+| One test, while working on it | `mix test test/sales_web/health_test.exs:12` |
 | The suite | `mix test` |
 | Everything before a commit | `mix precommit` |
 | What CI runs | `ehosctl verify` |
@@ -81,11 +81,11 @@ test that dispatches is `async: false`. `config/test.exs` sets `subscriptions: :
 do not run on their own in tests, and a test that needs one drains it with
 `EhosContract.Testing.drain/1`.
 
-A drain runs the timers that are due too. `config/test.exs` names `KestrowSales.ClockMock` as the
+A drain runs the timers that are due too. `config/test.exs` names `Sales.ClockMock` as the
 drain's clock (`config :ehos_contract, EhosContract.Testing, now: ...`), so a drain runs at the
 time the clock gives, and a story a test fixed in the past does not fire its timers as the real
 days pass. The drain asks the clock on every call, so a test that fixes the time stubs it,
-`stub(KestrowSales.ClockMock, :now, fn -> opened end)`: an `expect` answers its calls alone, and
+`stub(Sales.ClockMock, :now, fn -> opened end)`: an `expect` answers its calls alone, and
 every later call gets the real time. To see a timer come due, drain later with
 `EhosContract.Testing.drain(at: DateTime.add(opened, 25, :hour))`. The clock does not stamp the
 events a test dispatches: dispatch a story in the past inside
@@ -93,11 +93,11 @@ events a test dispatches: dispatch a story in the past inside
 
 ## Tests the template wrote
 
-- `test/kestrow_sales_web/health_test.exs`: the health endpoints, live always, and ready once the
+- `test/sales_web/health_test.exs`: the health endpoints, live always, and ready once the
   application holds a key.
-- `test/kestrow_sales_web/sign_in_test.exs`: signing in answers 503 where EHOS is not configured,
+- `test/sales_web/sign_in_test.exs`: signing in answers 503 where EHOS is not configured,
   and the development sign-in is neither compiled nor turned on outside development.
-- `KestrowSalesWeb.AccessControllerTest`: `/access` sends a visitor to sign in
+- `SalesWeb.AccessControllerTest`: `/access` sends a visitor to sign in
   and refuses a request that is not a page's; the page, rendered from an actor, shows who is
   signed in and what their sign-in grants, or that it grants nothing here.
 - `test/events_queue_test.exs`: Oban runs the queue `:events`, where the engine runs the jobs of
@@ -117,7 +117,7 @@ replaces one. The `ehos-app:elixir` skill has the examples.
 - **A mock per behaviour**, declared with `Hammox.defmock/2` in `test/support/mocks.ex` and named in
   `config/test.exs`. Hammox checks each `expect` and `stub` against the behaviour's types; a
   default from `stub_with/2` is not checked.
-  `KestrowSales.ClockMock` is one, and `test/kestrow_sales/clock_test.exs` holds the real clock to its
+  `Sales.ClockMock` is one, and `test/sales/clock_test.exs` holds the real clock to its
   behaviour with `Hammox.Protect`. A test
   never swaps an implementation with `Application.put_env/3` or `System.put_env/2`, and is never
   made non-async for it.
@@ -129,7 +129,7 @@ replaces one. The `ehos-app:elixir` skill has the examples.
   implementation to its behaviour in its own test.
 - **Mock at the level the code under test calls.** A page's test runs the real context, or mocks
   the context function it calls; never what lies beneath it, and never the sign-in pipeline.
-  `KestrowSalesWeb.AccessControllerTest` goes through the real sign-in, a visitor's case included.
+  `SalesWeb.AccessControllerTest` goes through the real sign-in, a visitor's case included.
 - **Data from factories**, in `test/support/factories.ex` (ExMachina), imported by the cases: a
   factory for every struct more than one test builds, and no `sample_x/1` builders in test files.
   A test overrides only the fields its scenario is about (`insert(:order, total: 0)`), and reads
@@ -148,21 +148,21 @@ replaces one. The `ehos-app:elixir` skill has the examples.
 
 ## This application's tests
 
-- `test/kestrow_sales_web/quoting_api_test.exs` is the pattern for a command over `/api`: every
+- `test/sales_web/quoting_api_test.exs` is the pattern for a command over `/api`: every
   capability refused without its credential, and each command taken with one.
 - The language model's reader is tested against a stub of Anthropic. Calder Vale's answer
   (`test/fixtures/inquiry_reader_llm/`) is in Anthropic's shape, written by hand until
   `mix kestrow_sales.read_inquiry --record` records a real one. No test calls Anthropic, and
   `config/runtime.exs` gives tests no key.
-- `setup_mocks/1` stubs `KestrowSales.InquiryReaderMock` with the phrase reader;
-  `KestrowSales.FieldServiceMock` has no default, so a test that reaches field service expects it.
-- A test drains with `drain/1` (`KestrowSales.DataCase`, imported by both cases), never
+- `setup_mocks/1` stubs `Sales.InquiryReaderMock` with the phrase reader;
+  `Sales.FieldServiceMock` has no default, so a test that reaches field service expects it.
+- A test drains with `drain/1` (`Sales.DataCase`, imported by both cases), never
   `EhosContract.Testing.drain/1` itself; `test/drain_test.exs` holds this. A drain runs the timers
   that are due too, and a timer job reads `EhosContract.Clock.now/0`, the real time outside
-  `EhosContract.Clock.at/2`. `drain/1` runs it at the time `KestrowSales.Clock` gives, so a story a
+  `EhosContract.Clock.at/2`. `drain/1` runs it at the time `Sales.Clock` gives, so a story a
   test fixed in the past (`Pages.seeded/1`) does not move on as the real days pass. Under a fixed
   clock, a test moves time past a timer with `Pages.now/1` before it drains: an
-  `EhosContract.Clock.at/2` around `drain/0` gives way to the time `KestrowSales.Clock` gives.
+  `EhosContract.Clock.at/2` around `drain/0` gives way to the time `Sales.Clock` gives.
 - A test that dispatches drains once first (`drain/0`): the log before the first drain is
   history, which no policy takes. Draining again runs the reading of an inquiry.
 - The three demonstration inquiries are factories (`:leeds_inquiry`, `:vague_inquiry`,

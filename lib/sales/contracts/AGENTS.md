@@ -1,0 +1,83 @@
+<!-- ehos_app:contracts -->
+# Contracts
+
+A contract in this directory is the agreement between the business and this application, written
+as code: the person who owns the process approves it, and the engine checks the running
+application against it. One contract per process, and each is its own specification, so read the
+contract rather than a summary of it.
+
+This section is the installer's (`ehos_app`), between its two markers: an upgrade of the template
+rewrites it. Write this application's own rules below it.
+
+A change starts here, before the code that implements it: find what it does to the contract,
+change the contract and its scenarios, check it, then implement
+([DEVELOPMENT.md](../../../DEVELOPMENT.md), "The cycle: contract first"). Each of those steps
+that has an `ehos_contract` skill is done with it, as the table there says.
+
+Before writing or changing one, read, at the version this application pins:
+
+- `deps/ehos_contract/packages/ehos_contract/docs/getting-started.md`: the whole loop, from a contract to a command
+  dispatched through it;
+- `deps/ehos_contract/packages/ehos_contract/docs/contract.md`: how to write a domain and a contract;
+- `deps/ehos_contract/packages/ehos_contract/docs/refusals.md`: what will not compile, each refusal by its code;
+- `deps/ehos_contract/packages/ehos_contract/docs/rules.md`: what `mix ehos_contract.check` reports, each finding by name;
+- `deps/ehos_contract/packages/ehos_contract/docs/authorization.md`: how `by:` becomes the capabilities EHOS grants;
+- `deps/ehos_contract/packages/ehos_contract/docs/dsl/contract-dsl.md` and `dsl/domain-dsl.md` beside it: every key of both
+  DSLs.
+
+The rules:
+
+- **Every contract names its id** on its `use`: the domain's name, then dotted snake_case
+  segments, unversioned and unique in the application (`id: "<domain>.entries"`). The id types
+  every event the contract records, so renaming it, or moving an event to another contract, leaves
+  the log's earlier rows unread as those events.
+- **A business fact is an event.** Nothing records one but an event the contract declares,
+  emitted by the implementation of a command whose `emits:` names it. `emit` refuses anything else.
+- **A command is a capability.** Its `by:` names the actors the process allows, and no wider: the
+  command becomes the capability `<domain>.<command>` that EHOS grants, and a `:human` actor the
+  role `<domain>.<actor>`.
+- **What leaves the application is a publication.** The library names it from the domain's name,
+  the publication and its `version:` (`<domain>.entry_recorded.v1`). Whoever consumes it depends
+  on it, so a field removed or changed raises `version:`, never a change in place.
+- **What an AI assistant sees is the domain's default** (`EhosContract.Assistant`), unless a
+  contract answers for itself in its own module, to open, hide, feature or give guidance; only a
+  contract features a capability. A domain that does not implement it keeps every capability
+  hidden, and opening them is the team's decision. The domain `ehos_app` writes with `--example`
+  lists each command, query and recorded event, and the person confirms each command and
+  recording. A query is never confirmed: hide, in its contract, a query whose answer the person
+  should not give to an assistant. `mix ehos_contract.assistant` writes what is open. Opening a
+  capability does not authorize it: the credential still decides each call.
+- **Every command has a test** that dispatches it with a credential (`EhosContract.Auth.Testing`),
+  and every invariant a `rejected` scenario.
+- **A deployed contract has history**: every stored event is read again with today's
+  declaration. Renaming or removing an event or one of its fields, changing a field's type, a
+  unit's `identity` or the contract's `id:` leaves stored events unreadable; adding an optional
+  field does not. A change that does the first says so in its pull request, and what becomes of
+  the stored events.
+- **`ehos_contract.lock` records the fields of every event and publication**, and
+  `mix ehos_contract.schema --check` fails on a change old rows would not read, and on a field a
+  publication removes or changes at the same `version:`. A change to an event raises its
+  `schema_version` and adds its `upcast` step; a change to a publication raises its `version:`.
+  Then `mix ehos_contract.schema` records it, and the lock is committed with the change.
+- **`mix ehos_contract.check` passes with no finding**, except the notice
+  `capabilities-without-assistant` while the team keeps its capabilities hidden. It runs in
+  `mix precommit`, beside the schema check.
+<!-- /ehos_app:contracts -->
+
+## This application's contracts
+
+- `quoting.ex` decides a quote, from the inquiry to the handover; `catalogue.ex` holds only the
+  pricing the rules call. The process `inquiry_to_order` is owned by Kestrow's head of sales.
+- One event is published, `order_handed_over` (`kestrow-sales.order_handed_over.v1`), which
+  field service subscribes to: change its fields only as a new `version:`. The estimate and the
+  order's progress are still calls to field service as the person
+  ([docs/quoting.md](../../../docs/quoting.md), "Field service").
+- A decision may read the catalogue (`Sales.Catalog`): it is a constant of the release.
+  It never reads anything else outside its command and state.
+- **An AI assistant finds only receiving an inquiry** (`EhosContract.Assistant`): the domain
+  hides every capability and confirms every command and recording, and `quoting` lists
+  `receive_inquiry`, with guidance to pass the customer's words as written. The user accepted it
+  on 5 December 2026, and `test/sales/assistant_test.exs` holds it. Rejected: opening
+  `pipeline` and `quote_detail`, whose rows hold the customer's name, the inquiry's words, its
+  writer's name, the site and the prices; and the other commands, which need a quote the
+  assistant cannot read.

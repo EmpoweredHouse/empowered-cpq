@@ -2,7 +2,7 @@ defmodule Mix.Tasks.KestrowSales.LoadDemo do
   @shortdoc "Loads the Sales design's demonstration into an installation through /api"
   @moduledoc """
   Loads the Sales design's demonstration into a fresh installation of `kestrow-sales` through
-  its `/api`, as the people the story names (`KestrowSales.DemoLoad`). KQ-0129's acceptance hands
+  its `/api`, as the people the story names (`Sales.DemoLoad`). KQ-0129's acceptance hands
   it over to `kestrow-field-service` as an event, as every acceptance does. It prints each step,
   then the pipeline it leaves.
 
@@ -26,7 +26,7 @@ defmodule Mix.Tasks.KestrowSales.LoadDemo do
   take the credentials, and what the load leaves.
   """
 
-  use Boundary, classify_to: KestrowSales
+  use Boundary, classify_to: Sales
   use Mix.Task
 
   # The development directory's Ruth Ellison and Tom Hadley (`config/dev.exs`, docs/people.md).
@@ -61,7 +61,7 @@ defmodule Mix.Tasks.KestrowSales.LoadDemo do
       wait: fn -> Process.sleep(250) end
     }
 
-    case KestrowSales.DemoLoad.run(config, fn said -> Mix.shell().info(said) end) do
+    case Sales.DemoLoad.run(config, fn said -> Mix.shell().info(said) end) do
       {:ok, pipeline} -> Enum.each(pipeline, fn quote -> Mix.shell().info(line(quote)) end)
       {:error, reason} -> Mix.raise("the load stopped: #{inspect(reason)}")
     end

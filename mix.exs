@@ -1,4 +1,4 @@
-defmodule KestrowSales.MixProject do
+defmodule Sales.MixProject do
   use Mix.Project
 
   def project do
@@ -21,7 +21,7 @@ defmodule KestrowSales.MixProject do
   # Type `mix help compile.app` for more information.
   def application do
     [
-      mod: {KestrowSales.Application, []},
+      mod: {Sales.Application, []},
       extra_applications: [:logger, :runtime_tools]
     ]
   end

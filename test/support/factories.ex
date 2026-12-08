@@ -1,4 +1,4 @@
-defmodule KestrowSales.Factories do
+defmodule Sales.Factories do
   @moduledoc """
   The tests' data, with ExMachina: `build(:name)` or `insert(:name)`, with any field given in its
   place. A struct more than one test builds gets a factory here, rather than a helper in a test
@@ -8,10 +8,10 @@ defmodule KestrowSales.Factories do
   person, one for an estimator, one for an engineer.
   """
 
-  use ExMachina.Ecto, repo: KestrowSales.Repo
+  use ExMachina.Ecto, repo: Sales.Repo
 
-  alias KestrowSales.Contracts.Quoting.ReadModels.Quotes.Row
-  alias KestrowSales.Domain.Values.{ComponentNeed, Evaluation, LineField, QuoteLine}
+  alias Sales.Contracts.Quoting.ReadModels.Quotes.Row
+  alias Sales.Domain.Values.{ComponentNeed, Evaluation, LineField, QuoteLine}
 
   def leeds_inquiry_factory do
     %{

@@ -5,9 +5,9 @@
 # Inside the script, you can read and write to any of your
 # repositories directly:
 #
-#     KestrowSales.Repo.insert!(%KestrowSales.SomeSchema{})
+#     Sales.Repo.insert!(%Sales.SomeSchema{})
 #
 # We recommend using the bang functions (`insert!`, `update!`
 # and so on) as they will fail if something goes wrong.
 
-KestrowSales.Seed.add(KestrowSales.Seed.profile())
+Sales.Seed.add(Sales.Seed.profile())

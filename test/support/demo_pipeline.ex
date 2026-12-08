@@ -1,4 +1,4 @@
-defmodule KestrowSales.DemoPipeline do
+defmodule Sales.DemoPipeline do
   @moduledoc """
   The Sales design's pipeline at 08:40 on 25 November, as the seed and the load through `/api`
   both leave it, without Calder Vale's quote, which the demonstration types: each quote's

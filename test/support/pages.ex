@@ -1,8 +1,8 @@
-defmodule KestrowSalesWeb.Pages do
+defmodule SalesWeb.Pages do
   @moduledoc """
   What the page tests share: a browser signed in as each person the Sales design shows, through
   the real sign-in (`EhosContract.Auth.Testing`), the demonstration's data recorded through the
-  commands (`KestrowSales.Seed`, profile `small`), and the clock fixed where a test says.
+  commands (`Sales.Seed`, profile `small`), and the clock fixed where a test says.
   """
 
   # Outside every boundary: a test's helper reaches what the test does.
@@ -59,19 +59,19 @@ defmodule KestrowSalesWeb.Pages do
     do: %{Session.session_key() => sign_in(subject, apply(__MODULE__, role, []))}
 
   @doc """
-  The Sales design's pipeline, recorded through the commands as `KestrowSales.Seed` records it,
+  The Sales design's pipeline, recorded through the commands as `Sales.Seed` records it,
   with the clock fixed at `now`, where the seed places the story's 08:40 on 25 November, and the
   queues drained so each quote is read and routed. Field service's stand-in answers every order's
   progress.
   """
   @spec seeded(DateTime.t()) :: :ok
   def seeded(now \\ ~U[2026-11-25 08:40:00Z]) do
-    KestrowSales.DataCase.drain()
-    # The seed places the story's 08:40 at KestrowSales.Clock's now.
+    Sales.DataCase.drain()
+    # The seed places the story's 08:40 at Sales.Clock's now.
     now(now)
-    KestrowSales.Seed.add("small", Application.fetch_env!(:kestrow_sales, KestrowSales.Seed))
-    KestrowSales.DataCase.drain()
-    Hammox.stub_with(KestrowSales.FieldServiceMock, KestrowSales.FieldServiceStub)
+    Sales.Seed.add("small", Application.fetch_env!(:kestrow_sales, Sales.Seed))
+    Sales.DataCase.drain()
+    Hammox.stub_with(Sales.FieldServiceMock, Sales.FieldServiceStub)
     :ok
   end
 
@@ -80,13 +80,13 @@ defmodule KestrowSalesWeb.Pages do
   so it takes the next reference.
   """
   @spec calder_vale() :: String.t()
-  def calder_vale, do: KestrowSales.Demo.typed_inquiry()
+  def calder_vale, do: Sales.Demo.typed_inquiry()
 
-  @doc "Fixes `KestrowSales.Clock` at `now`, for the page and what it starts."
+  @doc "Fixes `Sales.Clock` at `now`, for the page and what it starts."
   @spec now(DateTime.t()) :: :ok
   def now(now) do
-    Hammox.stub(KestrowSales.ClockMock, :now, fn -> now end)
-    Hammox.stub(KestrowSales.ClockMock, :today, fn -> KestrowSales.Clock.date(now) end)
+    Hammox.stub(Sales.ClockMock, :now, fn -> now end)
+    Hammox.stub(Sales.ClockMock, :today, fn -> Sales.Clock.date(now) end)
     :ok
   end
 

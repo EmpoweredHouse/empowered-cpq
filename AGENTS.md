@@ -84,7 +84,7 @@ What a mistake here costs someone outside this repository.
 Load `/ehos-app:elixir` and read [docs/elixir.md](docs/elixir.md) before writing Elixir or a test.
 In short: a collaborator a test replaces is a behaviour, mocked with Hammox, and a contract's part
 gets none; a page or controller makes one context call and renders
-(`lib/kestrow_sales_web/AGENTS.md`); no `case` or `with` inside another.
+(`lib/sales_web/AGENTS.md`); no `case` or `with` inside another.
 
 ## Execution discipline
 
@@ -126,7 +126,7 @@ way, fix it at its source, and have any workaround here name its issue, which `/
 drafts after a pull request and lists in [docs/platform-issues.md](docs/platform-issues.md).
 <!-- /ehos_app:agents -->
 
-# KestrowSales
+# Sales
 
 <!-- One paragraph: what this application does and for whom, in the words of VISION.md. -->
 
@@ -136,8 +136,8 @@ This part of the file is the application's own. The installer wrote it once and 
 
 | Path | What |
 | --- | --- |
-| `lib/kestrow_sales/` | the domain (`domain.ex`), the contracts in `contracts/`, their implementations, and the contexts |
-| `lib/kestrow_sales_web/` | the web layer: the router, the controllers and components, the health plug |
+| `lib/sales/` | the domain (`domain.ex`), the contracts in `contracts/`, their implementations, and the contexts |
+| `lib/sales_web/` | the web layer: the router, the controllers and components, the health plug |
 | `priv/repo/migrations/` | Oban's migration, then the engine's and the verifier's, then the application's own |
 | `config/runtime.exs` | the configuration in production, from the variables EHOS gives the application |
 | `ehos.yaml` | what the application needs from EHOS, in the format EHOS defines |
@@ -158,16 +158,16 @@ This part of the file is the application's own. The installer wrote it once and 
 | Quoting: the reading, the catalogue's rules, routing, field service | [docs/quoting.md](docs/quoting.md) |
 | The demonstration's script, on Kestrow's installation | [docs/demo.md](docs/demo.md) |
 | People: the names of the ids a credential carries, read from EHOS | [docs/people.md](docs/people.md) |
-| Writing a domain or a contract | [lib/kestrow_sales/contracts/AGENTS.md](lib/kestrow_sales/contracts/AGENTS.md) |
-| The web layer | [lib/kestrow_sales_web/AGENTS.md](lib/kestrow_sales_web/AGENTS.md), and Phoenix's rules in [docs/phoenix.md](docs/phoenix.md) |
+| Writing a domain or a contract | [lib/sales/contracts/AGENTS.md](lib/sales/contracts/AGENTS.md) |
+| The web layer | [lib/sales_web/AGENTS.md](lib/sales_web/AGENTS.md), and Phoenix's rules in [docs/phoenix.md](docs/phoenix.md) |
 
 A new topic doc goes in `docs/`, and gets a row here.
 
 ## Nested AGENTS.md files
 
-- [lib/kestrow_sales/contracts/AGENTS.md](lib/kestrow_sales/contracts/AGENTS.md): the rules for
+- [lib/sales/contracts/AGENTS.md](lib/sales/contracts/AGENTS.md): the rules for
   writing a contract.
-- [lib/kestrow_sales_web/AGENTS.md](lib/kestrow_sales_web/AGENTS.md): the web layer.
+- [lib/sales_web/AGENTS.md](lib/sales_web/AGENTS.md): the web layer.
 
 Each has a `CLAUDE.md` beside it that loads it: with a `CLAUDE.md` at the root, Claude Code reads
 a nested `AGENTS.md` only through one. A new nested `AGENTS.md` gets its `CLAUDE.md`, and a line
@@ -180,8 +180,8 @@ here.
 ## Key patterns
 
 - **A command** is declared in a contract, decided by its implementation, and dispatched by the
-  engine. `lib/kestrow_sales/contracts/quoting.ex` is decided by `lib/kestrow_sales/quoting/quote.ex`,
-  served under `/api`, and reached from pages through the context `KestrowSales.Quoting`.
+  engine. `lib/sales/contracts/quoting.ex` is decided by `lib/sales/quoting/quote.ex`,
+  served under `/api`, and reached from pages through the context `Sales.Quoting`.
 - **Configuration** that differs between environments comes from the variables EHOS gives the
   application, read in `config/runtime.exs`, never from a value written into the code.
 

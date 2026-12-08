@@ -1,4 +1,4 @@
-defmodule KestrowSales.DataCase do
+defmodule Sales.DataCase do
   @moduledoc """
   This module defines the setup for tests requiring
   access to the application's data layer.
@@ -10,28 +10,28 @@ defmodule KestrowSales.DataCase do
   we enable the SQL sandbox, so changes done to the database
   are reverted at the end of every test. If you are using
   PostgreSQL, you can even run database tests asynchronously
-  by setting `use KestrowSales.DataCase, async: true`, although
+  by setting `use Sales.DataCase, async: true`, although
   this option is not recommended for other databases.
   """
 
   use ExUnit.CaseTemplate
 
-  setup {KestrowSales.Mocks, :setup_mocks}
+  setup {Sales.Mocks, :setup_mocks}
 
   using do
     quote do
-      alias KestrowSales.Repo
+      alias Sales.Repo
 
       import Ecto
       import Ecto.Changeset
       import Ecto.Query
-      import KestrowSales.DataCase
-      import KestrowSales.Factories
+      import Sales.DataCase
+      import Sales.Factories
     end
   end
 
   setup tags do
-    KestrowSales.DataCase.setup_sandbox(tags)
+    Sales.DataCase.setup_sandbox(tags)
     :ok
   end
 
@@ -39,19 +39,19 @@ defmodule KestrowSales.DataCase do
   Sets up the sandbox based on the test tags.
   """
   def setup_sandbox(tags) do
-    pid = Ecto.Adapters.SQL.Sandbox.start_owner!(KestrowSales.Repo, shared: not tags[:async])
+    pid = Ecto.Adapters.SQL.Sandbox.start_owner!(Sales.Repo, shared: not tags[:async])
     on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(pid) end)
   end
 
   @doc """
   Runs what is waiting, as `EhosContract.Testing.drain/1` does with `opts`, at the time
-  `KestrowSales.Clock` gives: the one the test fixed, or the real one. A timer job decides it is
+  `Sales.Clock` gives: the one the test fixed, or the real one. A timer job decides it is
   due by `EhosContract.Clock.now/0`, so a drain outside `EhosContract.Clock.at/2` would fire a
   timer by the real time, and a story fixed in the past would move on as the days pass.
   """
   @spec drain(keyword()) :: EhosContract.Testing.drained()
   def drain(opts \\ []) do
-    EhosContract.Clock.at(KestrowSales.Clock.current().now(), fn ->
+    EhosContract.Clock.at(Sales.Clock.current().now(), fn ->
       EhosContract.Testing.drain(opts)
     end)
   end

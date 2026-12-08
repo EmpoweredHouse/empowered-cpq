@@ -6,14 +6,14 @@ more; EHOS keeps the company's people, their names among them, and the applicati
 
 ## How a name is read
 
-- **A page asks `KestrowSales.People.names/1`**: every name EHOS holds, as a map from id to name,
+- **A page asks `Sales.People.names/1`**: every name EHOS holds, as a map from id to name,
   to name the person signed in and whoever acted on a quote (an engineer's `decided_by`). An id
   EHOS holds no name for is not in it; the page shows the role instead.
 - **EHOS answers only once someone who manages people agrees**, for each environment. Until then
   `names/1` answers `{:error, :not_agreed}`, and the pages show roles.
 - **The application reads as itself**, with its own credential (`EhosContract.Auth.Workload`,
   started where `config/runtime.exs` finds `EHOS_CLIENT_ID`), never as the person signed in.
-- **`KestrowSales.People` is a behaviour.** In tests it is `KestrowSales.PeopleMock`, which
+- **`Sales.People` is a behaviour.** In tests it is `Sales.PeopleMock`, which
   answers as the real names over the people `config/test.exs` lists until a test expects it to
   answer otherwise: `{:error, :not_agreed}`, as EHOS does before someone who manages people
   agrees.

@@ -3,8 +3,7 @@
 The steps a presenter follows on Kestrow's installation, <https://ehos.kestrow.empowered.house/>:
 one inquiry read, priced, estimated, sent and accepted in sales, the accepted quote crossing to
 field service as an event, the order there, and the arrow between the two applications in EHOS's
-console. Kestrow & Sons is an invented company; every person and figure is made up. It takes about
-ten minutes.
+console. The walkthrough takes about ten minutes and uses sample inquiries and prices.
 
 ## Before
 
@@ -22,7 +21,7 @@ Once, a day or less before ([docs/quoting.md](quoting.md), "Loading the demonstr
 - the presenter is signed in to the console, and to sales as Ruth Ellison (estimator, and field
   service's `sales_coordinator`), and has field service's planner role there too, in a second
   tab;
-- Calder Vale's inquiry is at hand to paste (`KestrowSales.Demo.typed_inquiry/0`).
+- Calder Vale's inquiry is at hand to paste (`Sales.Demo.typed_inquiry/0`).
 
 ## The script
 

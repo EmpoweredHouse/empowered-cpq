@@ -1,4 +1,4 @@
-defmodule KestrowSales.Repo.Migrations.AddOban do
+defmodule Sales.Repo.Migrations.AddOban do
   use Ecto.Migration
 
   def up, do: Oban.Migration.up(prefix: oban_prefix(), create_schema: false)
