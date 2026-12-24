@@ -439,8 +439,7 @@ defmodule KestrowSalesWeb.DashboardLive do
               </p>
               <p style="font-size: 12px; color: var(--text-secondary)">
                 <span class="k-mono">{w.broken}</span>
-                broken · <span class="k-mono">{w.suspended}</span>
-                suspended
+                broken · <span class="k-mono">{w.suspended}</span> suspended
               </p>
             </div>
           </section>
