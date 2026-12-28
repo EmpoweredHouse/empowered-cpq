@@ -64,7 +64,7 @@ defmodule KestrowSales.Demo do
   @spec typed_inquiry() :: String.t()
   def typed_inquiry do
     """
-    Hi Kestrow team,
+    Hi sales team,
 
     We're the main contractor on the Kirkgate Student Residence, Leeds LS2. Could you quote for 12 FD60 double-leaf doorsets, 1800 x 2100, with fire-rated vision panels and panic bars on all of them?
 

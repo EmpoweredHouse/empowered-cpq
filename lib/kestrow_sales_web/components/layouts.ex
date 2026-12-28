@@ -73,7 +73,7 @@ defmodule KestrowSalesWeb.Layouts do
   end
 
   @doc """
-  The frame of every page of Kestrow Sales, as the Sales design draws it: the top bar (the
+  The frame of every page of Empowered CPQ, as the Sales design draws it: the top bar (the
   doorset mark, Pipeline and Dashboard, the "Demo data" badge, the day and time, New inquiry for
   an estimator, the person signed in and the theme switch), then the page.
 
@@ -91,9 +91,9 @@ defmodule KestrowSalesWeb.Layouts do
     ~H"""
     <div class="k-app k-ambient" id="k-app">
       <header class="k-top">
-        <.link class="k-brand" navigate={~p"/"} aria-label="Kestrow Sales, pipeline">
+        <.link class="k-brand" navigate={~p"/"} aria-label="Empowered CPQ, pipeline">
           <KestrowSalesWeb.Icons.doorset />
-          <span>Kestrow &amp; Sons</span>
+          <span>Empowered CPQ</span>
           <span class="k-brand-sep"></span>
           <span class="eh-eyebrow">Sales</span>
         </.link>

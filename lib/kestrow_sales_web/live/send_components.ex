@@ -107,7 +107,7 @@ defmodule KestrowSalesWeb.SendComponents do
           >
             <div style="display: flex; justify-content: space-between; align-items: flex-start">
               <div style="display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 14px">
-                <Icons.doorset size={18} /> Kestrow &amp; Sons Ltd
+                <Icons.doorset size={18} /> Example manufacturer
               </div>
               <span class="eh-eyebrow" style="font-size: 10px">Quotation {@quote.reference}</span>
             </div>

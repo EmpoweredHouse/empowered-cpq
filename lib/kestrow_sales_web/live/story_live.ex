@@ -425,7 +425,7 @@ defmodule KestrowSalesWeb.StoryLive do
       <%!-- Labels --%>
       <div style="position: absolute; left: 64px; top: 48px; width: 900px">
         <p class="eh-eyebrow">
-          Kestrow &amp; Sons Ltd · fire and security doorsets · the Midlands and the North
+          Example manufacturer · fire and security doorsets · the Midlands and the North
         </p>
       </div>
       <div style="position: absolute; left: 64px; top: 70px; width: 900px; font-size: 40px; font-weight: 500; letter-spacing: -0.03em; line-height: 1.1; color: var(--text-primary)">
@@ -436,20 +436,20 @@ defmodule KestrowSalesWeb.StoryLive do
       </div>
       <div style="position: absolute; left: 1100px; top: 52px; width: 276px; text-align: right; display: flex; flex-direction: column; gap: 4px">
         <span class="eh-record">Story date · Wed 25 Nov 2026</span>
-        <span class="eh-caption" style="font-size: 12px">Fictional company, people and figures</span>
+        <span class="eh-caption" style="font-size: 12px">Example company, people and figures</span>
       </div>
 
       <div style="position: absolute; left: 84px; top: 180px; width: 600px; display: flex; align-items: baseline; gap: 12px">
-        <span class="eh-eyebrow" style="color: var(--text-primary)">Kestrow Sales</span><span
+        <span class="eh-eyebrow" style="color: var(--text-primary)">Empowered CPQ</span><span
           class="eh-record"
           style="font-size: 11px"
-        >kestrow-sales · Ruth Ellison, estimator · Tom Hadley, engineer</span>
+        >Ruth Ellison, estimator · Tom Hadley, engineer</span>
       </div>
       <div style="position: absolute; left: 84px; top: 568px; width: 700px; display: flex; align-items: baseline; gap: 12px">
-        <span class="eh-eyebrow" style="color: var(--text-primary)">Kestrow field service</span><span
+        <span class="eh-eyebrow" style="color: var(--text-primary)">Field Service Management</span><span
           class="eh-record"
           style="font-size: 11px"
-        >kestrow-field-service · Rachel Hirst, planner</span>
+        >Rachel Hirst, planner</span>
       </div>
 
       <div style="position: absolute; left: 100px; top: 357px; width: 340px; font-family: var(--mono); font-size: 11px; line-height: 14px; color: var(--text-secondary)">
