@@ -1,18 +1,99 @@
 # Empowered CPQ
 
-Empowered CPQ is a configure, price, quote (CPQ) demo for Kestrow & Sons, a fictional
-manufacturer and installer of engineered building products. A customer asks for fire doors in
-their own words. Kestrow's catalogue determines which parts each doorset needs and what it
-costs to supply and install. When the customer accepts the quote, sales hands the order to
-field service.
+**Turn a customer’s email into a configured, priced quote.**
 
-The demo shows how to build an application around one company's business contract on EHOS.
-Kestrow's contract specifies who can approve a non-standard doorset and what sales promises
-the customer. For example, each inquiry must receive a price or a request for missing details
-within four hours. EHOS checks the recorded events against that promise. Another manufacturer
-can use this example as a starting point for its own catalogue, approval rules and commitments.
+Empowered CPQ helps sales teams see which inquiries they can price immediately, which need
+a question answered and which need an engineer’s approval. It runs on
+[EmpoweredHouse OS](https://github.com/EmpoweredHouse/eh-os) (EHOS).
 
-[Follow the ten-minute demo](docs/demo.md) or [read the quoting contract](lib/kestrow_sales/contracts/quoting.ex).
+[Product tour](#from-inquiry-to-order) · [Try it locally](#try-it-locally) · [Quick start](#quick-start) · [Adapt the demo](#adapt-the-demo)
+
+![Sales pipeline with quotes grouped by stage and labelled Auto, Estimator or Engineer](docs/screenshots/pipeline.png)
+
+## From inquiry to order
+
+A contractor asks an example manufacturer for 12 double-leaf fire doors. The email mentions
+vision panels and panic bars. How does the estimator know to include seals, closers
+and the extra time needed to fit the doors?
+
+### What goes into the price?
+
+The inquiry reader extracts the dimensions, fire rating and hardware from the email.
+The manufacturer’s catalogue applies the rules its estimators and engineers use.
+Each fire-rated leaf needs seals and a certified closer. Each double-leaf FD60 doorset
+needs an extra 85 minutes for setting out and fire-stopping.
+
+![The customer’s email, the specifications read from it and the rules that priced 12 doorsets](docs/screenshots/inquiry.png)
+
+Each of the 12 doorsets has two leaves. Open the quote to see the **24 seal sets and 24 closers**
+added by those rules. The estimator can check the parts, labour and margin before sending
+the quote. The installation window is still an estimate.
+
+![Quote showing the two highlighted components, 96 crew hours and an estimated installation window](docs/screenshots/quote.png)
+
+### Who takes it from here?
+
+When the customer accepts, CPQ publishes the order for
+[Field Service Management](https://github.com/EmpoweredHouse/empowered-field-service-management).
+The estimator can see that the order was received while the planner still needs to confirm
+the dates and book a crew.
+
+![The same quote after acceptance, with the simulated order received and the crew still to be booked](docs/screenshots/handoff.png)
+
+These screenshots show the running local app with sample data. Locally, **Send quote**
+records the action without emailing anyone. A stand-in supplies installation estimates and
+order status. The [presenter guide](docs/demo.md) covers the live handoff between two apps
+on a connected EHOS installation.
+
+## Try it locally
+
+1. Follow the [quick start](#quick-start). You can leave `ANTHROPIC_API_KEY` unset.
+   The built-in phrase reader handles this example.
+2. Open the development sign-in link printed by the server. Under **Actors**, select the
+   role ending in `.estimator` and choose **Sign in**.
+3. Choose **New inquiry**, select **Email** and enter **Calder Vale Construction Ltd** in **From**.
+   Paste the email below and select **Read inquiry**.
+
+~~~text
+Hi sales team,
+
+We're the main contractor on the Kirkgate Student Residence, Leeds LS2. Could you quote for 12 FD60 double-leaf doorsets, 1800 x 2100, with fire-rated vision panels and panic bars on all of them?
+
+We'd need them installed between 11 and 29 January 2027.
+
+Thanks,
+Joanne Pryce
+Package Manager, Calder Vale Construction Ltd
+~~~
+
+Look for **Priced without a person** and **£30,750.72**. Select **Open quote**, enter
+`LS2` as the postcode, then choose **Confirm site and dates** and **Check installation window**.
+Select **Send quote** on both screens, then **Record acceptance**. The quote should now
+show **Handed over**. The dates come from the sample email and stay fixed when you
+reload the demo data.
+
+### When does someone need to step in?
+
+Open these quotes in the default sample pipeline to compare the decisions.
+
+| Quote | Who handles it? | Why? |
+| --- | --- | --- |
+| **KQ-0145** · Ironbridge Logistics | Automatic pricing | The customer supplied enough information for a standard configuration. |
+| **KQ-0151** · Pennine Hotels Group | Estimator | The customer needs six fire doors. What width? Single or double leaf? |
+| **KQ-0148** · Ashcombe Homes | Engineer | The requested single-leaf FD60 doorset is 1,150 mm wide. The standard range ends at 1,000 mm. |
+
+## Adapt the demo
+
+Would your engineers need to review the 1,150 mm door? Walk through a recent inquiry
+with an estimator and compare three decisions.
+
+- **What can we supply?** The [catalogue](priv/catalog/doorsets.json) sets dimensions, required components and prices.
+- **Who can approve an exception?** The [quoting contract](lib/kestrow_sales/contracts/quoting.ex) defines who can approve a non-standard line.
+- **How quickly must we respond?** EHOS checks the event history against the [sales process](lib/kestrow_sales/processes/inquiry_to_order.ex). In this example, sales has four hours to price every line or ask for missing details.
+
+See [how quoting works](docs/quoting.md) and the [contract-first development guide](DEVELOPMENT.md#the-cycle-contract-first).
+
+---
 
 <!-- ehos_app:readme -->
 This application runs on [EHOS](https://github.com/EmpoweredHouse/eh-os), a platform for the
