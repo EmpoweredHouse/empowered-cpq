@@ -733,6 +733,6 @@ defmodule KestrowSalesWeb.EstimatorComponents do
       |> Enum.map_join("\n", fn {text, i} -> "#{i}. #{text}" end)
 
     "#{greeting(quote.contact_name)} to price the doors we need to know:\n#{lines}\n" <>
-      "Thanks, #{first_name(person.name)}, Kestrow & Sons"
+      "Thanks, #{first_name(person.name)}"
   end
 end

@@ -19,6 +19,16 @@ defmodule KestrowSalesWeb.PipelineLiveTest do
     assert redirected_to(conn, 302) == "/auth/ehos/sign-in?return_to=%2F"
   end
 
+  test "the product name links back to the pipeline", %{conn: conn} do
+    {:ok, view, _html} = conn |> signed_in("u-ruth", :estimator) |> live(~p"/")
+
+    assert has_element?(
+             view,
+             "a[href='/'][aria-label='Empowered CPQ, pipeline']",
+             "Empowered CPQ"
+           )
+  end
+
   test "an estimator sees every quote in its stage's column, with the four-hour clocks", %{
     conn: conn
   } do
