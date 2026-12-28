@@ -66,8 +66,9 @@ Joanne Pryce
 Package Manager, Calder Vale Construction Ltd
 ~~~
 
-Look for **Priced without a person** and **£30,750.72**. Select **Open quote**, enter
-`LS2` as the postcode, then choose **Confirm site and dates** and **Check installation window**.
+Look for **Priced without a person** and **£30,750.72**. Select **Open quote**.
+Set **Site** to `Kirkgate Student Residence, Leeds` and **Postcode** to `LS2` so the postcode
+appears only once. Choose **Confirm site and dates**, then **Check installation window**.
 Select **Send quote** on both screens, then **Record acceptance**. The quote should now
 show **Handed over**. The dates come from the sample email and stay fixed when you
 reload the demo data.
