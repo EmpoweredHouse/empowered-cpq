@@ -4,7 +4,7 @@
 
 Empowered CPQ helps sales teams see which inquiries they can price immediately, which need
 a question answered and which need an engineer’s approval. It runs on
-[EmpoweredHouse OS](https://github.com/EmpoweredHouse/eh-os) (EHOS).
+[EmpoweredHouse OS](https://empowered.house/ehos) (EHOS).
 
 [Product tour](#from-inquiry-to-order) · [Try it locally](#try-it-locally) · [Quick start](#quick-start) · [Adapt the demo](#adapt-the-demo)
 
